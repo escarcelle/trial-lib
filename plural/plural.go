@@ -1,0 +1,10 @@
+// Package plural is a second module with versions of its own.
+package plural
+
+// Of returns word in the plural unless n is 1.
+func Of(n int, word string) string {
+	if n == 1 {
+		return word
+	}
+	return word + "s"
+}
