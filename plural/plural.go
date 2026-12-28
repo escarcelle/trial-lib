@@ -8,3 +8,6 @@ func Of(n int, word string) string {
 	}
 	return word + "s"
 }
+
+// Both names two of what.
+func Both(what string) string { return "both " + what + "s" }

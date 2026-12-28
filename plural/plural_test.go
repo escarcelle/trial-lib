@@ -7,3 +7,9 @@ func TestOf(t *testing.T) {
 		t.Errorf("Of = %q, %q; want day, days", one, two)
 	}
 }
+
+func TestBoth(t *testing.T) {
+	if got := Both("cat"); got != "both cats" {
+		t.Errorf("Both(cat) = %q", got)
+	}
+}
