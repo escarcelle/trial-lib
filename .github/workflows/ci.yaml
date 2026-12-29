@@ -3,7 +3,7 @@ on:
   pull_request:
   merge_group:
   schedule:
-    - cron: "19,49 * * * *"
+    - cron: "57 3 * * *"
 permissions:
   contents: read
 concurrency:
