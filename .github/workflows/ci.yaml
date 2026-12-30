@@ -4,6 +4,7 @@ on:
   merge_group:
   schedule:
     - cron: "57 3 * * *"
+  workflow_dispatch:
 permissions:
   contents: read
 concurrency:
@@ -11,15 +12,15 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
   ci:
-    uses: escarcelle/ci/.github/workflows/validate.yaml@fa37904f4baa0c94cf88174ac6102e269978ae35 # v1.0.0-dev.10
+    uses: escarcelle/ci/.github/workflows/validate.yaml@46e4207b89797e30a7d694c35ff198c94badb9fc # v1.0.0-dev.13
   look:
     needs: ci
-    if: ${{ !cancelled() && github.event_name == 'schedule' }}
+    if: ${{ !cancelled() && github.ref_name == 'dev' }}
     permissions:
       actions: write
       contents: read
       issues: write
       packages: read
-    uses: escarcelle/ci/.github/workflows/look.yaml@fa37904f4baa0c94cf88174ac6102e269978ae35 # v1.0.0-dev.10
+    uses: escarcelle/ci/.github/workflows/look.yaml@46e4207b89797e30a7d694c35ff198c94badb9fc # v1.0.0-dev.13
     with:
       checks: ${{ needs.ci.result }}
