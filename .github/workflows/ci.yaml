@@ -12,7 +12,7 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
   ci:
-    uses: escarcelle/ci/.github/workflows/validate.yaml@818117767cd37b510845d34a3ae956c1016e1385 # v1.0.0-dev.15
+    uses: escarcelle/ci/.github/workflows/validate.yaml@3ff125672bc7189e791902e91df462b82f789d58 # v1.0.0-dev.15
   look:
     needs: ci
     if: ${{ !cancelled() && github.ref_name == 'dev' }}
@@ -21,6 +21,6 @@ jobs:
       contents: read
       issues: write
       packages: read
-    uses: escarcelle/ci/.github/workflows/look.yaml@818117767cd37b510845d34a3ae956c1016e1385 # v1.0.0-dev.15
+    uses: escarcelle/ci/.github/workflows/look.yaml@3ff125672bc7189e791902e91df462b82f789d58 # v1.0.0-dev.15
     with:
       checks: ${{ needs.ci.result }}
