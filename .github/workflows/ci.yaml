@@ -11,7 +11,7 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
   ci:
-    uses: escarcelle/ci/.github/workflows/validate.yaml@8426b5976d2d1e125e2f845d9205818710621cb6 # v1.0.0-dev.8
+    uses: escarcelle/ci/.github/workflows/validate.yaml@131e8eba10557f7e1daa4cdd2cd81ca1c7130af2
   look:
     needs: ci
     if: ${{ !cancelled() && github.event_name == 'schedule' }}
