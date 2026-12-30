@@ -12,7 +12,7 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
   ci:
-    uses: escarcelle/ci/.github/workflows/validate.yaml@7b35c0ffbe4c743c4a178ded0394c38d01dc6bbc # v1.0.0-dev.25
+    uses: escarcelle/ci/.github/workflows/validate.yaml@2efff5ac73927655b6c0de8e1b938fb26dab5bb7 # v1.0.0-dev.26
   look:
     needs: ci
     if: ${{ !cancelled() && github.ref_name == 'dev' }}
@@ -21,6 +21,6 @@ jobs:
       contents: write # for the badges
       issues: write
       packages: read
-    uses: escarcelle/ci/.github/workflows/look.yaml@7b35c0ffbe4c743c4a178ded0394c38d01dc6bbc # v1.0.0-dev.25
+    uses: escarcelle/ci/.github/workflows/look.yaml@2efff5ac73927655b6c0de8e1b938fb26dab5bb7 # v1.0.0-dev.26
     with:
       checks: ${{ needs.ci.result }}
