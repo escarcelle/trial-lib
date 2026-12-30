@@ -18,7 +18,7 @@ jobs:
     if: ${{ !cancelled() && github.ref_name == 'dev' }}
     permissions:
       actions: write
-      contents: read
+      contents: write # for the badges
       issues: write
       packages: read
     uses: escarcelle/ci/.github/workflows/look.yaml@6d4c084d2802eb3323ec54bd70cc57546f0d6ac6 # v1.0.0-dev.21

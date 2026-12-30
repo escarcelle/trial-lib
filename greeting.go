@@ -8,6 +8,3 @@ func For(name string) string {
 	}
 	return "Hello, " + name + "!"
 }
-
-// Queued has the first text.
-const Queued = "first"
