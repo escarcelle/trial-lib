@@ -1,0 +1,56 @@
+# The shared error envelope with errcode codes (cplieger/toolbelt#732, moved to httpserver v3 and errcode) and httpapi.WithErrors (cplieger/toolbelt#752).
+# Delete this file once a stable tag contains the change.
+github.com/cplieger/toolbelt/v3/httpapi: DependentsResponse.Code: changed from string to github.com/cplieger/go/core/errcode.Code
+github.com/cplieger/toolbelt/v3/httpapi: DependentsResponse.Error: removed
+github.com/cplieger/toolbelt/v3/httpapi: RateLimitResponse.Code: changed from string to github.com/cplieger/go/core/errcode.Code
+github.com/cplieger/toolbelt/v3/httpapi: RateLimitResponse.Error: removed
+github.com/cplieger/toolbelt/v3/httpapi: Handler: changed from func(*github.com/cplieger/toolbelt/v3.Engine, string) net/http.Handler to func(*github.com/cplieger/toolbelt/v3.Engine, string, ...Option) net/http.Handler
+github.com/cplieger/toolbelt/v3/httpapi: Routes: changed from func() []Route to func(...Option) []Route
+# AquaChecksum.Replacements, the per-checksum template replacements of an aqua definition (cplieger/toolbelt#865).
+github.com/cplieger/toolbelt/v3: AquaChecksum: old is comparable, new is not
+# Engine.Close replaced by Engine.Shutdown(ctx) (cplieger/toolbelt#873).
+github.com/cplieger/toolbelt/v3: (*Engine).Close: removed
+# The duplicate search, refresh and purge helpers removed (cplieger/toolbelt#880).
+github.com/cplieger/toolbelt/v3: (*Engine).Search: removed
+github.com/cplieger/toolbelt/v3: (*Engine).SearchApt: removed
+github.com/cplieger/toolbelt/v3: (*Engine).SearchUnavailable: removed
+github.com/cplieger/toolbelt/v3: ParseCatalogRefresh: removed
+github.com/cplieger/toolbelt/v3: RefreshEnv: removed
+github.com/cplieger/toolbelt/v3: RefreshEnvName: removed
+github.com/cplieger/toolbelt/v3/pin: Config.Purge: removed
+github.com/cplieger/toolbelt/v3/pin: Purge: removed
+# The extended error envelopes embed their detail structs.
+github.com/cplieger/toolbelt/v3/httpapi: DependentsResponse.Dependents: removed
+# Bounded wire integers, UnixMillis and Count, for generated JavaScript clients.
+github.com/cplieger/toolbelt/v3: CatalogInfo.Entries: changed from int to Count
+github.com/cplieger/toolbelt/v3: CatalogInfo.FetchedAt: changed from int64 to UnixMillis
+github.com/cplieger/toolbelt/v3: CatalogInfo.Unavailable: changed from int to Count
+github.com/cplieger/toolbelt/v3: Job.CreatedAt: changed from int64 to UnixMillis
+github.com/cplieger/toolbelt/v3: Job.EndedAt: changed from int64 to UnixMillis
+github.com/cplieger/toolbelt/v3: Job.StartedAt: changed from int64 to UnixMillis
+github.com/cplieger/toolbelt/v3/httpapi: SearchResponse.Matched: changed from int to github.com/cplieger/toolbelt/v3.Count
+# The GitHub and GitLab reads go through forgeapi clients: Config.GitHub and Config.GitLab, ForgeRateLimitOf and forge_rate_limited replace the GitHub token, its rate-limit error and github_rate_limited.
+github.com/cplieger/toolbelt/v3: Config.GitHubToken: removed
+github.com/cplieger/toolbelt/v3: ErrGitHubRateLimited: removed
+github.com/cplieger/toolbelt/v3: ErrorCodeGitHubRateLimited: removed
+github.com/cplieger/toolbelt/v3: GitHubRateLimit: removed
+github.com/cplieger/toolbelt/v3: GitHubRateLimitError: removed
+github.com/cplieger/toolbelt/v3: Job.RateLimit: changed from *GitHubRateLimit to *ForgeRateLimit
+github.com/cplieger/toolbelt/v3/httpapi: RateLimitResponse.RateLimit: changed from github.com/cplieger/toolbelt/v3.GitHubRateLimit to github.com/cplieger/toolbelt/v3.ForgeRateLimit
+# SearchWithCounts returns an error once Shutdown has begun.
+github.com/cplieger/toolbelt/v3: (*Engine).SearchWithCounts: changed from func(string) SearchCounts to func(string) (SearchCounts, error)
+# ReplaceManifest compares a digest.
+github.com/cplieger/toolbelt/v3: (*Engine).ReplaceManifest: changed from func([]byte, func(current []byte) error) error to func([]byte, *[32]byte) error
+# A pin uses a folder another account can write to, and warns.
+github.com/cplieger/toolbelt/v3/pin: Config.TrustedUIDs: removed
+github.com/cplieger/toolbelt/v3/pin: Config.Untrusted: removed
+github.com/cplieger/toolbelt/v3/pin: ParseIdentities: removed
+# The engine uses folders another account can write to, and warns.
+github.com/cplieger/toolbelt/v3: Config.TrustedUIDs: removed
+github.com/cplieger/toolbelt/v3: Config.VerifyRootIntegrity: removed
+# A yes to removing other tools names them, and Jobs lists those that wait (cplieger/toolbelt#1210).
+github.com/cplieger/toolbelt/v3: (*Engine).Jobs: changed from func() (*Job, []*Job) to func() (*Job, []*Job, []*Job)
+github.com/cplieger/toolbelt/v3: (*Engine).Remove: changed from func(string) (*Job, []string, error) to func(string, ...string) (*Job, []string, error)
+github.com/cplieger/toolbelt/v3: (*Engine).RemoveWithDependents: removed
+github.com/cplieger/toolbelt/v3: PatchRequest.Force: changed from bool to []string
+github.com/cplieger/toolbelt/v3: PatchRequest: old is comparable, new is not
