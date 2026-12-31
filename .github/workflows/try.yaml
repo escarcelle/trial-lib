@@ -1,6 +1,7 @@
 name: Try
 on:
-  pull_request:
+  push:
+    branches: [trial/kept-results]
 permissions:
   contents: read
 jobs:
