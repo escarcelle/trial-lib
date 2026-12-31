@@ -1,0 +1,762 @@
+package pin
+
+import (
+	"errors"
+	"io"
+	"io/fs"
+	"log/slog"
+	"os"
+	"path/filepath"
+	"slices"
+	"strings"
+	"syscall"
+	"testing"
+	"time"
+
+	"github.com/cplieger/toolbelt/v3/internal/retain"
+)
+
+// TestVersionDirCompleteRejectsEveryIncompleteShape pins what "complete" means. The
+// sentinel is the ONLY thing that separates a finished install from a directory an
+// interrupted one left behind, and it is checked against the directory's own name so
+// a retained predecessor still reads as complete.
+func TestVersionDirCompleteRejectsEveryIncompleteShape(t *testing.T) {
+	tests := map[string]struct {
+		setup func(t *testing.T, dir string)
+		want  bool
+	}{
+		"complete set": {
+			setup: func(t *testing.T, dir string) {
+				writeSet(t, dir, pinnedVersion, toolName)
+				writeSentinelFile(t, dir, pinnedVersion)
+			},
+			want: true,
+		},
+		"artifacts but no sentinel (interrupted install)": {
+			setup: func(t *testing.T, dir string) {
+				writeSet(t, dir, pinnedVersion, toolName)
+			},
+		},
+		"sentinel past its read bound": {
+			setup: func(t *testing.T, dir string) {
+				writeSet(t, dir, pinnedVersion, toolName)
+				writeSentinelFile(t, dir, pinnedVersion+strings.Repeat(" ", sentinelMaxBytes))
+			},
+		},
+		"sentinel names another version": {
+			setup: func(t *testing.T, dir string) {
+				writeSet(t, dir, pinnedVersion, toolName)
+				writeSentinelFile(t, dir, prevVersion)
+			},
+		},
+		"missing primary artifact": {
+			setup: func(t *testing.T, dir string) {
+				writeSet(t, dir, pinnedVersion, toolSidecar)
+				writeSentinelFile(t, dir, pinnedVersion)
+			},
+		},
+		"primary artifact is a symlink": {
+			setup: func(t *testing.T, dir string) {
+				target := filepath.Join(t.TempDir(), "elsewhere")
+				if err := writeFakeBinary(target, pinnedVersion); err != nil {
+					t.Fatalf("writeFakeBinary: %v", err)
+				}
+				if err := os.Symlink(target, filepath.Join(dir, toolName)); err != nil {
+					t.Fatalf("Symlink: %v", err)
+				}
+				writeSentinelFile(t, dir, pinnedVersion)
+			},
+		},
+		"primary artifact is not executable": {
+			setup: func(t *testing.T, dir string) {
+				if err := os.WriteFile(filepath.Join(dir, toolName), []byte("x"), 0o600); err != nil {
+					t.Fatalf("WriteFile: %v", err)
+				}
+				writeSentinelFile(t, dir, pinnedVersion)
+			},
+		},
+		"sentinel is a symlink": {
+			setup: func(t *testing.T, dir string) {
+				writeSet(t, dir, pinnedVersion, toolName)
+				other := filepath.Join(t.TempDir(), "sentinel")
+				if err := os.WriteFile(other, []byte(pinnedVersion+"\n"), 0o600); err != nil {
+					t.Fatalf("WriteFile: %v", err)
+				}
+				if err := os.Symlink(other, filepath.Join(dir, sentinelName)); err != nil {
+					t.Fatalf("Symlink: %v", err)
+				}
+			},
+		},
+		"sentinel is a directory": {
+			setup: func(t *testing.T, dir string) {
+				writeSet(t, dir, pinnedVersion, toolName)
+				if err := os.MkdirAll(filepath.Join(dir, sentinelName), 0o755); err != nil {
+					t.Fatalf("MkdirAll: %v", err)
+				}
+			},
+		},
+		"sentinel is a FIFO with no writer": {
+			setup: func(t *testing.T, dir string) {
+				writeSet(t, dir, pinnedVersion, toolName)
+				if err := syscall.Mkfifo(filepath.Join(dir, sentinelName), 0o600); err != nil {
+					t.Fatalf("Mkfifo: %v", err)
+				}
+			},
+		},
+	}
+	for name, tc := range tests {
+		t.Run(name, func(t *testing.T) {
+			env := newFakeEnv(t)
+			m := env.manager()
+			dir := env.versionDir(pinnedVersion)
+			if err := os.MkdirAll(dir, 0o755); err != nil {
+				t.Fatalf("MkdirAll: %v", err)
+			}
+			tc.setup(t, dir)
+			if got, err := m.versionDirComplete(openRoot(t, dir), pinnedVersion); err != nil || got != tc.want {
+				t.Errorf("versionDirComplete = (%v, %v), want (%v, nil): each of these shapes is seen, not unknown", got, err, tc.want)
+			}
+		})
+	}
+}
+
+// TestSelectActiveIgnoresPartialDirectories pins that a partially written version
+// directory is never a selection candidate: it is not complete, so selection skips
+// it and falls back to the complete predecessor.
+func TestSelectActiveIgnoresPartialDirectories(t *testing.T) {
+	env := newFakeEnv(t)
+	env.placePartial(pinnedVersion)
+	env.placeVersion(prevVersion)
+	m := env.manager()
+
+	c := m.selectActive(t.Context())
+	if !c.ok {
+		t.Fatal("selectActive found nothing, want the complete predecessor")
+	}
+	if c.sel.version != prevVersion {
+		t.Errorf("selected %q, want %q -- a directory with no sentinel must not be selected", c.sel.version, prevVersion)
+	}
+}
+
+// TestEnsurePrunesPartialsBeforeSelecting pins that Ensure removes a partial
+// directory rather than leaving it to be re-probed forever, and that the staging
+// trees of a previous crashed run go with it.
+func TestEnsurePrunesPartialsBeforeSelecting(t *testing.T) {
+	env := newFakeEnv(t)
+	env.placePartial(oldVersion)
+	orphan := filepath.Join(env.versionsRoot(), stagePrefix+"crashed")
+	if err := os.MkdirAll(filepath.Join(orphan, "home"), 0o755); err != nil {
+		t.Fatalf("MkdirAll: %v", err)
+	}
+	m := env.manager()
+
+	if err := m.Ensure(t.Context()); err != nil {
+		t.Fatalf("Ensure: %v", err)
+	}
+	if exists(env.versionDir(oldVersion)) {
+		t.Error("the partial version directory survived Ensure")
+	}
+	if exists(orphan) {
+		t.Error("the orphan staging tree survived Ensure")
+	}
+}
+
+// TestSelectActiveExcludesAReplacedArtifactUnderAnIntactSentinel pins that a
+// directory name plus a sentinel is not proof. The selected candidate is probed and
+// must answer with the version its own directory claims, so an artifact replaced on
+// the volume while the sentinel stayed intact is excluded -- falling back to another
+// complete version and leaving the pin unsatisfied so the caller reinstalls.
+func TestSelectActiveExcludesAReplacedArtifactUnderAnIntactSentinel(t *testing.T) {
+	t.Run("excluded and the fallback serves when reinstall is impossible", func(t *testing.T) {
+		env := newFakeEnv(t)
+		tampered := env.placeVersion(pinnedVersion)
+		env.placeVersion(prevVersion)
+		// The sentinel still names the pin; only the artifact was swapped.
+		if err := writeFakeBinary(filepath.Join(tampered, toolName), "6.6.6"); err != nil {
+			t.Fatalf("writeFakeBinary: %v", err)
+		}
+		env.archiveLacksArtifacts = true
+		m := env.manager()
+
+		if err := m.Ensure(t.Context()); err == nil {
+			t.Fatal("Ensure returned nil although the pin was replaced and reinstall failed")
+		}
+		if got := m.PathEntry(); got != env.versionDir(prevVersion) {
+			t.Errorf("PathEntry() = %q, want the untampered predecessor %q", got, env.versionDir(prevVersion))
+		}
+		if ready, why := m.Ready(); !ready {
+			t.Errorf("Ready() = false (%s), want true on the predecessor", why)
+		}
+	})
+
+	t.Run("triggers a reinstall that replaces the tampered directory", func(t *testing.T) {
+		env := newFakeEnv(t)
+		tampered := env.placeVersion(pinnedVersion)
+		if err := writeFakeBinary(filepath.Join(tampered, toolName), "6.6.6"); err != nil {
+			t.Fatalf("writeFakeBinary: %v", err)
+		}
+		m := env.manager()
+
+		if err := m.Ensure(t.Context()); err != nil {
+			t.Fatalf("Ensure: %v", err)
+		}
+		if env.fetchCount() != 1 {
+			t.Errorf("fetches = %d, want 1 -- a version-probe mismatch must trigger a reinstall", env.fetchCount())
+		}
+		out, err := env.probeAnswer(filepath.Join(tampered, toolName))
+		if err != nil {
+			t.Fatalf("probeAnswer: %v", err)
+		}
+		if got := lastFieldOfFirstLine(string(out)); got != pinnedVersion {
+			t.Errorf("reinstalled artifact reports %q, want %q", got, pinnedVersion)
+		}
+		if ready, why := m.Ready(); !ready {
+			t.Errorf("Ready() = false (%s), want true after the reinstall", why)
+		}
+	})
+}
+
+// TestEnsurePrunesToTheRetention pins retention through Ensure: on a start that
+// already has the pin, one predecessor survives and everything older is removed.
+// The placed directories share an activation time, so retain.Order falls back to
+// version precedence and keeps the newest predecessor.
+func TestEnsurePrunesToTheRetention(t *testing.T) {
+	env := newFakeEnv(t)
+	for _, v := range []string{pinnedVersion, prevVersion, oldVersion, "2.13.0"} {
+		dir := env.placeVersion(v)
+		at := time.Unix(1_700_000_000, 0)
+		if err := os.Chtimes(dir, at, at); err != nil {
+			t.Fatalf("Chtimes(%s): %v", dir, err)
+		}
+	}
+	m := env.manager()
+
+	if err := m.Ensure(t.Context()); err != nil {
+		t.Fatalf("Ensure: %v", err)
+	}
+	got := slices.Sorted(slices.Values(env.versionDirs()))
+	want := slices.Sorted(slices.Values([]string{pinnedVersion, prevVersion}))
+	if !slices.Equal(got, want) {
+		t.Errorf("version directories = %v, want %v", got, want)
+	}
+	// A prune is a directory-entry removal, so the installation root's own entry
+	// list has to reach stable storage.
+	if syncs := env.countCalls("fsync " + env.versionsRoot()); syncs != 1 {
+		t.Errorf("fsyncs of %s = %d, want 1 once the prune removed something", env.versionsRoot(), syncs)
+	}
+}
+
+// TestEnsureFailedInstallPrunesNothing pins that a failed install never touches the
+// fallback set. The versions on the volume are exactly what makes the failure
+// survivable, so pruning runs only after a successful publish.
+func TestEnsureFailedInstallPrunesNothing(t *testing.T) {
+	env := newFakeEnv(t)
+	env.placeVersion(prevVersion)
+	env.placeVersion(oldVersion)
+	env.archiveLacksArtifacts = true
+	m := env.manager()
+
+	if err := m.Ensure(t.Context()); err == nil {
+		t.Fatal("Ensure returned nil although the archive held no artifact")
+	}
+	got := slices.Sorted(slices.Values(env.versionDirs()))
+	want := slices.Sorted(slices.Values([]string{oldVersion, prevVersion}))
+	if !slices.Equal(got, want) {
+		t.Errorf("version directories = %v, want %v -- a failed install must prune nothing", got, want)
+	}
+}
+
+// TestLastFieldOfFirstLine pins the default probe parse: the last
+// whitespace-separated field of the first line, so extra banner or trailing lines
+// cannot change the answer.
+func TestLastFieldOfFirstLine(t *testing.T) {
+	tests := map[string]string{
+		"toolkit 2.14.2\n":                     "2.14.2",
+		"toolkit 2.14.2":                       "2.14.2",
+		"toolkit 2.14.2\nextra 9.9.9\n":        "2.14.2",
+		"  toolkit   2.14.2  \n":               "2.14.2",
+		"2.14.2\n":                             "2.14.2",
+		"":                                     "",
+		"\n":                                   "",
+		"   \n":                                "",
+		"\ntoolkit 2.14.2\n":                   "",
+		"toolkit version 2.14.2 (build abc)\n": "abc)",
+	}
+	for out, want := range tests {
+		t.Run(strings.ReplaceAll(out, "\n", "\\n"), func(t *testing.T) {
+			if got := lastFieldOfFirstLine(out); got != want {
+				t.Errorf("lastFieldOfFirstLine(%q) = %q, want %q", out, got, want)
+			}
+		})
+	}
+}
+
+// FuzzLastFieldOfFirstLine pins the default parser's invariants on arbitrary probe
+// output: it never panics, the result is always a field of the FIRST line, and it
+// never contains whitespace. A parsed version is compared against a directory name
+// and a sentinel, so a parse that could return whitespace or a later line's content
+// would be a real integrity problem.
+func FuzzLastFieldOfFirstLine(f *testing.F) {
+	for _, seed := range []string{
+		"toolkit 2.14.2\n", "", "\n\n\n", "   ", "toolkit\t2.14.2\r\n",
+		"a b c\nd e f\n", "2.14.2", "\x00 \x00", strings.Repeat("x ", 500),
+		"../../etc/passwd", "v1 v2 ..", "\u00a0 1.0",
+	} {
+		f.Add(seed)
+	}
+	f.Fuzz(func(t *testing.T, out string) {
+		got := lastFieldOfFirstLine(out)
+		if got == "" {
+			return
+		}
+		if strings.ContainsAny(got, " \t\r\n\v\f") {
+			t.Fatalf("lastFieldOfFirstLine(%q) = %q, which contains whitespace", out, got)
+		}
+		first, _, _ := strings.Cut(out, "\n")
+		if !slices.Contains(strings.Fields(first), got) {
+			t.Fatalf("lastFieldOfFirstLine(%q) = %q, which is not a field of the first line %q", out, got, first)
+		}
+	})
+}
+
+// TestSelectActiveExcludesAnUnparseableVersionAnswer pins that an artifact whose
+// probe output carries no version is excluded rather than trusted. An empty parse
+// must never be treated as "matches the directory name", because that would let a
+// broken or replaced artifact activate.
+func TestSelectActiveExcludesAnUnparseableVersionAnswer(t *testing.T) {
+	tests := map[string]struct {
+		out string
+		err error
+	}{
+		"empty output":       {out: ""},
+		"blank output":       {out: "   \n"},
+		"probe failed":       {err: errors.New("timed out")},
+		"leading blank line": {out: "\ntoolkit " + pinnedVersion + "\n"},
+	}
+	for name, tc := range tests {
+		t.Run(name, func(t *testing.T) {
+			env := newFakeEnv(t)
+			env.placeVersion(pinnedVersion)
+			env.onProbe = func(string) ([]byte, error) { return []byte(tc.out), tc.err }
+			m := env.manager()
+
+			if c := m.selectActive(t.Context()); c.ok {
+				t.Errorf("selectActive accepted %q (selected %q)", tc.out, c.sel.version)
+			}
+			// A probe that yields no version is spared as evidence, unlike a
+			// replaced artifact, which selection removes.
+			if !exists(filepath.Join(env.versionDir(pinnedVersion), sentinelName)) {
+				t.Errorf("selectActive removed %s after a probe that yielded no version, want it spared", pinnedVersion)
+			}
+		})
+	}
+}
+
+// TestSelfContainedRejectsEverythingButARegularExecutable pins the one predicate
+// that decides whether an artifact survives the staging cleanup.
+func TestSelfContainedRejectsEverythingButARegularExecutable(t *testing.T) {
+	m := newFakeEnv(t).manager()
+	dir := t.TempDir()
+	if err := writeFakeBinary(filepath.Join(dir, "ok"), pinnedVersion); err != nil {
+		t.Fatalf("writeFakeBinary: %v", err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, "plain"), []byte("x"), 0o600); err != nil {
+		t.Fatalf("WriteFile: %v", err)
+	}
+	if err := os.Symlink(filepath.Join(dir, "ok"), filepath.Join(dir, "link")); err != nil {
+		t.Fatalf("Symlink: %v", err)
+	}
+	if err := os.MkdirAll(filepath.Join(dir, "sub"), 0o755); err != nil {
+		t.Fatalf("MkdirAll: %v", err)
+	}
+	root := openRoot(t, dir)
+	tests := map[string]struct {
+		name string
+		want bool
+	}{
+		"regular executable":           {name: "ok", want: true},
+		"regular but not executable":   {name: "plain"},
+		"symlink to a good executable": {name: "link"},
+		"directory with the exec bit":  {name: "sub"},
+		"absent":                       {name: "nope"},
+	}
+	for name, tc := range tests {
+		t.Run(name, func(t *testing.T) {
+			if got, err := m.selfContained(root, tc.name); err != nil || got != tc.want {
+				t.Errorf("selfContained(%s) = (%v, %v), want (%v, nil)", name, got, err, tc.want)
+			}
+		})
+	}
+	// A name that could not be looked at is not an answer about the file.
+	if got, err := m.selfContained(root, "plain/under-a-file"); got || !errors.Is(err, syscall.ENOTDIR) || strings.Contains(err.Error(), dir) {
+		t.Errorf("selfContained under a regular file = (%v, %v), want (false, ENOTDIR naming no path)", got, err)
+	}
+}
+
+// TestRemoveUnderRootCannotEscapeTheInstallationRoot pins the confinement on every
+// delete this package performs: a symlinked entry under the root must not redirect a
+// removal at whatever sits outside it.
+func TestRemoveUnderRootCannotEscapeTheInstallationRoot(t *testing.T) {
+	env := newFakeEnv(t)
+	m := env.manager()
+	if err := os.MkdirAll(env.versionsRoot(), 0o755); err != nil {
+		t.Fatalf("MkdirAll: %v", err)
+	}
+	outside := filepath.Join(env.root, "precious")
+	if err := os.MkdirAll(outside, 0o755); err != nil {
+		t.Fatalf("MkdirAll: %v", err)
+	}
+	victim := filepath.Join(outside, "file")
+	if err := os.WriteFile(victim, []byte("keep"), 0o600); err != nil {
+		t.Fatalf("WriteFile: %v", err)
+	}
+	if err := os.Symlink(outside, filepath.Join(env.versionsRoot(), "escape")); err != nil {
+		t.Fatalf("Symlink: %v", err)
+	}
+
+	m.removeUnderRoot([]string{"escape"})
+
+	if !exists(victim) {
+		t.Error("a delete followed a symlink out of the installation root")
+	}
+}
+
+// TestSelectionAndRetentionAgreeOnEveryRefusal is the coupling test for the shared
+// predicate. Retention counts a version towards the retained set only when
+// selection would activate it; with two copies of the checks, a check added to
+// selection alone would let retention delete the fallback selection keeps, exactly
+// when the fallback is needed. The property is agreement, so the test asserts
+// agreement rather than either answer.
+func TestSelectionAndRetentionAgreeOnEveryRefusal(t *testing.T) {
+	tests := map[string]struct {
+		setup       func(t *testing.T, env *fakeEnv, dir string)
+		activatable bool
+	}{
+		"a clean directory": {
+			setup:       func(*testing.T, *fakeEnv, string) {},
+			activatable: true,
+		},
+		"an artifact reporting another version": {
+			setup: func(t *testing.T, _ *fakeEnv, dir string) {
+				t.Helper()
+				if err := writeFakeBinary(filepath.Join(dir, toolName), "1.0.0"); err != nil {
+					t.Fatalf("writeFakeBinary: %v", err)
+				}
+			},
+		},
+	}
+	for name, tc := range tests {
+		t.Run(name, func(t *testing.T) {
+			env := newFakeEnv(t)
+			dir := env.placeVersion(pinnedVersion)
+			tc.setup(t, env, dir)
+			m := env.manager()
+
+			// Retention first: selection removes a replaced artifact's directory.
+			retained := m.predecessorRole(t.Context(), pinnedVersion) == retain.Fallback
+			c := m.selectActive(t.Context())
+			sel, selected := c.sel, c.ok
+			if selected != retained {
+				t.Errorf("selectActive = %v but predecessorRole-is-fallback = %v for the same directory; retention promises the answers agree, and a retained version selection refuses is not a fallback",
+					selected, retained)
+			}
+			if selected != tc.activatable {
+				t.Errorf("selectActive selected %q (%v), want activatable = %v", sel.version, selected, tc.activatable)
+			}
+		})
+	}
+}
+
+// TestThePartialSweepReportsOnlyWhatItRemoved pins the sweep's audit line and its
+// silence. Removing an incomplete install directory is a delete on a volume the operator
+// owns, so the count is reported — and a start with nothing to sweep says nothing,
+// because a line claiming a sweep that removed nothing is the noise that hides the one
+// that did something.
+func TestThePartialSweepReportsOnlyWhatItRemoved(t *testing.T) {
+	logs := captureLogs(t)
+
+	// A volume whose installation root holds nothing but a complete version: the sweep
+	// looks at it, finds no victim, and says nothing.
+	clean := newFakeEnv(t)
+	clean.placeVersion(pinnedVersion)
+	if err := clean.manager().Ensure(t.Context()); err != nil {
+		t.Fatalf("Ensure on a volume with nothing to sweep: %v", err)
+	}
+	if got := logs.at(slog.LevelInfo, "removed"); len(got) != 0 {
+		t.Fatalf("Info records carrying a removal count = %v, want none when nothing was swept", got)
+	}
+
+	env := newFakeEnv(t)
+	env.placePartial(oldVersion)
+	orphan := filepath.Join(env.versionsRoot(), stagePrefix+"crashed")
+	if err := os.MkdirAll(filepath.Join(orphan, "home"), 0o755); err != nil {
+		t.Fatalf("MkdirAll(%s): %v", orphan, err)
+	}
+	if err := env.manager().Ensure(t.Context()); err != nil {
+		t.Fatalf("Ensure: %v", err)
+	}
+	got := logs.at(slog.LevelInfo, "removed")
+	if len(got) != 1 {
+		t.Fatalf("Info records carrying a removal count = %v, want 1 after the sweep removed two directories", got)
+	}
+	if want := "2"; got[0].attrs["removed"] != want {
+		t.Errorf("removed = %q, want %q: the partial directory and the orphan staging tree", got[0].attrs["removed"], want)
+	}
+}
+
+// TestPruneSyncFailureWarns pins the last step of a prune. The directories are already
+// gone by then, so an unsynced installation root costs only that a crash can bring their
+// entries back — a warning rather than a failure, since the prune is hygiene and the
+// active version is unaffected.
+func TestPruneSyncFailureWarns(t *testing.T) {
+	logs := captureLogs(t)
+	env := newFakeEnv(t)
+	for _, v := range []string{pinnedVersion, prevVersion, oldVersion} {
+		env.placeVersion(v)
+	}
+	env.onSync = func(path string) error {
+		if path == env.versionsRoot() {
+			return &fs.PathError{Op: "fsync", Path: path, Err: syscall.EIO}
+		}
+		return nil
+	}
+	m := env.manager()
+
+	if err := m.Ensure(t.Context()); err != nil {
+		t.Fatalf("Ensure error = %v, want nil: a prune that cannot be synced is still a prune", err)
+	}
+	if exists(env.versionDir(oldVersion)) {
+		t.Fatal("the superseded version survived, so this fixture never reached the sync")
+	}
+	if got := logs.at(slog.LevelWarn, "reason"); len(got) != 1 || got[0].attrs["reason"] != syscall.EIO.Error() {
+		t.Errorf("Warn records carrying a reason = %v, want 1 for the unsynced installation root with %q",
+			got, syscall.EIO.Error())
+	}
+	if got := logs.mentioning(env.root); len(got) != 0 {
+		t.Errorf("records naming the server path %s = %v, want none", env.root, got)
+	}
+}
+
+func writeSet(t *testing.T, dir, version string, names ...string) {
+	t.Helper()
+	for _, n := range names {
+		if err := writeFakeBinary(filepath.Join(dir, n), version); err != nil {
+			t.Fatalf("writeFakeBinary(%s): %v", n, err)
+		}
+	}
+}
+
+func writeSentinelFile(t *testing.T, dir, version string) {
+	t.Helper()
+	if err := os.WriteFile(filepath.Join(dir, sentinelName), []byte(version+"\n"), 0o600); err != nil {
+		t.Fatalf("write sentinel: %v", err)
+	}
+}
+
+// TestReactivationRecordsTheActivationAndRetainsByIt pins R8 with R7: moving the
+// pin back to an older version on the volume makes that directory the most
+// recently activated, and retention then keeps the version that was active just
+// before, not the higher one by version precedence.
+func TestReactivationRecordsTheActivationAndRetainsByIt(t *testing.T) {
+	env := newFakeEnv(t)
+	// prevVersion was activated last, though pinnedVersion is the higher version.
+	for i, v := range []string{oldVersion, pinnedVersion, prevVersion} {
+		dir := env.placeVersion(v)
+		at := time.Unix(1_600_000_000+int64(i)*60, 0)
+		if err := os.Chtimes(dir, at, at); err != nil {
+			t.Fatalf("Chtimes(%s): %v", dir, err)
+		}
+	}
+	m := env.manager(func(c *Config) { c.Version = oldVersion })
+
+	if err := m.Ensure(t.Context()); err != nil {
+		t.Fatalf("Ensure: %v", err)
+	}
+	if got := m.Version(); got != oldVersion {
+		t.Fatalf("Version() = %q, want the re-pinned %q", got, oldVersion)
+	}
+	fi, err := os.Stat(env.versionDir(oldVersion))
+	if err != nil {
+		t.Fatalf("Stat: %v", err)
+	}
+	if want := m.now(); !fi.ModTime().Equal(want) {
+		t.Errorf("mtime of the activated directory = %v, want the activation time %v", fi.ModTime(), want)
+	}
+	got := slices.Sorted(slices.Values(env.versionDirs()))
+	want := slices.Sorted(slices.Values([]string{oldVersion, prevVersion}))
+	if !slices.Equal(got, want) {
+		t.Errorf("version directories = %v, want %v (the re-activated one and the one active before it)", got, want)
+	}
+}
+
+// replacedVersion is what a replaced artifact answers in the mismatch tests: a
+// newer release written over a pinned directory, the way a vendor's self-updater
+// renames its download over the running path.
+const replacedVersion = "2.15.0"
+
+// placeReplaced places a complete version directory whose artifact answers
+// replacedVersion while its name and sentinel still claim version.
+func (e *fakeEnv) placeReplaced(version string) string {
+	e.t.Helper()
+	dir := e.placeVersion(version)
+	if err := writeFakeBinary(filepath.Join(dir, e.release.Name), replacedVersion); err != nil {
+		e.t.Fatalf("writeFakeBinary: %v", err)
+	}
+	return dir
+}
+
+// mismatchReports returns the records at level that report version's artifact
+// answering replacedVersion.
+func mismatchReports(logs *logRecorder, level slog.Level, version string) []logRecord {
+	var out []logRecord
+	for _, r := range logs.at(level, "reported") {
+		if r.attrs["version"] == version && r.attrs["reported"] == replacedVersion {
+			out = append(out, r)
+		}
+	}
+	return out
+}
+
+// assertMismatchLoggedOnce pins the operator's view of one replaced directory:
+// one Error naming it and the version its artifact answered, and no Warn
+// repeating it from retention.
+func assertMismatchLoggedOnce(t *testing.T, logs *logRecorder, version string) {
+	t.Helper()
+	if got := mismatchReports(logs, slog.LevelError, version); len(got) != 1 {
+		t.Errorf("Error records reporting %s's artifact as %s = %v, want exactly one", version, replacedVersion, got)
+	}
+	if got := mismatchReports(logs, slog.LevelWarn, version); len(got) != 0 {
+		t.Errorf("Warn records reporting %s's artifact as %s = %v, want none beside the Error", version, replacedVersion, got)
+	}
+}
+
+// TestRetentionPrunesAPredecessorWhoseArtifactAnswersAnotherVersion pins that a
+// replaced predecessor is deleted rather than spared. It can never serve, its
+// sentinel claims a version its artifact is not, and sparing it would keep it
+// on the volume forever, a full install with a false sentinel.
+func TestRetentionPrunesAPredecessorWhoseArtifactAnswersAnotherVersion(t *testing.T) {
+	logs := captureLogs(t)
+	env := newFakeEnv(t)
+	env.placeVersion(pinnedVersion)
+	env.placeReplaced(prevVersion)
+	env.placeVersion(oldVersion)
+	m := env.manager()
+
+	if err := m.Ensure(t.Context()); err != nil {
+		t.Fatalf("Ensure: %v", err)
+	}
+	if exists(env.versionDir(prevVersion)) {
+		t.Errorf("the replaced predecessor %s survived retention, so its false %s stays on the volume", prevVersion, sentinelName)
+	}
+	if !exists(env.versionDir(oldVersion)) {
+		t.Errorf("the working predecessor %s was pruned; it is the one fallback retention keeps", oldVersion)
+	}
+	if got := m.Version(); got != pinnedVersion {
+		t.Errorf("Version() = %q, want the pin %q", got, pinnedVersion)
+	}
+	assertMismatchLoggedOnce(t, logs, prevVersion)
+}
+
+// TestAReplacedPinIsRemovedWhenItCannotBeReinstalled pins the failed-install
+// half: the predecessor serves, and the replaced pin directory goes rather than
+// waiting, with its false sentinel, for an install that may never succeed.
+func TestAReplacedPinIsRemovedWhenItCannotBeReinstalled(t *testing.T) {
+	logs := captureLogs(t)
+	env := newFakeEnv(t)
+	env.placeReplaced(pinnedVersion)
+	env.placeVersion(prevVersion)
+	env.onFetch = func(io.Writer) error { return errors.New("injected fetch failure") }
+	m := env.manager()
+
+	if err := m.Ensure(t.Context()); err == nil {
+		t.Fatal("Ensure returned nil although the pin could not be reinstalled")
+	}
+	if got := m.Version(); got != prevVersion {
+		t.Errorf("Version() = %q, want the working predecessor %q", got, prevVersion)
+	}
+	if exists(env.versionDir(pinnedVersion)) {
+		t.Errorf("the replaced pin directory survived, so its %s still claims %s", sentinelName, pinnedVersion)
+	}
+	assertMismatchLoggedOnce(t, logs, pinnedVersion)
+}
+
+// TestAReplacedPinIsReinstalledFromTheVerifiedArchive pins the success half:
+// the pin directory is rebuilt from the digest-verified download, so what is on
+// the volume afterwards answers the version its sentinel claims.
+func TestAReplacedPinIsReinstalledFromTheVerifiedArchive(t *testing.T) {
+	logs := captureLogs(t)
+	env := newFakeEnv(t)
+	dir := env.placeReplaced(pinnedVersion)
+	env.placeVersion(prevVersion)
+	m := env.manager()
+
+	if err := m.Ensure(t.Context()); err != nil {
+		t.Fatalf("Ensure: %v", err)
+	}
+	if got := env.fetchCount(); got != 1 {
+		t.Errorf("fetches = %d, want 1 reinstall of the pin", got)
+	}
+	if got := m.Version(); got != pinnedVersion {
+		t.Errorf("Version() = %q, want the reinstalled pin %q", got, pinnedVersion)
+	}
+	out, err := env.probeAnswer(filepath.Join(dir, toolName))
+	if err != nil {
+		t.Fatalf("probeAnswer: %v", err)
+	}
+	if got := lastFieldOfFirstLine(string(out)); got != pinnedVersion {
+		t.Errorf("the pin directory's artifact answers %q after the reinstall, want %q", got, pinnedVersion)
+	}
+	if !exists(env.versionDir(prevVersion)) {
+		t.Errorf("the working predecessor %s was pruned", prevVersion)
+	}
+	assertMismatchLoggedOnce(t, logs, pinnedVersion)
+}
+
+// TestRescanRemovesAReplacedPin pins the no-download path: a rescan cannot
+// reinstall, so it serves the predecessor and removes the replaced pin
+// directory, reporting it once.
+func TestRescanRemovesAReplacedPin(t *testing.T) {
+	logs := captureLogs(t)
+	env := newFakeEnv(t)
+	env.placeReplaced(pinnedVersion)
+	env.placeVersion(prevVersion)
+	m := env.manager()
+
+	ok, err := m.Rescan(t.Context())
+	if err != nil || !ok {
+		t.Fatalf("Rescan = (%v, %v), want (true, nil) on the predecessor", ok, err)
+	}
+	if got := m.Version(); got != prevVersion {
+		t.Errorf("Version() = %q, want the working predecessor %q", got, prevVersion)
+	}
+	if exists(env.versionDir(pinnedVersion)) {
+		t.Errorf("the replaced pin directory survived the rescan, so its %s still claims %s", sentinelName, pinnedVersion)
+	}
+	if got := env.fetchCount(); got != 0 {
+		t.Errorf("fetches = %d, want none: a rescan only re-derives from disk", got)
+	}
+	assertMismatchLoggedOnce(t, logs, pinnedVersion)
+}
+
+// TestADirectoryNamedNoVersionIsNeverProbed pins that the scan reads only names a
+// pin could carry as versions. A complete-looking directory whose name holds the
+// PATH list separator would put an unchecked entry on the probe's PATH, so it is
+// neither probed, selected nor removed.
+func TestADirectoryNamedNoVersionIsNeverProbed(t *testing.T) {
+	env := newFakeEnv(t)
+	odd := env.placeVersion("9.9.9:x")
+	env.placeVersion(pinnedVersion)
+	m := env.manager()
+	if err := m.Ensure(t.Context()); err != nil {
+		t.Fatalf("Ensure: %v", err)
+	}
+	if n := env.countCalls("probe " + odd); n != 0 {
+		t.Errorf("probes of %s = %d, want none", odd, n)
+	}
+	if !exists(odd) {
+		t.Errorf("%s was removed, want it left alone", odd)
+	}
+	if got := m.Version(); got != pinnedVersion {
+		t.Errorf("Version() = %q, want %q", got, pinnedVersion)
+	}
+}
