@@ -1,0 +1,195 @@
+/* ===== Tokens =====
+   Every token defaults on .wt-root (the class createTerminal stamps on the
+   consumer's root element), never on the document :root: the terminal subtree
+   inherits them, the host page never does, and a host page's identically-named
+   custom properties never reach the terminal (the class definition wins for the
+   subtree). The `theme` option overrides them as inline style on the same
+   element — the consumer contract is unchanged. */
+.wt-root {
+  interpolate-size: allow-keywords;
+
+  --bg: oklch(0% 0 0deg);
+  --surface: oklch(16% 0.005 280deg / 70%);
+  --border: oklch(100% 0 0deg / 15%);
+  --text: oklch(90% 0.005 280deg);
+
+  /* Captured copies of the default color pair, resolved HERE (custom
+     properties substitute var() at computed-value time, so descendants
+     inherit the resolved colors, not the references). The DECSCNM
+     reverse-video rule in 02-terminal.css swaps --text/--bg on .term by
+     reading these — a direct self-referential swap (--text: var(--bg))
+     would be a cycle and invalidate both. Theme overrides (inline custom
+     properties on this element, or a consumer rule) are captured too. */
+  --text-default: var(--text);
+  --bg-default: var(--bg);
+  --text-active: color-mix(in oklch, var(--text) 15%, transparent);
+  /* ===== Themeable tokens (the consumer-configurable "template") =====
+     These default to the neutral built-in look; a consumer recolors the UI by
+     overriding them via createTerminal's `theme` option (which sets them on the
+     terminal root) or its own CSS. Everything above is the fixed design palette;
+     everything here is the public theme API. */
+  --accent: oklch(72% 0.15 250deg); /* light blue; themed per consumer */
+  --tab-bg: oklch(30% 0 0deg / 90%); /* inactive-tab chip (translucent) */
+  --tab-hover-bg: var(--text-active); /* pressed controls / mobile switcher hovers */
+  --tab-active-bg: color-mix(
+    in oklch,
+    var(--accent) 30%,
+    var(--surface)
+  ); /* active tab fill: accent-derived (a blue by default; themed per consumer), so the active tab reads blue with a subtle lighter edge below */
+
+  --tab-active-fg: var(--text); /* active tab text */
+  --tab-active-border: color-mix(
+    in oklch,
+    var(--tab-active-bg),
+    var(--text) 25%
+  ); /* subtle edge: the fill lightened + slightly desaturated, matching the inactive chip's faint border rather than a vivid accent outline */
+
+  /* Status-dot palette (the activity vocabulary painted in 30-tabs.css; the
+     switcher notification dot reuses the same rules). The working wave and the
+     input ring each derive from their own token in 30-tabs.css, so one override
+     recolors dot + surround together.
+
+     The trio is the conventional progress scheme — blue in flight, green
+     finished, orange waiting on you — which is why working is a LITERAL copy of
+     the default --accent blue rather than var(--accent): a consumer that
+     rethemes its brand accent to (say) a red should not have its "working" dot
+     follow, and a status vocabulary that shifts hue per consumer stops being a
+     vocabulary. The value being equal to the default accent is a deliberate
+     coincidence of taste, not a dependency.
+
+     Working shares the accent's hue family, so on the ACTIVE tab it sits on an
+     accent-derived fill (--tab-active-bg) rather than on the bar. Measured
+     (sRGB, WCAG 1.4.3 formula, each layer composited over the page's #000):
+     8.0:1 against the bar, but only 2.6:1 against the active-tab fill -- under
+     the 3:1 non-text minimum. Treat the number as load-bearing and re-measure
+     rather than adjust it by eye.
+
+     Why it is nevertheless not a 1.4.1 failure, and why the fill is not simply
+     darkened: hue never carries state on its own here -- working is a travelling
+     wave, input a hard 2px ring, done a bare disc, and under
+     prefers-reduced-motion working becomes a donut -- so every state stays
+     distinguishable by shape and motion at any of these ratios. Reaching 3:1 on
+     the fill means dropping the accent fraction below ~25%, which visibly
+     de-themes the active tab; that is a design call for a future release, not a
+     silent token tweak. The dot's contrast against the fill does NOT vary with
+     terminal output: the tabs feature publishes --wt-reserve-bottom and
+     viewport.ts folds it into the terminal's bottom inset, so content stops
+     above the bar and #000 is what composites behind it. The one exception is
+     the mobile switcher tray while EXPANDED, which overlays the terminal by
+     design. */
+  --status-working: #52a9fe; /* agent working (waves): the same blue as the default --accent */
+  --status-done: #22c55e; /* turn finished: solid green */
+  --status-input: #fb923c; /* action required: solid orange + ring */
+  /* The warning and failed statuses (STATUS_WARNING and STATUS_FAILED in
+     features/tabs/model.ts name their sources). Both render as the SAME object
+     as working -- identical glow + travelling wave, one shared rule and one
+     shared pair of keyframes (30-tabs.css) -- differing ONLY in hue, because
+     OSC 9;4 models one progress indicator with several states rather than three
+     unrelated dots. Neither wears a ring: the frozen hard ring is
+     --status-input's exclusive meaning ("blocked, waiting on you"), and neither
+     warning nor error asks the user to act.
+     LIGHTNESS SEPARATION IS LOAD-BEARING, NOT DECORATIVE. Three states that
+     differ only by hue collapse into one under deuteranopia and in greyscale, so
+     the three hues are also spread across lightness. Measured OKLab L (and WCAG
+     relative luminance Y, the greyscale read):
+       warning #facc15  L 86.1%  Y 63.6%
+       working #52a9fe  L 71.9%  Y 37.3%
+       failed  #dc2626  L 57.7%  Y 16.7%
+     ~14 L points and a wide Y gap between each neighbour, monotonic in both, so
+     the three stay ordered and distinguishable with hue discarded entirely. A
+     retheme MUST keep that spread: two animated states at the same lightness are
+     indistinguishable to a colour-blind user, whatever their hues. warning is
+     YELLOW, deliberately not amber -- amber would collide with --status-input's
+     orange (L 75.8%), which sits between working and warning. */
+  --status-warning: #facc15; /* warning: yellow disc, working's wave */
+  --status-failed: #dc2626; /* a reported error: red disc, working's wave; crashed reuses it solid and static */
+  /* Connection-banner text on --surface (20-connection-banner.css). Tuned for
+     the dark default surface; a light --surface needs darker values to keep
+     WCAG 1.4.3's 4.5:1. */
+  --banner-offline: #f55;
+  --banner-restarted: #fa5;
+  --radius: 0.75rem;
+  --radius-inner: 0.5rem;
+  /* Small square icon buttons (e.g. the 24px tab-close x): at that size the
+     0.5rem inner radius is a third of the side and reads as far rounder than
+     the >=42px controls that also use --radius-inner. This third rung of the
+     0.75/0.5/0.25rem ladder keeps a small hover box's corners in proportion. */
+  --radius-sm: 0.25rem;
+  --touch-target: 2.75rem; /* 44px — Apple HIG minimum */
+  --pill-outer: calc(
+    var(--touch-target) + 2 * var(--sp-1) + 2px
+  ); /* touch-target + 2×padding + 2×border */
+  /* Mobile bottom bar height (a 44px control + the bar's 2×sp-2 padding + its
+     1px top border). Bottom-anchored chrome (banner, scroll-to-bottom,
+     key grid) lifts by this so it clears the bar. */
+  --wt-switcher-h: calc(var(--touch-target) + 2 * var(--sp-2) + 1px);
+  --icon: 1.125rem; /* 18px */
+  --icon-desktop: 1rem; /* 16px */
+  --sp-1: 0.25rem;
+  --sp-2: 0.5rem;
+  --sp-3: 0.75rem;
+  /* Chrome text uses the SAME bundled web font as the terminal, deliberately.
+     A system-font stack made the tab-title alignment unfixable: every entry of
+     the old stack (-apple-system, BlinkMacSystemFont, "SF Pro Text") resolves
+     only on Apple platforms, so everywhere else it fell through to system-ui —
+     which Chromium resolves through fontconfig and Firefox from the desktop UI
+     font setting. Two different typefaces, with two different vertical metrics,
+     on ONE machine. Optically centring text needs the font's ascent/descent
+     asymmetry as a known constant (--label-ink-shift below), and an unknown
+     font has no constant, so no value could ever be right on both.
+
+     Monaspace Neon NF is already served at /vendor/fonts by every full-page host
+     (fonts.css declares the faces), so this adds
+     no download. A consumer serving a component-only manifest has no face for
+     this family and falls back to the platform monospace — and also ships no tab
+     strip (MANIFEST.touch excludes 30-tabs.css), so nothing metric-dependent
+     rides on that fallback. */
+  --font-ui: "Monaspace Neon NF", ui-monospace, monospace;
+  /* The terminal display is an OVERLAY over a companion: "Web Terminal Glyphs"
+     is a tiling-only face (box drawing, blocks, braille, powerline — 1,098
+     codepoints, no letters, no digits, not even a space), so the browser takes
+     those cells from it and everything else from Monaspace by ordinary family
+     fallback. It leads deliberately, so its cell-exact glyphs win where the
+     companion also has a codepoint; carrying no text glyphs, it cannot move the
+     companion's metrics or its look. fonts.css declares the four faces and owns
+     the rest of the reasoning.
+
+     --font-ui above does NOT get the overlay, and that is a scope choice rather
+     than an omission: the chrome renders labels and never a tiling codepoint, so
+     the overlay would be a family the browser consults on every glyph and never
+     draws from. It would not cost a label geometry to add it — the overlay's
+     vertical metrics are copied from the companion (the upstream font's
+     dist/cell.json, 1890/-400/200 with USE_TYPO_METRICS set on both), so the
+     line box is the same either way. The reason to keep the chrome's stack at one
+     family is least mechanism, and --label-ink-shift below is why that matters:
+     it is written from the line box the engine actually built
+     (src/features/tabs/ink-centre.ts), so anything that DOES move the chrome's
+     metrics lands straight in the chip labels. */
+  --font-mono: "Web Terminal Glyphs", "Monaspace Neon NF", monospace;
+  /* Pre-measurement default for the chip labels' ink centring; the tabs feature
+     writes a measured px value per site (src/features/tabs/ink-centre.ts owns
+     why). Zero: flex centring already lands within 0.4px of the cap band, and is
+     the best answer when the measurement cannot run. Do not tune it by eye. */
+  --label-ink-shift: 0em;
+  /* The terminal's letters and the cell height, written together by
+     src/kernel/text-size.ts, which owns the pairs at which box drawing joins. */
+  --wt-text-size: 14px;
+  --wt-row-height: 17px;
+  --dur-micro: 0.1s;
+  /* The activity vocabulary's one beat period, read by all three animated tab
+     cues — the working dot's glow, its travelling ripple, and the secondary
+     activity mark's breath (30-tabs.css). A token rather than three literals
+     because the three are phase-locked BY sharing it: the ripple launches off the
+     disc as the glow peaks, and the mark beside them reports on the same clock, so
+     retuning one alone desynchronises cues a reader sees side by side. */
+  --dot-beat-dur: 1.6s;
+  --dur-standard: 0.2s;
+  --dur-enter: 0.25s;
+  --dur-exit: 0.15s;
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --ease-enter: cubic-bezier(0, 0, 0, 1);
+  --ease-exit: cubic-bezier(0.4, 0, 1, 1);
+  --blur: blur(8px);
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+}

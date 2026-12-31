@@ -1,0 +1,631 @@
+// Scrollback persistence through the real kernel, the placement half
+// (scrollback.test.ts owns the policy): a restored store is in place before the
+// socket opens, both the implicit and the per-session store compositions work,
+// and the page-lifecycle callbacks a discard runs are the ones that write. The
+// render mock implements bind/boundStore/getHighestIndex for real, since the
+// engine reads haveThrough from the bound store.
+
+import { describe, it, expect, beforeEach, vi } from "vitest";
+import type * as Engine from "@cplieger/web-terminal-engine";
+import { LineStore } from "@cplieger/web-terminal-engine";
+import { mountTerminal } from "../test-helpers/mount.js";
+import type {
+  PersistedScrollback,
+  ScrollbackPersistence,
+  SessionRef,
+  TerminalContext,
+  TerminalFeature,
+  TerminalHandle,
+} from "./types.js";
+
+import { ackEpoch } from "../test-helpers/store-epoch.js";
+
+const fake = await vi.hoisted(async () => {
+  const { createEngineFake } = await import("../test-helpers/fake-engine.js");
+  return createEngineFake();
+});
+
+vi.mock("@cplieger/web-terminal-engine", async (importActual) => {
+  const actual = await importActual<typeof Engine>();
+  fake.bindActual(actual);
+  return { ...actual, createTerminalEngine: fake.createTerminalEngine };
+});
+
+const { connect, setSession, forgetSession, currentSessionId } = fake.connection;
+const { bind, resetScreen } = fake.renderer;
+
+const tick = (): Promise<void> => new Promise((r) => setTimeout(r, 0));
+
+function row(t: string): { t: string; f: number; b: number; a: number; uc: number }[] {
+  return [{ t, f: -1, b: -1, a: 0, uc: -1 }];
+}
+
+function seeded(n: number, from = 0): LineStore {
+  const store = new LineStore();
+  store.applyScroll({
+    type: "scroll",
+    firstIndex: from,
+    lines: Array.from({ length: n }, (_, i) => row(`L${String(from + i)}`)),
+  });
+  return store;
+}
+
+/** Print onto the store the kernel left the renderer bound to, the live store,
+ *  whichever one that turned out to be. */
+function printOnBoundStore(n: number, from: number): void {
+  const store = fake.renderer.boundStore();
+  store.applyScroll({
+    type: "scroll",
+    firstIndex: from,
+    lines: Array.from({ length: n }, (_, i) => row(`P${String(from + i)}`)),
+  });
+}
+
+function entryFor(store: LineStore, epoch: number): PersistedScrollback {
+  ackEpoch(store, epoch);
+  const snapshot = store.snapshot();
+  if (snapshot === null) {
+    throw new Error("test fixture: the store was empty");
+  }
+  return { savedAt: Date.now(), snapshot };
+}
+
+function storage(seed: Record<string, PersistedScrollback> = {}): ScrollbackPersistence & {
+  readonly entries: Map<string, PersistedScrollback>;
+  readonly dropped: string[];
+} {
+  const entries = new Map(Object.entries(seed));
+  const dropped: string[] = [];
+  return {
+    entries,
+    dropped,
+    load: (id) => entries.get(id) ?? null,
+    save: (id, entry) => {
+      entries.set(id, entry);
+    },
+    drop: (id) => {
+      dropped.push(id);
+      entries.delete(id);
+    },
+  };
+}
+
+/** The callbacks the kernel handed the engine. */
+function engineCallbacks(): Engine.ConnectionCallbacks {
+  return fake.callbacks();
+}
+
+/** The claim this client will put on the wire, read where it is now decided: the
+ *  BOUND store's replay boundary. The kernel supplies no `getHaveThrough`, so the
+ *  engine answers from the renderer — which means "did the restore land, and land
+ *  before connect()" is a question about the store the renderer is pointing at. */
+const haveThrough = (): number =>
+  fake.engines.length === 0 ? -1 : fake.renderer.boundStore().replayBoundary();
+
+beforeEach(() => {
+  fake.reset();
+  currentSessionId.mockReturnValue("unmanaged-1");
+  document.body.replaceChildren();
+});
+
+function rootIn(): HTMLElement {
+  const root = document.createElement("div");
+  document.body.appendChild(root);
+  return root;
+}
+
+describe("persistScrollback: the single unmanaged terminal", () => {
+  it("announces the restored content as haveThrough, so the resume is a delta", async () => {
+    // The reason the feature exists, asserted at the only place it is observable:
+    // what this client tells the server it already holds. Without a restore this
+    // is -1 and the server replays its whole ring line by line, which is the
+    // reported symptom on a phone whose tab was discarded while it slept.
+    const store = storage({ "unmanaged-1": entryFor(seeded(400, 1000), 777) });
+    const term = await mountTerminal(rootIn(), { persistScrollback: store });
+    try {
+      expect(haveThrough()).toBe(1399);
+      // The restored store carries its epoch, so a server that restarted while
+      // the tab was away is detected on the first resumeAck.
+      expect(fake.renderer.boundStore().serverEpoch()).toBe(777);
+    } finally {
+      term.destroy();
+    }
+  });
+
+  it("restores before the socket opens, because a resume cannot be taken back", async () => {
+    const store = storage({ "unmanaged-1": entryFor(seeded(5, 200), 777) });
+    let atConnect = -99;
+    connect.mockImplementation(() => {
+      atConnect = haveThrough();
+    });
+    const term = await mountTerminal(rootIn(), { persistScrollback: store });
+    try {
+      expect(connect).toHaveBeenCalled();
+      expect(atConnect).toBe(204);
+    } finally {
+      connect.mockReset();
+      term.destroy();
+    }
+  });
+
+  it("keeps the renderer's own store when there is nothing to restore", async () => {
+    // A terminal with no snapshot must behave exactly as it did before this
+    // feature existed: no swap, no empty replacement, no rebuild.
+    const term = await mountTerminal(rootIn(), { persistScrollback: storage() });
+    try {
+      expect(bind).not.toHaveBeenCalled();
+      expect(haveThrough()).toBe(-1);
+    } finally {
+      term.destroy();
+    }
+  });
+
+  it("changes nothing at all when the consumer did not opt in", async () => {
+    const term = await mountTerminal(rootIn(), {});
+    try {
+      expect(bind).not.toHaveBeenCalled();
+      expect(currentSessionId).not.toHaveBeenCalled();
+    } finally {
+      term.destroy();
+    }
+  });
+
+  it("restores a snapshot of a single line, which is the boundary the check sits on", async () => {
+    // One line of output is a real snapshot, and the smallest one that exists:
+    // highestIndex() is 0, not a positive number. A check written one off starts
+    // the resume from nothing instead, so the server replays a page this client
+    // is already holding — the exact cost this feature exists to avoid.
+    const store = storage({ "unmanaged-1": entryFor(seeded(1, 0), 777) });
+    const term = await mountTerminal(rootIn(), { persistScrollback: store });
+    try {
+      expect(bind).toHaveBeenCalledTimes(1);
+      expect(haveThrough()).toBe(0);
+    } finally {
+      term.destroy();
+    }
+  });
+
+  it("saves the implicit store it did not restore, so a first visit is not wasted", async () => {
+    // The store the renderer created is tracked as well as a hydrated one, or
+    // every reload would be a cold start until the second one.
+    const store = storage();
+    const term = await mountTerminal(rootIn(), { persistScrollback: store });
+    try {
+      ackEpoch(fake.renderer.boundStore(), 555);
+      printOnBoundStore(4, 0);
+      window.dispatchEvent(new Event("pagehide"));
+      expect(store.entries.get("unmanaged-1")?.snapshot.highest).toBe(3);
+      expect(store.entries.get("unmanaged-1")?.snapshot.serverEpoch).toBe(555);
+    } finally {
+      term.destroy();
+    }
+  });
+});
+
+describe("persistScrollback: a session-owning feature", () => {
+  /** A minimal stand-in for tabs: it owns sessions, and it creates each
+   *  session's store through the kernel factory. */
+  function owner(
+    sessionId: string,
+    onCtx: (ctx: TerminalContext) => void = () => undefined,
+  ): TerminalFeature<{ readonly store: LineStore | null }> {
+    let store: LineStore | null = null;
+    return {
+      name: "fake-session-owner",
+      sessionOwner: {
+        resolveInitialSession: (): Promise<SessionRef | null> => Promise.resolve({ id: sessionId }),
+      },
+      setup(ctx) {
+        onCtx(ctx);
+        store = ctx.newLineStore(sessionId);
+        ctx.render.bind(store);
+        return {
+          api: {
+            get store(): LineStore | null {
+              return store;
+            },
+          },
+          teardown: () => undefined,
+        };
+      },
+    };
+  }
+
+  it("hands a hydrated store to the feature that owns the session", async () => {
+    const store = storage({ "sess-7": entryFor(seeded(9, 300), 777) });
+    const feature = owner("sess-7");
+    const term = await mountTerminal(rootIn(), {
+      features: () => [feature],
+      persistScrollback: store,
+    });
+    try {
+      await tick();
+      expect(feature.api?.store?.highestIndex()).toBe(308);
+      expect(feature.api?.store?.serverEpoch()).toBe(777);
+      // The switch — which opens the socket for this session — runs after every
+      // feature's setup, so the restore is necessarily in place first.
+      expect(setSession).toHaveBeenCalledWith("sess-7");
+      expect(haveThrough()).toBe(308);
+    } finally {
+      term.destroy();
+    }
+  });
+
+  it("applies the consumer's retained-line cap to a hydrated per-session store", async () => {
+    const store = storage({ "sess-7": entryFor(seeded(20, 0), 777) });
+    const feature = owner("sess-7");
+    const term = await mountTerminal(rootIn(), {
+      features: () => [feature],
+      persistScrollback: store,
+      scrollbackLines: 8,
+    });
+    try {
+      await tick();
+      // Restored at the consumer's cap, not the engine default.
+      expect(feature.api?.store?.oldestIndex()).toBe(12);
+      expect(feature.api?.store?.highestIndex()).toBe(19);
+    } finally {
+      term.destroy();
+    }
+  });
+
+  it("warns once when a feature creates a store without naming its session", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    let captured: TerminalContext | undefined;
+    const probe: TerminalFeature<void> = {
+      name: "probe",
+      setup(ctx) {
+        captured = ctx;
+        return { teardown: () => undefined };
+      },
+    };
+    const term = await mountTerminal(rootIn(), {
+      features: () => [probe],
+      persistScrollback: storage(),
+    });
+    try {
+      await tick();
+      captured?.newLineStore();
+      captured?.newLineStore();
+      const hits = warn.mock.calls.filter((c) => String(c[0]).includes("without a session id"));
+      expect(hits.length).toBe(1);
+    } finally {
+      warn.mockRestore();
+      term.destroy();
+    }
+  });
+
+  it("deletes a closed session's snapshot through ctx.dropSession", async () => {
+    const store = storage({ "sess-7": entryFor(seeded(9, 300), 777) });
+    let captured: TerminalContext | undefined;
+    const feature = owner("sess-7", (ctx) => {
+      captured = ctx;
+    });
+    const term = await mountTerminal(rootIn(), {
+      features: () => [feature],
+      persistScrollback: store,
+    });
+    try {
+      await tick();
+      captured?.dropSession("sess-7");
+      expect(forgetSession).toHaveBeenCalledWith("sess-7");
+      expect(store.dropped).toEqual(["sess-7"]);
+      expect(store.entries.has("sess-7")).toBe(false);
+    } finally {
+      term.destroy();
+    }
+  });
+});
+
+describe("persistScrollback: when the snapshot is written", () => {
+  async function booted(): Promise<{
+    readonly term: TerminalHandle;
+    readonly store: ReturnType<typeof storage>;
+  }> {
+    const store = storage();
+    const term = await mountTerminal(rootIn(), { persistScrollback: store });
+    ackEpoch(fake.renderer.boundStore(), 555);
+    return { term, store };
+  }
+
+  it("writes when the page is hidden, the last callback a discard reliably runs", async () => {
+    const { term, store } = await booted();
+    const visibility = vi.spyOn(document, "visibilityState", "get").mockReturnValue("hidden");
+    try {
+      printOnBoundStore(6, 40);
+      document.dispatchEvent(new Event("visibilitychange"));
+      expect(store.entries.get("unmanaged-1")?.snapshot.highest).toBe(45);
+    } finally {
+      visibility.mockRestore();
+      term.destroy();
+    }
+  });
+
+  it("writes on pagehide, which fires on unload and on a freeze into bfcache", async () => {
+    const { term, store } = await booted();
+    try {
+      printOnBoundStore(3, 10);
+      window.dispatchEvent(new Event("pagehide"));
+      expect(store.entries.get("unmanaged-1")?.snapshot.highest).toBe(12);
+    } finally {
+      term.destroy();
+    }
+  });
+
+  it("writes on freeze, the last code a frozen page runs", async () => {
+    const { term, store } = await booted();
+    try {
+      printOnBoundStore(4, 20);
+      document.dispatchEvent(new Event("freeze"));
+      expect(store.entries.get("unmanaged-1")?.snapshot.highest).toBe(23);
+    } finally {
+      term.destroy();
+    }
+  });
+
+  it("writes on destroy, because a closed panel is still a page to come back to", async () => {
+    const { term, store } = await booted();
+    printOnBoundStore(3, 10);
+    term.destroy();
+    expect(store.entries.get("unmanaged-1")?.snapshot.highest).toBe(12);
+  });
+
+  it("does not write while the page is becoming VISIBLE", async () => {
+    // One event fires both ways. Only the hidden transition is a last chance, and
+    // a wake is the moment the terminal is busiest reconnecting.
+    const { term, store } = await booted();
+    const visibility = vi.spyOn(document, "visibilityState", "get").mockReturnValue("visible");
+    try {
+      printOnBoundStore(3, 10);
+      document.dispatchEvent(new Event("visibilitychange"));
+      expect(store.entries.size).toBe(0);
+    } finally {
+      visibility.mockRestore();
+      term.destroy();
+    }
+  });
+});
+
+describe("persistScrollback: a restore that will never be verified", () => {
+  /** The epoch makes a stale restore self-correcting only when a resumeAck
+   *  ARRIVES — that is what compares the seeded epoch and fires the reset. Two
+   *  closes reach markReady without one, and both are what a container restart
+   *  leaves behind. */
+  async function bootRestored(): Promise<{
+    readonly term: TerminalHandle;
+    readonly cb: Engine.ConnectionCallbacks;
+  }> {
+    const store = storage({ "unmanaged-1": entryFor(seeded(9, 300), 777) });
+    const term = await mountTerminal(rootIn(), { persistScrollback: store });
+    expect(haveThrough()).toBe(308);
+    return { term, cb: engineCallbacks() };
+  }
+
+  it("discards it when the session is already gone (4001 before any resume)", async () => {
+    // Without this the overlay lifts over the PREVIOUS run's output under a
+    // "Session ended" banner.
+    const { term, cb } = await bootRestored();
+    try {
+      cb.onProcessExit?.({ code: 4001, reason: "" });
+      expect(haveThrough()).toBe(-1);
+    } finally {
+      term.destroy();
+    }
+  });
+
+  it("discards it when the client is refused as incompatible", async () => {
+    // A cached client one wire revision behind is what an image update leaves
+    // behind, so this arrives with a restart for exactly the same reason.
+    const { term, cb } = await bootRestored();
+    try {
+      cb.onWireIncompatible?.({} as never);
+      expect(haveThrough()).toBe(-1);
+    } finally {
+      term.destroy();
+    }
+  });
+
+  it("KEEPS it once a resume has confirmed it", async () => {
+    // The other half, and the one that makes this safe to do at all: after a
+    // resume the content is verified, so a later process exit is an ordinary end
+    // of session and must leave the final screen on display.
+    const { term, cb } = await bootRestored();
+    try {
+      ackEpoch(fake.renderer.boundStore(), 777);
+      cb.onProcessExit?.({ code: 4001, reason: "" });
+      expect(haveThrough()).toBe(308);
+    } finally {
+      term.destroy();
+    }
+  });
+
+  it("verifies and discards PER SESSION, not per page", async () => {
+    // The shape every reference app actually runs: several sessions hydrated at
+    // boot, one socket. Two booleans stood here — set once per hydrated session,
+    // cleared by the first ack of the page load, and resetting only the
+    // renderer-BOUND store. So the active tab's first ack disarmed the guard for
+    // every other tab, and the failure it exists to prevent stayed one tab switch
+    // away.
+    const store = storage({
+      "sess-a": entryFor(seeded(9, 300), 777),
+      "sess-b": entryFor(seeded(9, 500), 777),
+    });
+    let captured: TerminalContext | undefined;
+    const probe: TerminalFeature<void> = {
+      name: "probe",
+      setup(ctx) {
+        captured = ctx;
+        return { teardown: () => undefined };
+      },
+    };
+    const term = await mountTerminal(rootIn(), {
+      persistScrollback: store,
+      features: () => [probe],
+    });
+    try {
+      const a = captured?.newLineStore("sess-a");
+      const b = captured?.newLineStore("sess-b");
+      if (a === undefined || b === undefined) {
+        throw new Error("the feature never ran");
+      }
+      expect(a.highestIndex()).toBe(308);
+      expect(b.highestIndex()).toBe(508);
+
+      // The socket is on session A, so its ack verifies A and says nothing at all
+      // about B.
+      currentSessionId.mockReturnValue("sess-a");
+      const cb = engineCallbacks();
+      ackEpoch(a, 777);
+
+      // A's process exits. That condemns A's restore only — B's session is alive.
+      cb.onProcessExit?.({ code: 4001, reason: "" });
+      expect(b.highestIndex()).toBe(508);
+
+      // A wire refusal is terminal for the whole page, so every unverified
+      // restore goes — including B's, which no ack ever vouched for.
+      cb.onWireIncompatible?.({} as never);
+      expect(b.highestIndex()).toBe(-1);
+    } finally {
+      term.destroy();
+    }
+  });
+
+  it("keeps a VERIFIED session's restore when a different session is refused", async () => {
+    // The other direction: verification is per session too, so a page-wide
+    // discard must not reach a session whose resume already confirmed it.
+    const store = storage({
+      "sess-a": entryFor(seeded(9, 300), 777),
+      "sess-b": entryFor(seeded(9, 500), 777),
+    });
+    let captured: TerminalContext | undefined;
+    const probe: TerminalFeature<void> = {
+      name: "probe",
+      setup(ctx) {
+        captured = ctx;
+        return { teardown: () => undefined };
+      },
+    };
+    const term = await mountTerminal(rootIn(), {
+      persistScrollback: store,
+      features: () => [probe],
+    });
+    try {
+      const b = captured?.newLineStore("sess-b");
+      if (b === undefined) {
+        throw new Error("the feature never ran");
+      }
+      currentSessionId.mockReturnValue("sess-b");
+      const cb = engineCallbacks();
+      ackEpoch(b, 777); // B is confirmed
+
+      cb.onWireIncompatible?.("page" as never);
+      expect(b.highestIndex()).toBe(508);
+    } finally {
+      term.destroy();
+    }
+  });
+
+  it("does nothing when there was no restore to discard", async () => {
+    const store = storage();
+    const term = await mountTerminal(rootIn(), { persistScrollback: store });
+    try {
+      printOnBoundStore(4, 0);
+      engineCallbacks().onProcessExit?.({ code: 4001, reason: "" });
+      // Live content, not a restore: an exit must not erase what this session drew.
+      expect(haveThrough()).toBe(3);
+    } finally {
+      term.destroy();
+    }
+  });
+
+  it("reconciles the SCREEN as well when the discarded restore is the bound one", async () => {
+    // The bound store is the one with a reader, and the DOM belongs to the
+    // renderer: resetting the store directly empties the model and leaves the
+    // previous run's rows on display, which is the exact picture this guard exists
+    // to prevent.
+    const { term, cb } = await bootRestored();
+    try {
+      resetScreen.mockClear();
+
+      cb.onProcessExit?.({ code: 4001, reason: "" });
+
+      expect(resetScreen).toHaveBeenCalledTimes(1);
+      expect(haveThrough()).toBe(-1);
+    } finally {
+      term.destroy();
+    }
+  });
+
+  it("condemns a one-line restore too, which is the smallest one there is", async () => {
+    // The per-session hydration arms the guard on the same boundary the unmanaged
+    // path uses: a session restored from a single line is still showing last
+    // run's output, and a check written one off would leave it on display under a
+    // "Session ended" banner.
+    const store = storage({ "sess-a": entryFor(seeded(1, 0), 777) });
+    let captured: TerminalContext | undefined;
+    const probe: TerminalFeature<void> = {
+      name: "probe",
+      setup(ctx) {
+        captured = ctx;
+        return { teardown: () => undefined };
+      },
+    };
+    const term = await mountTerminal(rootIn(), {
+      persistScrollback: store,
+      features: () => [probe],
+    });
+    try {
+      const a = captured?.newLineStore("sess-a");
+      if (a === undefined) {
+        throw new Error("the feature never ran");
+      }
+      expect(a.highestIndex()).toBe(0);
+
+      currentSessionId.mockReturnValue("sess-a");
+      engineCallbacks().onProcessExit?.({ code: 4001, reason: "" });
+
+      expect(a.highestIndex()).toBe(-1);
+    } finally {
+      term.destroy();
+    }
+  });
+
+  it("arms nothing for a session with no snapshot, so its LIVE output survives an exit", async () => {
+    // The stated invariant of this guard: it only ever discards a restore, never
+    // content this run drew. A session that was never hydrated must not enter the
+    // set at all — otherwise the first process exit wipes the output the user was
+    // reading, which is strictly worse than the stale-restore case the guard is for.
+    const store = storage();
+    let captured: TerminalContext | undefined;
+    const probe: TerminalFeature<void> = {
+      name: "probe",
+      setup(ctx) {
+        captured = ctx;
+        return { teardown: () => undefined };
+      },
+    };
+    const term = await mountTerminal(rootIn(), {
+      persistScrollback: store,
+      features: () => [probe],
+    });
+    try {
+      const a = captured?.newLineStore("sess-a");
+      if (a === undefined) {
+        throw new Error("the feature never ran");
+      }
+      a.applyScroll({
+        type: "scroll",
+        firstIndex: 0,
+        lines: Array.from({ length: 4 }, (_, i) => row(`live ${String(i)}`)),
+      });
+      expect(a.highestIndex()).toBe(3);
+
+      currentSessionId.mockReturnValue("sess-a");
+      engineCallbacks().onProcessExit?.({ code: 4001, reason: "" });
+
+      expect(a.highestIndex()).toBe(3);
+    } finally {
+      term.destroy();
+    }
+  });
+});

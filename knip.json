@@ -1,0 +1,4 @@
+{
+  "entry": ["scripts/*.mjs"],
+  "rules": { "cycles": "error" }
+}

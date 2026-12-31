@@ -1,0 +1,164 @@
+/* ===== Animations (animations feature) =====
+   Chrome-surface motion is centralized here, gated on the root .wt-animate class
+   that the animations feature sets only when the OS is not in reduced-motion:
+   base rules in 03-06 carry the resting state, and these rules add the
+   transitions and keyframes on top. A few pieces of motion are intentionally NOT
+   gated on .wt-animate and animate unconditionally: terminal-core motion (cursor
+   and SGR blink) and the mobile key toolbar open/close in 23-toolbar.css, plus the
+   working-status-dot pulse in 30-tabs.css (motion is its only non-hue cue, per
+   WCAG 1.4.1). prefers-reduced-motion still defeats all of it via the scoped
+   kill-switch in 01-scope.css. Keeping the chrome-surface motion in one file is the
+   design-system seam for "does this chrome animate, and how". */
+
+/* Tab chrome micro-transitions (hover/active colour shifts, and a chip's hand-off
+   into the reorder drop slot). border-color rides along because the slot IS a
+   border-colour change plus a dashed style (30-tabs.css): without it the chip
+   snapped from tab to outline in a single frame, which is the same instant
+   rearrangement the reorder preview exists to remove. The dash pattern itself still
+   appears at once — border-style does not interpolate — so the slot reads as an
+   outline drawing itself in rather than as a tab bleaching out. */
+:where(.wt-root.wt-animate) .wt-tab,
+:where(.wt-root.wt-animate) .wt-tab-close,
+:where(.wt-root.wt-animate) .wt-tab-new {
+  transition:
+    background-color var(--dur-micro) var(--ease-standard),
+    border-color var(--dur-micro) var(--ease-standard),
+    color var(--dur-micro) var(--ease-standard);
+}
+
+/* The chip's content dissolves as it becomes the drop slot, and comes back when the
+   drag ends (30-tabs.css fades every child to nothing). One rule on the children,
+   not a per-part rule each: the label, the status dot, the progress bar and the
+   close all leave together, because they leave for one reason.
+
+   The activity mark is the fifth child and is deliberately NOT one of them: it
+   animates on its own timing (30-tabs.css), a delayed fade that follows the
+   footprint snap. Both declarations are `transition` at equal specificity and this
+   file loads later, so dropping the :not() silently resets the mark's reveal at the
+   desktop chip while the two mobile chips, which are not .wt-tab children, keep it
+   — one element revealing two ways. chip-geometry.test.ts measures the resolved
+   values under .wt-animate at all three sites. */
+:where(.wt-root.wt-animate) .wt-tab > *:not(.wt-activity-mark) {
+  transition: opacity var(--dur-micro) var(--ease-standard);
+}
+
+/* The drop slot fades in at each position the reorder preview commits it to
+   (index.ts, flashSlot). The chips it displaces SLIDE there — a JS FLIP, because the
+   distance is only known at commit time — while the slot itself deliberately does
+   not travel: a hole crossing the strip alongside the solid drag image the pointer
+   is already carrying is two things moving at once, which is what made the old
+   instant reorder unreadable. It appears where the strip has just opened, which is
+   the frame that says the reorder took. */
+:where(.wt-root.wt-animate) .wt-tab-slotted {
+  animation: wt-slot-in var(--dur-enter) var(--ease-enter);
+}
+
+@keyframes wt-slot-in {
+  from {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+}
+
+/* New tab enters with a fade + scale-in. Only runtime-added tabs get
+   .wt-tab-enter (the tabs feature's `started` gate). A closing tab is removed
+   immediately with no exit animation, so the strip reflows in one frame (a
+   delayed exit made the "+" teleport and put a last-tab replacement in the wrong
+   slot). scale() is a transform, so the enter never shifts the "+". */
+:where(.wt-root.wt-animate) .wt-tab-enter {
+  animation: wt-tab-in var(--dur-enter) var(--ease-enter);
+}
+
+@keyframes wt-tab-in {
+  from {
+    opacity: 0;
+    transform: scale(0.82);
+  }
+}
+
+/* Tab list expand/collapse: the mobile bar grows upward to reveal the other
+   tabs and shrinks back. max-height and the vertical padding animate together (0
+   to the expanded values and back), so the whole tray opens/closes as one motion
+   — animating only max-height let the padding snap away instantly at the start
+   of a collapse (a choppy, two-step close). The tabs feature clears the rows
+   after the collapse. */
+:where(.wt-root.wt-animate) .wt-switcher-list {
+  transition:
+    max-height var(--dur-enter) var(--ease-standard),
+    padding var(--dur-enter) var(--ease-standard);
+}
+
+/* The switcher's frosting hand-off (the blur state rules live in
+   31-switcher.css: viewport-collapsed = none, expanded/container = blurred).
+   Asymmetric by design: ON instantly at expand — terminal content appears
+   behind the tray at once — and OFF only after the tray's collapse above has
+   run, or the shrinking tray would lose its frosting while still over the
+   terminal. The off-delay equals the collapse duration (--dur-enter). The
+   near-zero 0.01s duration is a delayed switch, not a visible fade (and the
+   reduced-motion reset in 01-scope.css flattens durations, not delays, so the
+   late switch-off survives there too — invisible over the flat viewport
+   background either way). */
+:where(.wt-root.wt-animate.wt-narrow) .wt-switcher {
+  transition: backdrop-filter 0.01s linear var(--dur-enter);
+}
+
+:where(.wt-root.wt-animate.wt-narrow) .wt-switcher.wt-switcher-expanded {
+  transition: backdrop-filter 0.01s linear;
+}
+
+/* When the tab list expands, the keyboard button collapses to zero width and
+   fades (the key grid is closed in JS); the active row flex-grows into the freed
+   space in lockstep as the button's width animates. */
+:where(.wt-root.wt-animate) .wt-switcher-kb {
+  transition:
+    width var(--dur-enter) var(--ease-standard),
+    margin var(--dur-enter) var(--ease-standard),
+    opacity var(--dur-standard) var(--ease-standard);
+}
+
+/* The dedicated switch button appears when a second tab opens and collapses back
+   at one tab (.wt-switcher-multi, tabs feature). Animate its width + margin +
+   opacity so it slides in from zero width — the active-tab chip shrinks to make
+   room in lockstep (flex) — rather than popping. Mirrors the keyboard button. */
+:where(.wt-root.wt-animate) .wt-switcher-switch {
+  transition:
+    width var(--dur-enter) var(--ease-standard),
+    margin var(--dur-enter) var(--ease-standard),
+    opacity var(--dur-standard) var(--ease-standard);
+}
+
+/* Switch motion: a subtle content fade on switch, so the cache-first repaint
+   reads as a change rather than a flicker. A swipe additionally slides the
+   content in from the swipe's direction (next from the right, prev from the
+   left, WS5). */
+:where(.wt-root.wt-animate) .term.wt-switching .term-output {
+  animation: wt-switch-in var(--dur-standard) var(--ease-standard);
+}
+
+:where(.wt-root.wt-animate) .term.wt-switching-next .term-output {
+  animation: wt-switch-next var(--dur-standard) var(--ease-standard);
+}
+
+:where(.wt-root.wt-animate) .term.wt-switching-prev .term-output {
+  animation: wt-switch-prev var(--dur-standard) var(--ease-standard);
+}
+
+@keyframes wt-switch-in {
+  from {
+    opacity: 0.55;
+  }
+}
+
+@keyframes wt-switch-next {
+  from {
+    opacity: 0.3;
+    transform: translateX(18%);
+  }
+}
+
+@keyframes wt-switch-prev {
+  from {
+    opacity: 0.3;
+    transform: translateX(-18%);
+  }
+}

@@ -1,0 +1,464 @@
+/* ===== Terminal ===== */
+:where(.wt-root) .term {
+  /* Absolute against .wt-root (the positioning boundary in BOTH layout modes):
+     in wt-viewport the root is a fixed full-viewport box, so this is
+     geometrically identical to the pre-v4 `position: fixed`; in wt-container it
+     fills the embedder's panel. viewport.ts still pins top/bottom inline to
+     track the visual viewport around the soft keyboard. */
+  position: absolute;
+  inset: 0;
+  overflow: hidden auto;
+  /* Scroll stays in the terminal: reaching the top of scrollback (or the
+     bottom) must not chain the gesture into an embedding page (wt-container
+     mode), and a touch pull inside the terminal must not trigger the host's
+     pull-to-refresh. Full-page hosts already get this via page.css's
+     html/body overscroll-behavior: none; this covers the embedded case. */
+  overscroll-behavior: contain;
+  /* Reserve the scrollbar gutter from the start on classic-scrollbar
+     platforms. Without it the scrollbar pops in when scrollback first
+     exceeds a screen, narrowing the content box -> ResizeObserver -> column
+     recount -> PTY resize -> the running program reflows: a one-time layout
+     jump every fresh session. Real terminals reserve this space permanently;
+     with the boundary's thin dark scrollbars (01-scope.css) the idle gutter
+     is a subtle strip. No-op on overlay-scrollbar platforms. */
+  scrollbar-gutter: stable;
+  /* The scroll controller (vterm scroll.ts) is the single owner of
+     scrollTop: it pins to the bottom only while the user is following,
+     and does nothing while they are scrolled up reading.
+     Content ABOVE the reading position DOES change: rows are evicted
+     from the top of history at the retention cap, and the trim marker
+     is inserted there. Native scroll anchoring compensates for that on
+     Chrome and Firefox, so it stays enabled here — but WebKit has never
+     implemented it, which is why the renderer also corrects the drift
+     itself (render.ts captureReadAnchor / restoreReadAnchor). That
+     correction measures residual drift, so it is a no-op wherever this
+     declaration already did the job. */
+  overflow-anchor: auto;
+  /* .term is the scroll container, so the touch-action intersection for a
+     touch on the output stops here (the html/body pan-x pan-y does not reach
+     inside a nested scroller). Declare it here too: native one/two-finger
+     scroll is allowed, double-tap-zoom is blocked (snappy taps, no 300ms
+     delay), and — critically — this does NOT affect native long-press text
+     selection (touch-action governs scroll/zoom, not selection). Avoid the
+     `manipulation` alias: it breaks pointercancel-on-scroll in Safari
+     (WebKit bug 240917), which the switcher-bar gesture relies on. */
+  touch-action: pan-x pan-y;
+  font-family: var(--font-mono);
+  /* Bold and italic are real faces (fonts.css); a synthesized stand-in must
+     never be drawn in their place. Not redundant with those declarations: Blink
+     obliques an italic run over the tiling overlay despite its exact italic face,
+     so this line is the only thing keeping box drawing upright there. */
+  font-synthesis: none;
+  font-size: var(--wt-text-size);
+  /* The cell height. The engine reads it (render.ts updateFontMetrics) and sizes
+     the PTY from it. The row background owes it nothing: see the run padding
+     below. */
+  line-height: var(--wt-row-height);
+  /* The top band is a border, outside the scrollport: as padding it scrolls
+     away while following and leaves its height of a history row at the top
+     edge. viewport.ts writes --wt-row-fill, the part of the height that is not
+     whole rows, so the rows a following scrollport shows start at its edge. */
+  border-top: 4px solid transparent;
+  padding: 0 4px calc(4px + var(--wt-row-fill, 0px));
+  background: var(--bg);
+  color: var(--text);
+}
+
+:where(.wt-root) .term-row {
+  white-space: pre;
+  min-height: var(--wt-row-height);
+  font-variant-ligatures: none;
+  font-feature-settings:
+    "liga" 0,
+    "calt" 0;
+  font-kerning: none;
+
+  /* No `contain: layout style` here: iOS Safari (WebKit) can drop paint
+     invalidations for inline children of a layout-contained element that
+     replaceChildren() updates, so a program's inverse-styled cursor span
+     would stick at its old column on space or arrow keys until a
+     content-changing keystroke forced a repaint. */
+}
+
+:where(.wt-root) .term-row:empty::after {
+  content: "\00a0";
+}
+
+/* The cell background is THIS padding, not the font: an inline run paints its
+   font's content area (16px of the 17px row at 14px text), and shipping Safari has no
+   ascent-override to widen it (webkit.org/b/219735, fixed in trunk 2026-08). */
+:where(.wt-root) .term-row span,
+:where(.wt-root) .term-row a {
+  padding-block: 1px;
+}
+
+/* "earlier output trimmed" marker (vterm renderer inserts .term-trim-marker
+   as the first row when history older than the buffer holds was evicted —
+   client-side cap or a server-reported resume gap). A quiet, centered,
+   non-selectable divider so the user knows scrollback doesn't go further up. */
+:where(.wt-root) .term-trim-marker {
+  color: color-mix(in oklch, var(--text) 60%, transparent);
+  font-size: 0.6875rem;
+  text-align: center;
+  padding: 2px 0;
+  -webkit-user-select: none;
+  user-select: none;
+  font-family: var(--font-ui);
+}
+
+:where(.wt-root) .term-input {
+  /* The hidden keyboard target. position:absolute (NOT fixed) so it lives in
+     the terminal's scroll/content coordinate space alongside .composition-view
+     and .pred-cursor: composition.positionCompositionView() moves it to the
+     cursor row, and because .term is pinned to the visual viewport (viewport.ts)
+     the textarea always sits at the VISIBLE cursor, above the keyboard, which is
+     where iOS wants the focused input so it does not scroll the page. As
+     position:fixed it was placed at the cursor's content offset in viewport
+     space, so once output had scrolled it landed off-screen / behind the
+     keyboard, and focusing it made iOS scroll the page up to reveal it (the
+     content jump). Kept on-screen and 1x1 / opacity:0 so iOS still opens the
+     keyboard for it; pointer-events:none so taps fall through to the scroll
+     surface (programmatic focus() still works). */
+  position: absolute;
+  inset-block-end: 0;
+  inset-inline-start: 0;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+  border: 0;
+  resize: none;
+  outline: none;
+  /* iOS auto-zooms on input focus when the input's font-size < 16px.
+   * Lock to 16px so the keyboard pop doesn't trigger a viewport zoom
+   * (which would also defer the keyboard show animation). */
+  font-size: 16px;
+}
+
+:where(.wt-root) .term-output {
+  position: relative;
+  outline: none;
+
+  /* Display-only surface: native text selection works (the hterm
+     pattern), but it is NOT contenteditable and is never focused — the
+     textarea owns input, the keyboard, and IME. Keeping the editable
+     element off the scroll content is what lets the first touch-drag
+     scroll instead of placing a caret (bug 6), and not re-rendering it
+     as an editable keeps a selection alive across redraws (bug 1).
+
+     The two selection properties below are load-bearing on touch: the
+     browser's native long-press-to-select-a-word + OS copy/paste callout
+     (iOS Safari and Android Chrome) is our selection UX, so we opt IN
+     explicitly and must never let an ancestor override them. `user-select`
+     is spec'd as non-inherited but WebKit/Chromium treat it as inherited,
+     so a stray `user-select: none` on html/body/.term would silently kill
+     selection here; keep it `text`. `-webkit-touch-callout: default`
+     keeps the iOS callout (a page-level `none` suppresses it) and has no
+     standard equivalent. No JS may `preventDefault` a touch/pointer/
+     contextmenu over this element or the native selection dies (see the
+     kernel focus handling + contextMenu feature). */
+  -webkit-user-select: text;
+  user-select: text;
+  -webkit-touch-callout: default;
+
+  /* Stated rather than inherited: the UA default over text is already an I-beam,
+     but the tracking rule below has to have something deterministic to override
+     (and to hand back to). */
+  cursor: text;
+}
+
+/* IME composition view: floating overlay positioned at the cursor
+   while the user is composing via an IME / autocorrect / dictation.
+   composition.ts mirrors the in-progress text here. CSS direction:rtl
+   keeps the visual focus on the trailing edge for long compositions
+   so the candidate popup tracks what the user is typing.
+   Visibility is gated by the `.active` class so empty state doesn't
+   render a phantom box on top of the cursor. */
+:where(.wt-root) .composition-view {
+  position: absolute;
+  pointer-events: none;
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border);
+  font-family: var(--font-mono);
+  font-size: var(--wt-text-size);
+  padding: 0 2px;
+  white-space: nowrap;
+  direction: rtl;
+  z-index: 5;
+  display: none;
+}
+
+:where(.wt-root) .composition-view.active {
+  display: block;
+}
+
+/* Predicted-cursor overlay (INPUT-01): rendered at the location the
+   cursor will be after the in-flight keystrokes are echoed back by
+   the server. Hidden when the prediction matches the server's actual
+   cursor (predict.ts deactivates on bail and the renderer hides on
+   coincidence). Dashed outline + reduced opacity reads as "tentative"
+   — distinct from the solid block of the real cursor. */
+:where(.wt-root) .pred-cursor {
+  position: absolute;
+  pointer-events: none;
+  border: 1px dashed var(--text);
+  opacity: 0.55;
+  display: none;
+  z-index: 4;
+  box-sizing: border-box;
+}
+
+:where(.wt-root) .pred-cursor.visible {
+  display: block;
+}
+
+/* Clickable URLs. An OSC 8 link (.term-link) underlines on HOVER only, as in
+   iTerm2, VTE and kitty: an application can hold one link open across a table
+   cell's padding, borders and the empty column beside it, so a persistent
+   underline would bleed across the cell and, on wrap, the whole row. The app's
+   own text colour keeps it discoverable at rest. A detected bare URL
+   (.term-autolink) spans only the URL text, so it keeps a subtle persistent
+   underline. */
+:where(.wt-root) .term-link {
+  color: inherit;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+:where(.wt-root) .term-autolink {
+  text-decoration: underline dotted;
+}
+
+:where(.wt-root) .term-link:hover {
+  text-decoration: underline solid;
+}
+
+/* Where the primary pointing device cannot hover, a hover-only underline gives
+   a touch interaction no persistent affordance: a TUI that emits OSC 8 for
+   every link it renders (a program may enable hyperlinks for the iTerm2
+   identity the engine advertises) fills a phone session with tappable,
+   invisible links. The bleed risk above stays small because the engine anchors
+   no run without real link text. `hover: none` describes the primary pointing
+   device, not viewport width, so a narrow desktop window keeps hover styling. */
+@media (hover: none) {
+  :where(.wt-root) .term-link {
+    text-decoration: underline dotted;
+  }
+
+  /* Keep the pressed/solid distinction reachable without hover. */
+  :where(.wt-root) .term-link:active {
+    text-decoration: underline solid;
+  }
+}
+
+/* Inline cursor cell (xterm.js convention): the character at the cursor
+   position gets the .term-cursor class. CSS gives it inverted colors;
+   the blink is driven by a JS interval that toggles .cursor-blink-off on
+   the viewport. JS-driven instead of CSS animation because the cursor
+   span is recreated every row update — a CSS animation would restart on
+   each recreation and never reach the "off" frame during streaming. */
+:where(.wt-root) .term-cursor,
+:where(.wt-root) .term-cursor-underline,
+:where(.wt-root) .term-cursor-bar {
+  box-sizing: border-box;
+  display: inline-block;
+  height: var(--wt-row-height);
+  line-height: var(--wt-row-height);
+  vertical-align: top;
+}
+
+:where(.wt-root) .term-cursor {
+  background: var(--text);
+  color: var(--bg);
+}
+
+/* Underline cursor (DECSCUSR 3/4) */
+:where(.wt-root) .term-cursor-underline {
+  background: transparent;
+  color: var(--text);
+  border-bottom: 2px solid var(--text);
+}
+
+/* Bar cursor (DECSCUSR 5/6) */
+:where(.wt-root) .term-cursor-bar {
+  background: transparent;
+  color: var(--text);
+  border-left: 2px solid var(--text);
+}
+
+:where(.wt-root) .cursor-blink-off .term-cursor {
+  background: transparent;
+  color: var(--text);
+}
+
+/* Caret overlay (engine >= v3): the renderer paints the REAL cursor as one
+   absolutely-positioned element in the scroll container (a sibling of
+   .pred-cursor, below it in the stack), not as a restyled span inside the
+   cursor row — rows stay pure content, so a native text selection survives
+   cursor motion and typing. The engine sets left/top/width/height/line-height
+   inline each flush; the .term-cursor / -underline / -bar variant classes
+   above keep supplying the colors and borders, and the JS-driven
+   .cursor-blink-off toggle (now on the scroll container) keeps driving the
+   block blink. */
+:where(.wt-root) .term-cursor-overlay {
+  position: absolute;
+  pointer-events: none;
+  white-space: pre;
+  overflow: hidden;
+  z-index: 3;
+  box-sizing: border-box;
+}
+
+:where(.wt-root) .term-cursor-overlay:not(.visible) {
+  display: none;
+}
+
+/* DECSCNM reverse video (private mode 5): the engine toggles
+   .term-reverse-video on the scroll container (render.updateReverseVideo);
+   this rule swaps the DEFAULT color pair for the terminal subtree via the
+   captured copies from 00-tokens.css. Everything painted with var(--text)/
+   var(--bg) — default-colored cells, the screen background, the block cursor's
+   inverted cell — follows automatically; explicitly colored cells keep their
+   colors, matching xterm's DECSCNM semantics (the default pair swaps, not a
+   per-pixel inversion). */
+:where(.wt-root) .term.term-reverse-video {
+  --text: var(--bg-default);
+  --bg: var(--text-default);
+}
+
+/* An application holds the mouse (DEC 1000/1002/1003) and the kernel toggles
+   .wt-mouse-app on the scroll container. A plain click is reported to that
+   application, so neither the I-beam nor the link's pointer is true any longer:
+   both promise something the click no longer does. Deliberately no
+   `user-select: none` here, because the engine hands a shifted gesture to the
+   browser, so shift+drag selecting and shift+click opening a link are the only
+   ways left to reach either and blanketing selection off would remove them. */
+:where(.wt-root) .term.wt-mouse-app .term-output,
+:where(.wt-root) .term.wt-mouse-app .term-link {
+  cursor: default;
+}
+
+:where(.wt-root) .term-blink {
+  animation: wt-blink-anim 1s step-end infinite;
+}
+
+@keyframes wt-blink-anim {
+  50% {
+    opacity: 0;
+  }
+}
+
+/* When the terminal isn't focused, render the cursor as an outline
+   rather than a filled block (xterm.js convention). */
+:where(.wt-root) .term:not(.focus) .term-cursor,
+:where(.wt-root) .term:not(.focus) .term-cursor-underline,
+:where(.wt-root) .term:not(.focus) .term-cursor-bar {
+  background: transparent;
+  color: var(--text);
+  border: none;
+
+  /* Inset box-shadow stays strictly inside the cell box without
+     affecting layout or clipping at the row boundary. */
+  box-shadow: inset 0 0 0 1px var(--text);
+  animation: none;
+}
+
+/* ===== Terminal color classes (basic 16 — themeable) ===== */
+:where(.wt-root) .term-fg-0 {
+  color: #000;
+}
+:where(.wt-root) .term-fg-1 {
+  color: #a00;
+}
+:where(.wt-root) .term-fg-2 {
+  color: #0a0;
+}
+:where(.wt-root) .term-fg-3 {
+  color: #a50;
+}
+:where(.wt-root) .term-fg-4 {
+  color: #00a;
+}
+:where(.wt-root) .term-fg-5 {
+  color: #a0a;
+}
+:where(.wt-root) .term-fg-6 {
+  color: #0aa;
+}
+:where(.wt-root) .term-fg-7 {
+  color: #aaa;
+}
+:where(.wt-root) .term-fg-8 {
+  color: #555;
+}
+:where(.wt-root) .term-fg-9 {
+  color: #f55;
+}
+:where(.wt-root) .term-fg-10 {
+  color: #5f5;
+}
+:where(.wt-root) .term-fg-11 {
+  color: #ff5;
+}
+:where(.wt-root) .term-fg-12 {
+  color: #55f;
+}
+:where(.wt-root) .term-fg-13 {
+  color: #f5f;
+}
+:where(.wt-root) .term-fg-14 {
+  color: #5ff;
+}
+:where(.wt-root) .term-fg-15 {
+  color: #fff;
+}
+
+:where(.wt-root) .term-bg-0 {
+  background: #000;
+}
+:where(.wt-root) .term-bg-1 {
+  background: #a00;
+}
+:where(.wt-root) .term-bg-2 {
+  background: #0a0;
+}
+:where(.wt-root) .term-bg-3 {
+  background: #a50;
+}
+:where(.wt-root) .term-bg-4 {
+  background: #00a;
+}
+:where(.wt-root) .term-bg-5 {
+  background: #a0a;
+}
+:where(.wt-root) .term-bg-6 {
+  background: #0aa;
+}
+:where(.wt-root) .term-bg-7 {
+  background: #aaa;
+}
+:where(.wt-root) .term-bg-8 {
+  background: #555;
+}
+:where(.wt-root) .term-bg-9 {
+  background: #f55;
+}
+:where(.wt-root) .term-bg-10 {
+  background: #5f5;
+}
+:where(.wt-root) .term-bg-11 {
+  background: #ff5;
+}
+:where(.wt-root) .term-bg-12 {
+  background: #55f;
+}
+:where(.wt-root) .term-bg-13 {
+  background: #f5f;
+}
+:where(.wt-root) .term-bg-14 {
+  background: #5ff;
+}
+:where(.wt-root) .term-bg-15 {
+  background: #fff;
+}

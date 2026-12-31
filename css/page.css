@@ -1,0 +1,217 @@
+/* ===== Page kit (full-page hosts ONLY — never ship this to an embedder) =====
+   The page-level half of the full-page terminal product: what the HOST PAGE
+   owns when the terminal IS the page (as in scaffold/index.html). The component
+   bundle (00-10) never touches the host document; everything here is
+   deliberately page-scoped. An embedding consumer serves a per-preset manifest
+   instead and owns its own page.
+   Concatenated FIRST by the reference MANIFEST. */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+  overflow: hidden;
+  /* The pre-JS backdrop (the loading state paints over it). Matches the
+     component's --bg default (css/00-tokens.css, oklch(0% 0 0deg)); a themed
+     full-page host overrides both together. */
+  background: #000;
+  color-scheme: dark;
+  -webkit-font-smoothing: antialiased;
+  /* Disable the browser's landscape text autosizing ("text inflation"): without
+     this, rotating a phone to landscape zooms the text. iOS Safari implements
+     ONLY the -webkit- prefixed form (the unprefixed property is ignored there),
+     so both are required — unprefixed alone left iPhones inflating on rotate. */
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  overscroll-behavior: none;
+  /* Disable pinch-to-zoom and double-tap-to-zoom. The viewport meta tag
+     blocks browser zoom; touch-action: pan-x pan-y additionally lets only
+     scroll/pan gestures through, blocking the pinch-zoom and double-tap-zoom
+     gestures iOS Safari otherwise still honors. */
+  touch-action: pan-x pan-y;
+}
+
+/* ===== The page's toasts =====
+   @cplieger/ui stacks them in the bottom corner, which is where a terminal has its
+   newest lines and its bar. Top-centre is clear on every form factor. */
+:root .cp-toaster,
+:root .cp-toaster:dir(rtl) {
+  inset: calc(env(safe-area-inset-top, 0px) + 0.25rem) 0 auto;
+  margin-inline: auto;
+}
+
+/* ===== The pre-JS loading overlay =====
+   The one definition, so a full-page consumer links it rather than carrying a
+   drifting inline copy. A full-page host loads this bundle render-blocking in
+   <head>, so an inline copy paints no earlier; a consumer keeps only a minimal
+   inline fallback for a failed stylesheet load. The overlay is the consumer's
+   own element, so it overrides by setting the tokens on it. Selected by CLASS,
+   never by id: the library owns .wt-loading* and does not reach into the host
+   document's identifiers, and an unnamespaced .bar would collide. */
+.wt-loading {
+  /* The overlay's accent: the bar and the status text derive from it, so one
+     override recolors the whole screen. Defaults to the component --accent
+     (00-tokens.css), restated as a literal because the component tokens are
+     scoped to .wt-root and the overlay is deliberately OUTSIDE it. */
+  --wt-loading-accent: oklch(72% 0.15 250deg);
+  --wt-loading-bg: #000;
+  --wt-loading-bar-inline-size: min(220px, 62vw);
+  --wt-loading-bar-block-size: 5px;
+  /* Symmetric, deliberately NOT one of the component easing tokens: those are all
+     asymmetric (they settle at one end), which reads as a stutter on a looping
+     indeterminate sweep. It is also deliberately NOT an ease-in-out-cubic
+     (`cubic-bezier(0.65, 0, 0.35, 1)`, what this was): a curve with zero velocity
+     at both ends spends its two slow phases exactly where the sweep is clipped
+     off-screen, which measured as 315 ms of blank track at each end of every
+     1.5 s lap. Non-zero end velocity keeps the symmetry and cuts that to 90 ms,
+     below the point where the loop reads as a stall. */
+  --wt-loading-sweep-easing: cubic-bezier(0.3, 0.25, 0.7, 0.75);
+  --wt-loading-sweep-duration: 1.5s;
+
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: flex;
+  /* Column, so the status line the kernel writes after a few seconds sits under
+     the bar instead of beside it. It is the only child that can appear, and it
+     is absent on a fast boot, so the column costs nothing when unused. */
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  padding: max(1rem, env(safe-area-inset-top)) max(1rem, env(safe-area-inset-right))
+    max(1rem, env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left));
+  background: var(--wt-loading-bg);
+  color: var(--wt-loading-accent);
+  font-family:
+    system-ui,
+    -apple-system,
+    sans-serif;
+  text-align: center;
+  transition: opacity 0.3s cubic-bezier(0.4, 0, 1, 1);
+}
+
+/* `fade` (not a wt- name) is the state class the kernel's fadeOutOverlay has always
+   added; it stays as-is so a consumer's own watchdog guards that read it keep
+   working. Compounding it with .wt-loading is what keeps a generic name safe. */
+.wt-loading.fade {
+  opacity: 0;
+  /* The kernel removes the node on transitionend (with a 1.5s fallback); until
+     then this invisible full-viewport box must not swallow the first
+     tap-to-focus on the freshly rendered terminal. */
+  pointer-events: none;
+}
+
+.wt-loading-bar {
+  position: relative;
+  inline-size: var(--wt-loading-bar-inline-size);
+  block-size: var(--wt-loading-bar-block-size);
+  overflow: hidden;
+  border-radius: 999px;
+  background: color-mix(in oklch, currentcolor 16%, transparent);
+  /* The bar is the fixed element of the screen; a status line appearing below it
+     must not shove it off centre, so it never shrinks. */
+  flex: none;
+}
+
+.wt-loading-bar::before {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  /* Load-bearing, and the whole reason the sweep used to enter mid-track: with
+     both inline offsets `auto` an absolutely positioned box falls back to its
+     STATIC position, and .wt-loading sets `text-align: center`, which centres
+     that static position inside the 220px track. The keyframes below are written
+     against the track's left edge, so every offset was silently shifted right by
+     (220 - 92.4) / 2 = 64px: the sweep was already visible at t=0 near the left
+     of centre, and it left the track at ~73% of the cycle. Pinning the origin is
+     what makes translateX(-100%) mean "one full sweep-width off the left edge". */
+  inset-inline-start: 0;
+  inline-size: 42%;
+  border-radius: inherit;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    currentcolor 28%,
+    color-mix(in oklch, currentcolor, #fff 45%) 50%,
+    currentcolor 72%,
+    transparent
+  );
+  filter: drop-shadow(0 0 4px color-mix(in oklch, currentcolor 55%, transparent));
+  animation: wt-loading-slide var(--wt-loading-sweep-duration) var(--wt-loading-sweep-easing)
+    infinite;
+}
+
+/* The progressive status line (kernel/loading-status.ts writes it; see that
+   module for WHY it is delayed and why the rotating half is aria-hidden).
+   Hidden until it has something to say, so a fast boot shows the bar alone. */
+.wt-loading-text:empty {
+  display: none;
+}
+
+.wt-loading-text {
+  margin: 0;
+  max-inline-size: 34rem;
+  color: color-mix(in oklch, currentcolor, #fff 25%);
+  font-size: 0.9375rem;
+  line-height: 1.4;
+  /* Fade each message in rather than snapping it: the whole point of the delayed
+     and rotating text is to read as a system that is alive, and a hard swap reads
+     as a glitch. */
+  transition: opacity 0.4s cubic-bezier(0.4, 0, 1, 1);
+}
+
+.wt-loading-text.wt-loading-text-out {
+  opacity: 0;
+}
+
+/* Offsets are percentages of the SWEEP (42% of the track), not of the track, so
+   -100% is exactly one sweep-width left of the origin (fully clipped, flush with
+   the left edge) and 100% / 0.42 = 238% puts its left edge flush with the right
+   edge. Flush at both ends rather than over-travelled: every pixel of travel
+   outside the track is dead time on a screen whose only job is to look alive. */
+@keyframes wt-loading-slide {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(238%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wt-loading {
+    transition-duration: 0.01s;
+  }
+
+  /* A travelling sweep is the motion a reduced-motion user asked not to see, but
+     the screen still has to read as busy — so the bar becomes a slow symmetric
+     pulse of the whole track instead of a moving highlight. */
+  .wt-loading-bar::before {
+    inline-size: 100%;
+    background: currentcolor;
+    filter: none;
+    animation: wt-loading-pulse 2s ease-in-out infinite;
+  }
+
+  .wt-loading-text {
+    transition-duration: 0.01s;
+  }
+}
+
+@keyframes wt-loading-pulse {
+  0%,
+  100% {
+    opacity: 0.35;
+  }
+  50% {
+    opacity: 1;
+  }
+}

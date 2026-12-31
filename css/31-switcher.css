@@ -1,0 +1,557 @@
+/* ===== Mobile tab chrome (tabs feature) =====
+   The bottom bar (switcher) is the mobile tab surface, the externally-driven key
+   grid docks above it, and the overview sheet lists every tab. The desktop strip
+   is hidden only on a narrow coarse-pointer device (a phone) and these appear
+   instead; all motion (bar number fade, sheet slide) lives in 40-animations.css. */
+
+/* The switcher is used only on a NARROW coarse-pointer device (a phone), where
+   the top strip is hidden so tabs live in the thumb zone. A wide touchscreen (an
+   iPad) and any fine-pointer device keep the multi-tab top strip — a single
+   giant tab wastes a big screen. "Narrow" is the kernel's .wt-narrow root class
+   (ROOT width at the single kernel breakpoint — so an embedded terminal in a
+   narrow panel counts as narrow); this file pairs it with (pointer: coarse),
+   and css/30-tabs.css carries the complementary strip clearance. */
+:where(.wt-root) .wt-switcher {
+  display: none;
+}
+
+@media (pointer: coarse) {
+  :where(.wt-root.wt-narrow) .wt-tab-bar,
+  :where(.wt-root.wt-narrow) .wt-tab-new {
+    display: none;
+  }
+
+  :where(.wt-root.wt-narrow) .wt-switcher {
+    /* Absolute against .wt-root, like all chrome (identical geometry in
+       wt-viewport mode; see 01-scope.css). */
+    position: absolute;
+    left: 0;
+    right: 0;
+    /* Lift above the soft keyboard rather than hiding, so the switch surface
+       stays reachable in the terminal's primary working state. */
+    bottom: calc(var(--safe-bottom, 0px) + var(--kb-inset, 0px));
+    display: flex;
+    flex-direction: column; /* bar on top; the tab list expands below it as the bar slides up */
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+    z-index: 25;
+  }
+
+  /* Frosting is paid for only where it shows (same policy as .wt-tab-bar in
+     30-tabs.css, where the full rationale lives). The COLLAPSED bar in the
+     full-page product sits over the page kit's flat background — terminal
+     content stops above it via --wt-reserve-bottom — so a standing
+     backdrop-filter there buys nothing and holds compositor surfaces on the
+     one device class (an iPhone under memory pressure) that cannot spare
+     them, for the whole life of the page. The EXPANDED tray is the deliberate
+     overlay exception: it slides up OVER the terminal, so it keeps the blur —
+     a transient, user-invoked surface. An embedded root keeps the blur in
+     both states, since the host's own content can sit behind the bar.
+
+     The expand/collapse hand-off timing lives with the rest of the switcher
+     motion in 40-animations.css (gated on .wt-animate like all of it): ON
+     instantly at expand, OFF delayed past the collapse animation so the
+     shrinking tray stays frosted while still over the terminal. Without the
+     animations feature both the tray collapse and the blur toggle are
+     instant, which is consistent; over the flat viewport background the
+     hand-off is invisible either way by construction. */
+  :where(.wt-root.wt-narrow.wt-container) .wt-switcher,
+  :where(.wt-root.wt-narrow) .wt-switcher.wt-switcher-expanded {
+    backdrop-filter: var(--blur);
+  }
+}
+
+/* The always-visible bar row: active tab + keyboard + "+". The padding gives the
+   active-tab chip breathing room above/below within the bar, matching the
+   desktop strip (both use --sp-2). */
+:where(.wt-root) .wt-switcher-bar {
+  display: flex;
+  align-items: stretch;
+  gap: var(--sp-1);
+  padding: var(--sp-2);
+}
+
+/* The other tabs, revealed below the bar row on expand (the bar slides up).
+   Collapsed to zero height; expanded caps the height and scrolls. The max-height
+   transition lives in 40-animations.css. */
+:where(.wt-root) .wt-switcher-list {
+  list-style: none;
+  margin: 0;
+  /* Match the bar's horizontal padding (--sp-2) so a listed row lines up with
+     the bar: its dot/label left-aligns with the active tab's, and its right edge
+     aligns with the "+" button's right edge (both inset --sp-2 from the switcher
+     edges). No separator border between the bar and the list — the active tab's
+     fill already sets it apart. */
+  padding: 0 var(--sp-2);
+  display: flex;
+  flex-direction: column;
+  /* A touch more room than the desktop strip's --sp-1: vertical touch rows read
+     better with a bit more separation, and this equals the bar's --sp-2 bottom
+     padding so the active-tab -> first-row seam matches the inter-row gap (see
+     the expanded-list padding-top: 0 below). */
+  gap: var(--sp-2);
+  max-height: 0;
+  overflow: hidden;
+  /* max-height caps the whole box (incl. the expanded padding) so an interactive
+     pull from collapsed starts at a true zero height rather than a padding-tall
+     sliver. */
+  box-sizing: border-box;
+}
+
+:where(.wt-root) .wt-switcher-expanded .wt-switcher-list {
+  /* Cap against the DYNAMIC viewport so a shown mobile browser toolbar can't push the list
+     (and the bar above it) off the top; the switcher's own bottom: kb-inset already lifts it
+     clear of the soft keyboard. */
+  max-height: var(--wt-list-h, 50dvh);
+  overflow-y: auto;
+  /* Reaching the list's end must not hand the touch scroll to an embedding
+     page (wt-container mode) — the tray sits over the terminal, and a chained
+     scroll behind an open tray is disorienting. */
+  overscroll-behavior-y: contain;
+  /* No top padding: the bar's --sp-2 bottom padding already sits between the
+     active tab and the first row, so the seam equals the --sp-2 inter-row gap. */
+  padding-top: 0;
+  padding-bottom: var(--sp-1);
+}
+
+/* The active-tab row: a select/swipe surface plus a close (x) overlaid at the
+   right, mirroring the listed rows (two buttons can't nest, so the close is a
+   sibling over the surface's reserved right padding). The wrap is the flex item
+   that grows in the bar (and fills the space when the keyboard button collapses
+   on expand). */
+:where(.wt-root) .wt-switcher-current-wrap {
+  position: relative;
+  flex: 1 1 auto;
+  display: flex;
+  min-width: 0;
+  /* Clip the swiping content (dot + label + close all translate on a swipe) at
+     the tab's edges, so the close slides off/in cleanly rather than spilling
+     over the "+" button. */
+  overflow: hidden;
+}
+
+:where(.wt-root) .wt-switcher-current {
+  position: relative;
+  flex: 1 1 auto;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  min-height: var(--touch-target);
+  /* Right padding reserves room for the close (x) overlaid inside the row. */
+  padding: 0 var(--touch-target) 0 var(--sp-2);
+  /* The bar row always represents the active tab, so it wears the active-tab
+     fill/foreground the desktop strip uses (themeable). */
+  background: var(--tab-active-bg);
+  color: var(--tab-active-fg);
+  border: 1px solid var(--tab-active-border);
+  border-radius: var(--radius-inner);
+  font-family: var(--font-ui);
+  font-size: 0.875rem;
+  cursor: pointer;
+  overflow: hidden;
+  /* Own both horizontal (switch) and vertical (swipe-up = overview) gestures.
+     The bar is fixed with nothing to scroll, so claiming the gesture is safe and
+     makes swipe detection reliable under passive listeners. */
+  touch-action: none;
+}
+
+/* The active row's close (x): overlaid at the right over the row's reserved
+   padding, mirroring the listed rows' close. Hover fill only on real hover
+   pointers so it never sticks white after a touch (a removed tab shifts the
+   list under the finger otherwise). */
+:where(.wt-root) .wt-switcher-current-close {
+  position: absolute;
+  /* Centre vertically via top/bottom (not a translateY transform), so transform
+     is free for the swipe translate — the close moves with the dot + label. And
+     no right offset, so it sits flush at the tab's right edge (no gap). */
+  top: 0;
+  bottom: 0;
+  right: 0;
+  color: color-mix(in oklch, var(--text) 55%, transparent);
+}
+
+@media (any-hover: hover) {
+  :where(.wt-root) .wt-switcher-current-close:hover {
+    color: var(--text);
+  }
+}
+
+/* Press feedback: brighten the active fill slightly (a lighter press over an
+   already-filled row). */
+:where(.wt-root) .wt-switcher-current:active {
+  background: color-mix(in oklch, var(--tab-active-bg), var(--tab-active-fg) 12%);
+}
+
+/* The row's content (dot + label + position). It fills the row and lays its
+   parts out; a horizontal swipe translates it (clipped by the row's
+   overflow: hidden) so the active tab area physically slides with the finger,
+   and the incoming tab's label slides in from the swipe direction on commit. */
+:where(.wt-root) .wt-switcher-current-inner {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+/* The secondary activity mark's footprint cancel is "the box plus the chip's own
+   flex gap" (30-tabs.css), and these two chips lay their parts out on --sp-2
+   where the desktop chip uses --sp-1 — so the collapsed mark would leave 4px of
+   layout behind at both mobile sites. This is the one per-site value; the rendered
+   geometry test in features/tabs/chip-geometry.test.ts measures all three sites,
+   which is what stops it drifting. */
+:where(.wt-root) .wt-switcher-current-inner .wt-activity-mark,
+:where(.wt-root) .wt-switcher-row-select .wt-activity-mark {
+  --wt-mark-gap: var(--sp-2);
+}
+
+/* Ink-centring geometry, identical to .wt-tab-label: a symmetric ink allowance
+   the ellipsis clipping needs, plus a bottom margin of twice --label-ink-shift
+   that lifts the CAP band (cap top to baseline, never cap-to-descender) to the row
+   centre. These labels are 14px against the strip's
+   13px, which is exactly why --label-ink-shift is MEASURED per site at runtime
+   (src/features/tabs/ink-centre.ts) rather than declared once: the shift an engine
+   needs is a sawtooth in font size, not a ratio — it does not even keep one sign
+   across the two sizes. See 30-tabs.css for
+   the full derivation, for why line-height must stay `normal`, and for why a
+   measured shift beats a text-box trim behind an @supports gate. */
+:where(.wt-root) .wt-switcher-label {
+  flex: 1 1 auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: left;
+  padding-block: 0.125em;
+  margin-block: 0 calc(2 * var(--label-ink-shift));
+}
+
+/* Keyboard button: hidden until a keyboardToggle is wired; filled while the key
+   grid is open so its toggled state reads at a glance. An explicit width (not
+   just the wt-btn min-width) makes it animatable: when the tab list expands the
+   button collapses to zero width and fades out (the key grid is closed too, in
+   JS), and the active row flex-grows to fill the freed space. */
+:where(.wt-root) .wt-switcher-kb {
+  /* Rigid 44px box like the "+" and switch buttons (flex: none), so a long
+     active-tab title that overflows the bar is absorbed entirely by the
+     ellipsizing active-tab field, not shared with this button. It is otherwise
+     the only bar control with flex-shrink, so it squished (≈28px, non-square) on
+     long-title tabs while staying square on short ones. The `width` below still
+     drives the expand-collapse animation; flex: none honours it. */
+  flex: none;
+  width: var(--touch-target);
+  /* Override .wt-btn's min-width (the 44px tap floor). min-width is NOT
+     transitioned, so on collapse it would revert to 44px instantly and clamp the
+     animating width back to full — the button snapped to size on close while
+     animating smoothly on open. The 44px open size still holds via `width`. */
+  min-width: 0;
+  /* Drop the user-agent button padding: with border-box it would floor the
+     collapsed width at the padding (≈12px) instead of a clean 0. The icon
+     centres via wt-btn. */
+  padding: 0;
+  overflow: hidden;
+}
+
+/* Hover wash like the switch and "+" buttons beside it; gated on any-hover for
+   the same reason they are (see the note in 10-primitives.css — this whole
+   subtree renders only on a coarse pointer, where hover: hover is always false).
+   Before .wt-active / .wt-armed so those fills win on a hovered button. */
+@media (any-hover: hover) {
+  :where(.wt-root) .wt-switcher-kb:hover {
+    background: var(--tab-hover-bg);
+  }
+}
+
+:where(.wt-root) .wt-switcher-kb[hidden] {
+  display: none;
+}
+
+:where(.wt-root) .wt-switcher-kb.wt-active {
+  background: var(--tab-hover-bg);
+  color: var(--tab-active-fg);
+}
+
+/* Sticky-Ctrl armed: invert the keyboard button (the same solid fill the armed
+   Ctrl key uses) while a Ctrl press is pending, so the modifier stays visible
+   even with the key grid — and its own Ctrl button — closed. After .wt-active so
+   the armed fill wins when the grid is also open. */
+:where(.wt-root) .wt-switcher-kb.wt-armed {
+  background: var(--text);
+  color: var(--bg);
+}
+
+:where(.wt-root) .wt-switcher-expanded .wt-switcher-kb {
+  width: 0;
+  /* Absorb the flex gap the collapsed button would otherwise leave behind. */
+  margin-inline-start: calc(-1 * var(--sp-1));
+  opacity: 0;
+  pointer-events: none;
+}
+
+:where(.wt-root) .wt-switcher-split {
+  flex: none;
+  width: var(--touch-target);
+}
+
+@media (any-hover: hover) {
+  :where(.wt-root) .wt-switcher-split:hover {
+    background: var(--tab-hover-bg);
+  }
+}
+
+:where(.wt-root) .wt-switcher-split[hidden] {
+  display: none;
+}
+
+:where(.wt-root) .wt-switcher-split[aria-expanded="true"] {
+  background: var(--tab-hover-bg);
+  color: var(--tab-active-fg);
+}
+
+/* Tab-switcher button: toggles the list open/closed, sitting between the
+   keyboard and "+" buttons. position: relative anchors its notification dot,
+   absolutely placed in the top-right corner. It only earns its place with ≥2
+   tabs (a single tab has nothing to switch to), so it is COLLAPSED to zero width
+   by default and revealed by .wt-switcher-multi (the tabs feature sets it on tab
+   count); the appear/collapse is animated in 40-animations.css and the active
+   chip shrinks/grows to fill the freed space in lockstep (flex layout). */
+:where(.wt-root) .wt-switcher-switch {
+  position: relative;
+  flex: none;
+  width: 0;
+  min-width: 0;
+  padding: 0;
+  opacity: 0;
+  overflow: hidden;
+  pointer-events: none;
+  /* Absorb the flex gap the zero-width button would otherwise leave between the
+     active row and the "+". */
+  margin-inline-start: calc(-1 * var(--sp-1));
+}
+
+/* Revealed once a second tab exists: full 44px box, interactive, no gap eat. */
+:where(.wt-root) .wt-switcher-multi .wt-switcher-switch {
+  width: var(--touch-target);
+  opacity: 1;
+  pointer-events: auto;
+  margin-inline-start: 0;
+}
+
+/* When the tab list expands the switch button collapses too (its job is done:
+   the list is open), mirroring the keyboard button's collapse in the same
+   animation (40-animations.css animates width + margin + opacity). Placed after
+   the .wt-switcher-multi reveal so it wins when both apply (expanded, two or
+   more tabs). */
+:where(.wt-root) .wt-switcher-expanded .wt-switcher-switch {
+  width: 0;
+  opacity: 0;
+  margin-inline-start: calc(-1 * var(--sp-1));
+  pointer-events: none;
+}
+
+@media (any-hover: hover) {
+  :where(.wt-root) .wt-switcher-switch:hover {
+    background: var(--tab-hover-bg);
+  }
+}
+
+/* Latest-wins background-tab notification dot on the switch button — the moved
+   attention cue: the input colour when a background terminal needs input, the
+   done colour when a background turn finished, the failed red when a background
+   process crashed or reported an error. Those four only (CueStatus) — the rule
+   the user set is "only states that want the user, like a notification", so the
+   ongoing progress states (working / warning) never raise it. `failed` DOES,
+   because a reported error is a result the program parked rather than a phase in
+   progress; the override below is what keeps it looking like a notification here.
+   Reuses the exact .wt-status-dot rules (30-tabs.css, --status-* tokens) so it
+   matches the per-tab dots. Hidden until the tabs feature sets data-status;
+   cleared when the list opens (expandSwitcher). */
+:where(.wt-root) .wt-switcher-switch-dot {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+}
+
+/* `failed` is one of 30-tabs.css's three ANIMATED states, and on this surface it
+   must not be. That rule set is why this override exists at all rather than the
+   dot simply inheriting:
+
+   - `.wt-status-dot[data-status="failed"]` is specificity (0,2,0) and sets
+     `position: relative`, which BEATS the (0,1,0) `position: absolute` above
+     (`:where()` contributes nothing), so the dot would leave its badge corner and
+     land in the button's normal flow, displacing the icon.
+   - It also attaches the glow ::before and the travelling-wave ::after, pinning a
+     perpetual animation to the switch button for a state that persists until the
+     program's next status change.
+
+   So `failed` renders here the way `crashed` already does: static solid red in the
+   badge corner. Colour needs no restating — background/border-color resolve
+   through --dot-color to the same --status-failed either way. */
+:where(.wt-root) .wt-switcher-switch-dot[data-status="failed"] {
+  position: absolute;
+  animation: none;
+  transform: none;
+}
+
+:where(.wt-root) .wt-switcher-switch-dot[data-status="failed"]::before,
+:where(.wt-root) .wt-switcher-switch-dot[data-status="failed"]::after {
+  content: none;
+}
+
+/* The dot carries the .wt-status-dot class, so its size, shape, and colour come
+   straight from the shared .wt-status-dot[data-status="input"|"done"|"crashed"|
+   "failed"] rules (30-tabs.css) — the SAME dot colours every tab already uses,
+   defined once. Three of the four animate nothing; `failed` is neutralised
+   directly above, so nothing here can pin a wave layer.
+   .wt-status-dot is display:none by default; force it visible only while a
+   notification is set (data-status present). */
+:where(.wt-root) .wt-switcher-switch-dot[data-status] {
+  display: block;
+}
+
+/* Mobile "+": the primary action, carried in the accent colour so it reads as
+   permanent and prominent. Hover fill is gated on any-hover (see the note in
+   10-primitives.css): on a bare touchscreen any-hover is none, so the accent
+   cannot linger after a tap and the press feedback comes from :active; a trackpad
+   or Pencil reports hover and gets the wash, which a (hover: hover) gate denied it.
+   */
+:where(.wt-root) .wt-switcher-new {
+  flex: none;
+  color: var(--accent);
+}
+
+:where(.wt-root) .wt-switcher-new[hidden] {
+  display: none;
+}
+
+@media (any-hover: hover) {
+  :where(.wt-root) .wt-switcher-new:hover {
+    background: var(--tab-hover-bg);
+  }
+}
+
+/* Press. .wt-pressed rides along: this button cancels its pointerdown default
+   and so never enters :active in Firefox (holdFocusOnPress in features/dom.ts). */
+:where(.wt-root) .wt-switcher-new:active,
+:where(.wt-root) .wt-switcher-new.wt-pressed {
+  background: var(--tab-hover-bg);
+}
+
+/* ===== Externally-driven key grid: tab-chrome docking (tabbed presets) =====
+   A tab-chrome keyboard button drives the grid (the switcher's on a narrow
+   phone, the strip's .wt-tab-kb on a wide touchscreen; both exist only under
+   a coarse pointer), so the grid docks bottom-right above the tab chrome with
+   its RIGHT edge on that button. The mode's own rules (no in-grid toggle, four
+   columns, collapsed means gone) are 23-toolbar.css's. The .wt-narrow
+   overrides re-anchor above the switcher bar and shift left past the "+" and,
+   once a second tab reveals it, the switch button. */
+@media (pointer: coarse) {
+  :where(.wt-root) .key-toolbar.wt-toolbar-external {
+    top: auto;
+    right: var(--sp-2);
+    bottom: calc(
+      var(--wt-tabbar-h, 44px) + var(--safe-bottom, 0px) + var(--kb-inset, 0px) + var(--sp-2)
+    );
+  }
+
+  /* Narrow phone (mobile switcher mode): dock above the switcher bar,
+     right-aligned to the switcher's kb button — one 44px control (+ gap)
+     in from the edge past the "+"... */
+  :where(.wt-root.wt-narrow) .key-toolbar.wt-toolbar-external {
+    right: calc(var(--sp-2) + var(--touch-target) + var(--sp-1));
+    bottom: calc(
+      var(--wt-switcher-h) + var(--safe-bottom, 0px) + var(--kb-inset, 0px) + var(--sp-2)
+    );
+  }
+
+  /* ...and a second control in once the switch button is revealed (>= 2 tabs).
+     Ordered after the single-tab rule so it wins when both match. */
+  :where(.wt-root.wt-narrow:has(.wt-switcher-multi)) .key-toolbar.wt-toolbar-external {
+    right: calc(var(--sp-2) + 2 * (var(--touch-target) + var(--sp-1)));
+  }
+}
+
+/* ===== Expanded tab-list rows (tabs feature) =====
+   One row per OTHER tab in the expanded list: a stretched select target (dot +
+   label) with the close (x) laid inside at the right, mirroring the desktop
+   tab's merged chrome. */
+:where(.wt-root) .wt-switcher-row {
+  position: relative;
+  display: flex;
+}
+
+:where(.wt-root) .wt-switcher-row-select {
+  flex: 1 1 auto;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  /* Positioning context for this row's progress bar (.wt-progress-bar, defined
+     once with the shared dot vocabulary in 30-tabs.css), which rides the row's
+     own bottom edge. */
+  position: relative;
+  min-height: var(--touch-target);
+  /* Right padding reserves room for the close (x) overlaid inside the box. */
+  padding: 0 var(--touch-target) 0 var(--sp-2);
+  background: var(--tab-bg);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-inner);
+  font-family: var(--font-ui);
+  font-size: 0.875rem;
+  text-align: left;
+  cursor: pointer;
+  overflow: hidden;
+}
+
+@media (any-hover: hover) {
+  :where(.wt-root) .wt-switcher-row-select:hover {
+    background: color-mix(in oklch, var(--tab-bg), var(--text) 15%);
+  }
+}
+
+/* Press / touch-hold feedback on a listed (inactive) tab: a solid lift over the
+   chip (the same 15% --text lift the desktop tabs use), not the translucent
+   --tab-hover-bg wash that would erase the chip fill. The active tab is set apart
+   by its accent border, so a lit inactive row is never mistaken for it. */
+:where(.wt-root) .wt-switcher-row-select:active {
+  background: color-mix(in oklch, var(--tab-bg), var(--text) 15%);
+}
+
+/* Ink-centring geometry, identical to .wt-tab-label: a symmetric ink allowance
+   the ellipsis clipping needs, plus a bottom margin of twice --label-ink-shift
+   that lifts the CAP band (cap top to baseline, never cap-to-descender) to the row
+   centre. These labels are 14px against the strip's
+   13px, which is exactly why --label-ink-shift is MEASURED per site at runtime
+   (src/features/tabs/ink-centre.ts) rather than declared once: the shift an engine
+   needs is a sawtooth in font size, not a ratio — it does not even keep one sign
+   across the two sizes. See 30-tabs.css for
+   the full derivation, for why line-height must stay `normal`, and for why a
+   measured shift beats a text-box trim behind an @supports gate. */
+:where(.wt-root) .wt-switcher-row-label {
+  flex: 1 1 auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding-block: 0.125em;
+  margin-block: 0 calc(2 * var(--label-ink-shift));
+}
+
+/* The close sits flush at the row's right edge (no gap), vertically centered. */
+:where(.wt-root) .wt-switcher-row-close {
+  position: absolute;
+  top: 50%;
+  right: 0;
+  transform: translateY(-50%);
+  color: color-mix(in oklch, var(--text) 55%, transparent);
+}
+
+/* Hover gated on any-hover (see the note in 10-primitives.css): on a bare
+   touchscreen any-hover is none, so when closing a tab shifts the list under the
+   finger the newly-under close cannot latch white, and the feedback comes from the
+   surrounding row's :active. A trackpad or Pencil reports hover and gets the
+   brighten, which a (hover: hover) gate denied it — this subtree only ever renders
+   on a coarse-primary device. */
+@media (any-hover: hover) {
+  :where(.wt-root) .wt-switcher-row-close:hover {
+    color: var(--text);
+  }
+}

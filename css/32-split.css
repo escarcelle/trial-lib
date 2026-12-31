@@ -1,0 +1,233 @@
+:where(.wt-root.wt-split) {
+  --wt-split-gutter: 10px;
+  --wt-split-ratio: 0.5;
+  /* The left pane's width. Its 100% resolves where it is used, against the shell
+     root in both the grid track and the drop highlights. Rounded because Blink
+     scales the percentage in single precision and truncates a length to 1/64 px
+     (LayoutUnit, https://chromium.googlesource.com/chromium/src/+/main/third_party/blink/renderer/platform/geometry/layout_unit.h):
+     the share of a 360 px pane on a 1280 px row drew 359.98 px, a column short. */
+  --wt-split-left: round(
+    nearest,
+    calc((100% - var(--wt-split-gutter)) * var(--wt-split-ratio)),
+    1px
+  );
+  /* Content's bottom edge: tab bar plus safe area, or switcher reserve plus
+     keyboard, whichever is lower. Shared by the divider and the drop halves. */
+  --wt-split-bottom: max(
+    calc(var(--wt-tabbar-h, 0px) + var(--safe-bottom, 0px)),
+    calc(var(--wt-reserve-bottom, 0px) + var(--kb-inset, 0px))
+  );
+
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+:where(.wt-root.wt-split.wt-split-open) {
+  grid-template-columns: var(--wt-split-left) var(--wt-split-gutter) minmax(0, 1fr);
+}
+
+/* Two panes given the same column (the collapse) would otherwise be auto-placed
+   into a second row. */
+:where(.wt-root.wt-split) > .wt-split-pane {
+  grid-row: 1;
+  min-inline-size: 0;
+  min-block-size: 0;
+}
+
+:where(.wt-root.wt-split) > .wt-split-pane.wt-side-left {
+  grid-column: 1;
+}
+
+:where(.wt-root.wt-split) > .wt-split-pane.wt-side-right {
+  grid-column: 3;
+}
+
+:where(.wt-root.wt-split) > .wt-split-pane.wt-pane-hidden {
+  display: none;
+}
+
+/* The splitter marks the handle with the pane a release would close; its
+   primary pane is the left one (split-handle.ts `primary: "before"`). */
+:where(.wt-root.wt-split:has(> .wt-split-handle[data-cp-collapsing="primary"]))
+  > .wt-split-pane.wt-side-left,
+:where(.wt-root.wt-split:has(> .wt-split-handle[data-cp-collapsing="secondary"]))
+  > .wt-split-pane.wt-side-right {
+  opacity: 0.4;
+}
+
+/* 02-terminal.css draws the cursor from the textarea's focus; while the split is
+   open the selection class outranks it in both directions. */
+:where(.wt-root.wt-split.wt-split-open) .wt-pane-selected .term:not(.focus) .term-cursor {
+  background: var(--text);
+  color: var(--bg);
+  box-shadow: none;
+}
+
+:where(.wt-root.wt-split.wt-split-open) .wt-pane-selected .term:not(.focus) .term-cursor-underline {
+  border-bottom: 2px solid var(--text);
+  box-shadow: none;
+}
+
+:where(.wt-root.wt-split.wt-split-open) .wt-pane-selected .term:not(.focus) .term-cursor-bar {
+  border-left: 2px solid var(--text);
+  box-shadow: none;
+}
+
+/* Same specificity as the filled rule above and later in the cascade, so the
+   blink phase still shows. */
+:where(.wt-root.wt-split.wt-split-open .wt-pane-selected)
+  .term:not(.focus).cursor-blink-off
+  .term-cursor {
+  background: transparent;
+  color: var(--text);
+}
+
+:where(.wt-root.wt-split.wt-split-open) .wt-split-pane:not(.wt-pane-selected) .term .term-cursor,
+:where(.wt-root.wt-split.wt-split-open)
+  .wt-split-pane:not(.wt-pane-selected)
+  .term
+  .term-cursor-underline,
+:where(.wt-root.wt-split.wt-split-open)
+  .wt-split-pane:not(.wt-pane-selected)
+  .term
+  .term-cursor-bar {
+  background: transparent;
+  color: var(--text);
+  border: none;
+  box-shadow: inset 0 0 0 1px var(--text);
+  animation: none;
+}
+
+:where(.wt-root.wt-split) > .wt-split-handle {
+  display: none;
+}
+
+/* The handle ends where the panes' content does: above the tab bar, or above
+   the switcher bar and the soft keyboard, the two values viewport.ts insets the
+   panes by. Its box is composited, and Blink promotes a bar overlapping it to a
+   layer of its own (kOverlap,
+   https://chromium.googlesource.com/chromium/src/+/main/third_party/blink/renderer/platform/graphics/compositing_reasons.cc),
+   whose origin is off the device grid wherever the bar's height times the DPR
+   is fractional (61px at 1.5 dppx), so everything in the bar draws half a
+   device pixel off. */
+:where(.wt-root.wt-split.wt-split-open) > .wt-split-handle {
+  display: block;
+  grid-column: 2;
+  grid-row: 1;
+  position: relative;
+  justify-self: center;
+  inline-size: 24px;
+  margin-inline: -7px;
+  margin-block-end: var(--wt-split-bottom);
+  cursor: col-resize;
+  touch-action: none;
+  z-index: 4;
+}
+
+@media (pointer: coarse) {
+  :where(.wt-root.wt-split.wt-split-open) > .wt-split-handle {
+    inline-size: 44px;
+    margin-inline: -17px;
+  }
+}
+
+:where(.wt-root.wt-split) .wt-split-handle::before {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  margin-inline: auto;
+  inline-size: 8px;
+  inset-block: 12px;
+  border-radius: 4px;
+  background: var(--tab-bg);
+  border-inline: 1px solid var(--border);
+}
+
+/* The pill's 3px is half the 8px bar less its 1px edge, and its 4px of travel
+   reaches the other inner edge: change the bar and these follow. */
+:where(.wt-root.wt-split) .wt-split-handle::after {
+  content: "";
+  position: absolute;
+  inset-inline-start: calc(50% - 3px);
+  inline-size: 2px;
+  block-size: 48px;
+  inset-block-start: calc((100% - 48px) / 2);
+  border-radius: 1px;
+  background: var(--accent);
+}
+
+:where(.wt-root.wt-split) .wt-split-handle[data-faces="right"]::after {
+  translate: 4px 0;
+}
+
+:where(.wt-root.wt-split.wt-animate) .wt-split-handle::after {
+  transition: translate var(--dur-standard) var(--ease-standard);
+}
+
+:where(.wt-root.wt-split) .wt-split-handle[data-cp-dragging]::before {
+  background: color-mix(in oklch, var(--tab-bg), var(--text) 25%);
+}
+
+/* 10-primitives.css scopes the focus ring to button:focus-visible; the handle is
+   a div, and the ring goes on the pill so it follows the visible control. */
+:where(.wt-root.wt-split) .wt-split-handle:focus-visible {
+  outline: none;
+}
+
+:where(.wt-root.wt-split) .wt-split-handle:focus-visible::before {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Collapsed, the unselected pane is hidden in place rather than display: none:
+   what it measures is the width it will have if the split closes, so no
+   zero-size frame reaches its PTY. */
+:where(.wt-root.wt-split.wt-split-open.wt-split-collapsed) {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+/* Both side classes named, so this outranks the per-side column rules above. */
+:where(.wt-root.wt-split.wt-split-open.wt-split-collapsed) > .wt-split-pane.wt-side-left,
+:where(.wt-root.wt-split.wt-split-open.wt-split-collapsed) > .wt-split-pane.wt-side-right {
+  grid-column: 1;
+}
+
+:where(.wt-root.wt-split.wt-split-open.wt-split-collapsed) > .wt-split-handle {
+  display: none;
+}
+
+:where(.wt-root.wt-split.wt-split-open.wt-split-collapsed) > .wt-split-pane:not(.wt-pane-selected) {
+  visibility: hidden;
+  pointer-events: none;
+}
+
+/* Confined to each pane's terminal box (--vv-top to --wt-split-bottom) so
+   neither half runs under the translucent strip. The --sp-2 inset is the
+   strip's own chip padding; the border reuses the active chip's tokens because
+   a half means "this pane will show the tab". */
+:where(.wt-root.wt-split.wt-drop-left)::before,
+:where(.wt-root.wt-split.wt-drop-right)::after {
+  content: "";
+  position: absolute;
+  box-sizing: border-box;
+  inset-block: calc(var(--vv-top, 0px) + var(--sp-2)) calc(var(--wt-split-bottom) + var(--sp-2));
+  background: color-mix(in oklch, var(--accent) 12%, transparent);
+  border: 1px solid var(--tab-active-border);
+  border-radius: var(--radius-inner);
+  pointer-events: none;
+  z-index: 5;
+}
+
+:where(.wt-root.wt-split.wt-drop-left)::before {
+  inset-inline-start: var(--sp-2);
+  inline-size: calc(var(--wt-split-left) - 2 * var(--sp-2));
+}
+
+:where(.wt-root.wt-split.wt-drop-right)::after {
+  inset-inline: calc(var(--wt-split-left) + var(--wt-split-gutter) + var(--sp-2)) var(--sp-2);
+}
+
+:where(.wt-root.wt-split.wt-animate.wt-split-opening),
+:where(.wt-root.wt-split.wt-animate.wt-split-closing) {
+  transition: grid-template-columns var(--dur-standard) var(--ease-standard);
+}

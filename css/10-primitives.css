@@ -1,0 +1,204 @@
+/* ===== web-terminal-ui design system: primitives =====
+   The kernel builds named layout regions (wt-region-*) as siblings of the
+   terminal surface (.term, styled in 02-terminal.css); features mount chrome
+   into region slots. The regions are transparent groupings (display: contents)
+   so each feature's element floats over the root-filling terminal, and an
+   absent feature contributes nothing.
+
+   The stylesheet is layered by concern and concatenated in manifest order:
+   tokens (00) -> scope + layout modes (01) -> terminal core (02) -> these
+   shared primitives (10) -> per-feature chrome (20-23, 30-31, one file per
+   feature so a per-preset manifest ships only what its composition mounts) ->
+   animations (40, where every .wt-animate-gated transition/keyframe lives, so
+   motion is opt-in from one place). Cascade order is the manifest file order.
+
+   Primitives are the building blocks every feature reuses: the transparent
+   layout regions, the 44px touch button, and the kernel's
+   fatal-startup recovery surface. */
+
+:where(.wt-root) .wt-region,
+:where(.wt-root) .wt-slot {
+  display: contents;
+}
+
+/* ===== Shared button primitive (44px touch target) ===== */
+:where(.wt-root) .wt-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--touch-target);
+  min-height: var(--touch-target);
+  background: transparent;
+  color: var(--text);
+  border: none;
+  border-radius: var(--radius-inner);
+  font: inherit;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+/* Press. The pointerdown-cancelling bar buttons (holdFocusOnPress in
+   features/dom.ts) never enter :active in Firefox, so they paint .wt-pressed on
+   themselves and every press rule in this package matches either. */
+:where(.wt-root) .wt-btn:active,
+:where(.wt-root) .wt-btn.wt-pressed {
+  background: var(--text-active);
+}
+
+/* ===== Hover gating: any-hover, never hover =====
+   Every gated hover rule in this package uses @media (any-hover: hover). Do not
+   write @media (hover: hover) here.
+
+   What the gate is for: a bare touchscreen fires no pointer-leave, so a tapped
+   control keeps its :hover wash until the next tap somewhere else. What went
+   wrong: `hover` and `pointer` describe only the PRIMARY input, and iPadOS
+   reports hover: none / pointer: coarse whether or not a Magic Keyboard trackpad
+   is attached. So (hover: hover) is false on every touch-primary device,
+   INCLUDING the ones driving a real pointer.
+
+   For the coarse-only controls that made the gate not a tradeoff but a deletion,
+   and it shipped that way: .wt-tab-kb renders only under @media (pointer: coarse)
+   (30-tabs.css) and the whole .wt-switcher subtree only under (pointer: coarse)
+   plus .wt-narrow (31-switcher.css). Pairing either with (hover: hover) makes the
+   two conditions complementary, so the hover rule was unreachable on every device
+   that exists. Measured against the deployed bundle at iPad width: the keyboard
+   button is a visible 44x44 while a forced :hover leaves its background at
+   rgba(0, 0, 0, 0), where the ungated .wt-tab-new beside it resolves to
+   --tab-active-bg.
+
+   `any-hover` asks the question the gate meant to ask — can ANY attached device
+   hover — so a bare iPhone/iPad still answers none (no wash, nothing to stick)
+   while a trackpad or Pencil answers hover and brings a real pointer-leave with
+   it. Same defect class as Tailwind's hoverOnlyWhenSupported
+   (tailwindlabs/tailwindcss#11109). */
+
+/* Keyboard-focus ring for every chrome control (all interactive chrome is a
+   real <button>: tabs, +, keyboard, switcher rows, menu items, the FAB).
+   :focus-visible only — a tap/click never shows the ring (the UA heuristic),
+   so the touch-first surfaces stay clean while Tab-key navigation gets the
+   accent ring (2px accent, 2px out).
+   Follows each control's border-radius; themeable via --accent like the "+"
+   glyphs. The terminal's own hidden textarea is not a button and keeps its
+   outline: none (02-terminal.css). */
+:where(.wt-root) button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+:where(.wt-root) .wt-btn svg {
+  width: var(--icon);
+  height: var(--icon);
+  stroke: currentcolor;
+  fill: none;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* ===== Fatal startup recovery =====
+   Feature setup is part of the kernel composition contract. If it fails, the
+   kernel removes the half-live terminal and fills only its own layout boundary
+   with this recovery surface. In container mode that leaves the host app
+   outside the terminal fully visible and interactive.
+
+   The surface is a native <dialog>: showModal() in wt-viewport, the bare `open`
+   attribute in wt-container. Modality is the only difference between them. */
+:where(.wt-root) .wt-fatal {
+  position: absolute;
+  inset: 0;
+  /* The size resets are what let the insets stretch the panel: a <dialog> is
+     fit-content with the UA sheet's own `margin: auto`, and :modal additionally
+     caps both axes at calc(100% - 38px). margin, border-radius and box-shadow
+     answer an EMBEDDER's own `dialog { ... }` base rule rather than the UA sheet —
+     margin is the member that moves the box, the other two are cosmetic. */
+  margin: 0;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+  inline-size: auto;
+  block-size: auto;
+  max-inline-size: none;
+  max-block-size: none;
+  overflow: auto;
+  padding: calc(var(--safe-top) + var(--sp-3)) var(--sp-3) calc(var(--safe-bottom) + var(--sp-3));
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-ui);
+  text-align: center;
+}
+
+/* Scoped to [open]: an author `display` beats the UA's `dialog { display: none }`
+   at any specificity, so declared unconditionally a CLOSED panel would still
+   paint its full-surface background over the root. */
+:where(.wt-root) .wt-fatal[open] {
+  display: grid;
+  place-items: center;
+}
+
+/* The base rule's `position: absolute` serves the container half (it resolves
+   against .wt-root.wt-container, the embedder's box); this gives the viewport back
+   to the modal half. A top-layer absolute resolves against the initial containing
+   block — viewport-SIZED but canvas-anchored, so equivalent to fixed only at
+   scrollY 0 — and Blink does not lock document scrolling under a modal dialog.
+   Pinned by fatal-panel.test.ts's scrolled-document test. */
+:where(.wt-root) .wt-fatal:modal {
+  position: fixed;
+}
+
+/* The stacking order the top layer supplies for free, so it is declared only for
+   the half that is not in it. .wt-root.wt-container is the EMBEDDER's element and
+   forms no stacking context, so the panel competes in the host's. */
+:where(.wt-root) .wt-fatal:not(:modal) {
+  z-index: 100;
+}
+
+/* The panel IS the dim — it fills its whole surface in --bg — so the backdrop
+   agrees with it instead of adding a second, differently coloured layer. The UA's
+   rgba(0, 0, 0, 0.1) would show as a lighter seam if the panel were ever smaller
+   than the viewport. */
+:where(.wt-root) .wt-fatal::backdrop {
+  background: var(--bg);
+}
+
+:where(.wt-root) .wt-fatal-card {
+  inline-size: min(100%, 28rem);
+  padding: clamp(1.25rem, 5vi, 2rem);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+:where(.wt-root) .wt-fatal-title {
+  margin: 0;
+  color: var(--text);
+  font-size: clamp(1.25rem, 5vi, 1.5rem);
+  line-height: 1.2;
+}
+
+:where(.wt-root) .wt-fatal-message {
+  margin: var(--sp-3) 0 1.25rem;
+  color: color-mix(in oklch, var(--text), transparent 20%);
+  font-size: 0.9375rem;
+  line-height: 1.5;
+}
+
+:where(.wt-root) .wt-fatal-reload {
+  inline-size: fit-content;
+  padding-inline: 1rem;
+  background: var(--accent);
+  color: var(--bg);
+  font-weight: 600;
+}
+
+@media (any-hover: hover) {
+  :where(.wt-root) .wt-fatal-reload:hover {
+    background: color-mix(in oklch, var(--accent), var(--text) 12%);
+  }
+}
+
+:where(.wt-root) .wt-fatal-reload:active {
+  background: color-mix(in oklch, var(--accent), var(--bg) 12%);
+  transform: translateY(1px);
+}
