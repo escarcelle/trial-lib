@@ -1,0 +1,83 @@
+package access
+
+import (
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"testing"
+)
+
+func FuzzCookieConfigValidate(f *testing.F) {
+	f.Add("session", uint8(http.SameSiteLaxMode))
+	f.Add("session", uint8(http.SameSiteStrictMode))
+	f.Add("sess", uint8(http.SameSiteNoneMode))
+	f.Add("sess", uint8(http.SameSiteDefaultMode))
+	f.Add("", uint8(0))
+	f.Add("a\x00b", uint8(0))
+	f.Add("spaces here", uint8(0))
+	f.Add("a/b", uint8(0))
+	f.Add("日本語クッキー", uint8(0))
+	f.Add("__Secure-sess", uint8(0))
+	f.Add("__hOsT-sess", uint8(0))
+	f.Add("__HTTP-sess", uint8(0))
+	f.Add(strings.Repeat("n", MaxCookieNameBytes+1), uint8(0))
+
+	f.Fuzz(func(t *testing.T, name string, sameSite uint8) {
+		cfg := CookieConfig{Name: name, SameSite: http.SameSite(sameSite)}
+		err := cfg.Validate()
+		if cfg.SameSite == http.SameSiteNoneMode && err == nil {
+			t.Fatal("Validate() = nil with SameSite=None")
+		}
+		if err != nil {
+			return
+		}
+		if l := strings.ToLower(cfg.baseName()); strings.HasPrefix(l, "__secure-") || strings.HasPrefix(l, "__host-") || strings.HasPrefix(l, "__http-") {
+			t.Fatalf("Validate() = nil with Name %q, which carries a cookie-name prefix", name)
+		}
+		if len(cfg.baseName()) > MaxCookieNameBytes {
+			t.Fatalf("Validate() = nil with a %d-byte Name", len(cfg.baseName()))
+		}
+		// A nil error promises http.SetCookie emits the cookie as configured,
+		// rather than dropping or sanitizing it.
+		w := httptest.NewRecorder()
+		cfg.SetCookie(w, "tok", 60)
+		lines := w.Header().Values("Set-Cookie")
+		if len(lines) != 1 {
+			t.Fatalf("Validate() = nil but SetCookie wrote %d Set-Cookie lines", len(lines))
+		}
+		line := lines[0]
+		if !strings.HasPrefix(line, cfg.CookieName()+"=tok;") {
+			t.Errorf("Set-Cookie %q does not start with %s=tok", line, cfg.CookieName())
+		}
+		for _, attr := range []string{"; Path=/", "; HttpOnly"} {
+			if !strings.Contains(line, attr) {
+				t.Errorf("Set-Cookie %q lacks %q", line, attr)
+			}
+		}
+		if !strings.Contains(line, "; SameSite=Lax") && !strings.Contains(line, "; SameSite=Strict") {
+			t.Errorf("Set-Cookie %q carries no SameSite=Lax or Strict", line)
+		}
+	})
+}
+
+func FuzzReadCookie(f *testing.F) {
+	f.Add("", "", "", "tok", "tok")
+	f.Add("a=1", "b=2", "c=3", "tok", "planted")
+	f.Add("__Host-sess=other", "", "", "", "x")
+	f.Add("garbage;;;", "=", "\"q\"", "v1", "")
+
+	f.Fuzz(func(t *testing.T, prefix, middle, suffix, first, second string) {
+		const name = "__Host-sess"
+		for _, v := range []string{first, second} {
+			if (&http.Cookie{Name: name, Value: v}).Valid() != nil {
+				return
+			}
+		}
+		cfg := CookieConfig{Name: "sess"}
+		r := httptest.NewRequest(http.MethodGet, "/", nil)
+		r.Header.Set("Cookie", prefix+"; "+name+"="+first+"; "+middle+"; "+name+"="+second+"; "+suffix)
+		if got := cfg.ReadCookie(r); got != "" {
+			t.Fatalf("ReadCookie(%q) = %q with two %s cookies, want \"\"", r.Header.Get("Cookie"), got, name)
+		}
+	})
+}
