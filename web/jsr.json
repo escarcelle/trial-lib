@@ -1,0 +1,24 @@
+{
+  "name": "@cplieger/web-terminal-engine",
+  "version": "0.1.0",
+  "license": "MPL-2.0",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "imports": {
+    "@cplieger/ui": "npm:@cplieger/ui@~1.3.0-dev.106"
+  },
+  "publish": {
+    "include": [
+      "LICENSE",
+      "NOTICE",
+      "THIRD_PARTY_NOTICES.md",
+      "README.md",
+      "src/**/*.ts",
+      "wire-compatibility.json",
+      "layout-shapes.json",
+      "error-codes.json"
+    ],
+    "exclude": ["src/**/*.test.ts", "src/**/*-setup.ts", "src/**/test-helpers/**"]
+  }
+}

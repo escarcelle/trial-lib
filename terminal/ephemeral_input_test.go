@@ -1,0 +1,212 @@
+package terminal
+
+// The ephemeral-input control: an UNCOUNTED best-effort write path.
+//
+// The payloads here are SGR-1006 mouse reports as xterm specifies them —
+// CSI < Pb ; Px ; Py M for a press, ...m for a release, coordinates 1-based:
+//   https://invisible-island.net/xterm/ctlseqs/ctlseqs.html
+// The channel exists because such a report has no sequence number and describes
+// a screen that may since have been repainted, so it must never be replayed.
+
+import (
+	"strings"
+	"testing"
+	"testing/synctest"
+	"time"
+
+	"github.com/coder/websocket"
+)
+
+// A press of button 0 at column 10, row 5, in the SGR-1006 encoding.
+const sgrPressReport = "\x1b[<0;10;5M"
+
+// ephemeralFixture returns a handler that counts as started, a client state with a
+// resolved input ledger, and a drain that returns every byte queued for the PTY.
+func ephemeralFixture(t *testing.T) (h *Handler, state *clientState, drain func() string) {
+	t.Helper()
+	h = NewHandler([]string{"/bin/cat"}, WithLogger(nil))
+	h.started.Store(true)
+	state = newClientState(nil)
+	h.registry.ResolveSession(state, "ephemeral-session")
+	return h, state, func() string { return drainQueue(h.registry.input) }
+}
+
+// received is the session ledger the client's outbox reconciles against.
+func received(t *testing.T, state *clientState) uint64 {
+	t.Helper()
+	sess := state.session.Load()
+	if sess == nil {
+		t.Fatalf("client state has no session; the fixture must resolve one")
+	}
+	return sess.received.Load()
+}
+
+// TestEphemeralInput_writesWithoutCounting is the ledger invariant, and it
+// asserts the COUNTER rather than the absence of a frame: a counted byte here
+// pushes the server's received count past the client's bytesSent, whose clamp
+// pins bytesAcked and empties the outbox, silently acking keystrokes that were
+// never delivered.
+func TestEphemeralInput_writesWithoutCounting(t *testing.T) {
+	h, state, drain := ephemeralFixture(t)
+
+	h.ephemeralInputControl(state, &controlMsg{Type: ctlTypeEphemeralInput, Data: sgrPressReport})
+
+	if got := received(t, state); got != 0 {
+		t.Errorf("received after an ephemeral write = %d, want 0 (the payload must not enter the resume ledger)", got)
+	}
+	if _, err := h.registry.ApplyInput(state, []byte("abc")); err != nil {
+		t.Fatalf("ApplyInput: %v", err)
+	}
+	if got := drain(); got != sgrPressReport+"abc" {
+		t.Errorf("queued for the PTY = %q, want %q", got, sgrPressReport+"abc")
+	}
+	// The counter is genuinely observable through this fixture, so what it lacks is a
+	// fact about the write path and not about the assertion.
+	if got := received(t, state); got != 3 {
+		t.Errorf("received = %d, want the 3 bytes of ApplyInput and none of the payload, which must not enter the resume ledger", got)
+	}
+}
+
+func TestEphemeralInput_refusals(t *testing.T) {
+	t.Run("an empty payload writes nothing", func(t *testing.T) {
+		h, state, drain := ephemeralFixture(t)
+		h.ephemeralInputControl(state, &controlMsg{Type: ctlTypeEphemeralInput})
+		if got := drain(); got != "" {
+			t.Errorf("bytes written for an empty payload = %q, want none", got)
+		}
+	})
+
+	t.Run("an over-cap payload writes nothing", func(t *testing.T) {
+		h, state, drain := ephemeralFixture(t)
+		// Literal lengths, not maxEphemeralInputBytes arithmetic: a payload
+		// derived from the constant moves with it, so raising the cap would widen
+		// the uncounted channel with this test still green.
+		oversized := strings.Repeat("a", 65)
+		h.ephemeralInputControl(state, &controlMsg{Type: ctlTypeEphemeralInput, Data: oversized})
+		if got := drain(); got != "" {
+			t.Errorf("bytes written for a 65-byte payload = %q, want none", got)
+		}
+	})
+
+	t.Run("a payload exactly at the cap is accepted", func(t *testing.T) {
+		// The boundary is the largest legal payload, so a refusal here would
+		// reject a report the channel is sized to carry.
+		h, state, drain := ephemeralFixture(t)
+		atCap := strings.Repeat("a", 64)
+		h.ephemeralInputControl(state, &controlMsg{Type: ctlTypeEphemeralInput, Data: atCap})
+		if got := drain(); got != atCap {
+			t.Errorf("bytes written for a 64-byte payload = %q, want the payload", got)
+		}
+	})
+
+	t.Run("the cap is 64 bytes", func(t *testing.T) {
+		// Pin the byte limit for payloads outside the resume ledger.
+		if maxEphemeralInputBytes != 64 {
+			t.Errorf("maxEphemeralInputBytes = %d, want 64", maxEphemeralInputBytes)
+		}
+	})
+
+	t.Run("an empty bucket writes nothing", func(t *testing.T) {
+		// A stationary clock, so no refill window passes before the write.
+		synctest.Test(t, func(t *testing.T) {
+			h, state, drain := ephemeralFixture(t)
+			for range ephemeralBurst {
+				state.ephemeral.Take(time.Now())
+			}
+			h.ephemeralInputControl(state, &controlMsg{Type: ctlTypeEphemeralInput, Data: sgrPressReport})
+			if got := drain(); got != "" {
+				t.Errorf("bytes written with an empty token bucket = %q, want none", got)
+			}
+		})
+	})
+
+	t.Run("a fenced socket writes nothing", func(t *testing.T) {
+		// Ephemeral input bypasses the ledger, and with it the owner check, so a
+		// socket a resume superseded must be refused here too.
+		h, state, drain := ephemeralFixture(t)
+		h.registry.ResolveSession(newClientState(nil), "ephemeral-session")
+		h.ephemeralInputControl(state, &controlMsg{Type: ctlTypeEphemeralInput, Data: sgrPressReport})
+		if got := drain(); got != "" {
+			t.Errorf("bytes written by a fenced socket = %q, want none", got)
+		}
+	})
+
+	t.Run("a payload behind much waiting input writes nothing", func(t *testing.T) {
+		h, state, drain := ephemeralFixture(t)
+		_, _ = h.registry.input.put(make([]byte, maxQueuedBeforeReport), nil, nil, false)
+		h.ephemeralInputControl(state, &controlMsg{Type: ctlTypeEphemeralInput, Data: sgrPressReport})
+		if got := drain(); len(got) != maxQueuedBeforeReport {
+			t.Errorf("queued %d bytes, want the %d before: a program that reads nothing gets no mouse", len(got), maxQueuedBeforeReport)
+		}
+	})
+
+	t.Run("a payload before the process starts writes nothing", func(t *testing.T) {
+		h, state, drain := ephemeralFixture(t)
+		h.started.Store(false)
+		h.ephemeralInputControl(state, &controlMsg{Type: ctlTypeEphemeralInput, Data: sgrPressReport})
+		if got := drain(); got != "" {
+			t.Errorf("bytes written before the process started = %q, want none (a mouse report must not boot it)", got)
+		}
+	})
+}
+
+// TestEphemeralInput_fastestTouchSwipeArrivesWhole sends what the web client
+// sends for its fastest touch scroll: its whole wheel allowance (a burst of 120
+// payloads, then one every 4 ms, each three 1 px-row reports at four-digit pixel
+// coordinates) for two seconds, a hover report every 120 Hz frame beside it,
+// then a click. Every byte must reach the PTY in order, release included.
+func TestEphemeralInput_fastestTouchSwipeArrivesWhole(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		h, state, drain := ephemeralFixture(t)
+		batch := strings.Repeat("\x1b[<65;1200;1600M", 3)
+		hover := "\x1b[<35;1200;1600M"
+		var want strings.Builder
+		send := func(data string) {
+			h.ephemeralInputControl(state, &controlMsg{Type: ctlTypeEphemeralInput, Data: data})
+			want.WriteString(data)
+		}
+		for range 120 {
+			send(batch)
+		}
+		const tick = time.Millisecond
+		for ms := 1; ms <= 2000; ms++ {
+			time.Sleep(tick)
+			if ms%4 == 0 {
+				send(batch)
+			}
+			if ms%8 == 0 {
+				send(hover)
+			}
+		}
+		send(sgrPressReport)
+		send("\x1b[<0;10;5m")
+		if got := drain(); got != want.String() {
+			t.Errorf("PTY received %d bytes, want all %d sent", len(got), want.Len())
+		}
+	})
+}
+
+// TestControlDisposition_knownControls checks that focus and ephemeralInput are
+// recognized, so typed framing accepts them. An unknown text control closes the
+// socket before the latch and is ignored after it.
+func TestControlDisposition_knownControls(t *testing.T) {
+	tests := []struct {
+		name    string
+		payload string
+	}{
+		{"ephemeralInput", `{"type":"ephemeralInput","data":"x"}`},
+		{"focus", `{"type":"focus","focused":true}`},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			h, state, _ := ephemeralFixture(t)
+			d := h.handleControl(&websocket.Conn{}, state, []byte(tc.payload), nil)
+			if !d.parsed {
+				t.Fatalf("handleControl(%s).parsed = false, want true", tc.payload)
+			}
+			if !d.known {
+				t.Errorf("handleControl(%s).known = false, want true (an unknown control is dropped post-latch and closes the socket pre-latch)", tc.payload)
+			}
+		})
+	}
+}

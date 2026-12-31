@@ -1,0 +1,368 @@
+// Binary wire decoder. Mirrors wire_binary.go on the server.
+//
+// All multi-byte integers are little-endian. The frame layouts are in
+// docs/wire-protocol.md "Byte layout" at the repository root.
+
+import type {
+  WireRun,
+  ScreenMessage,
+  ScrollMessage,
+  ResumeAckMessage,
+  ModesMessage,
+  TitleMessage,
+  ClipboardMessage,
+  ClipboardRefusedMessage,
+  GridMessage,
+  SupersedeMessage,
+  ServerMessage,
+} from "./types.js";
+
+// Wire message type tags (mirrored from Go wire_binary.go constants).
+const MSG_SCREEN = 0;
+const MSG_SCROLL = 1;
+const MSG_RESUME_ACK = 2;
+const MSG_MODES = 3;
+const MSG_TITLE = 4;
+const MSG_PONG = 5;
+// Opcodes 6 and 9 differ only in length width (2 or 4 bytes); both decode to a clipboard message.
+const MSG_CLIPBOARD = 6;
+const MSG_ACK_ONLY = 7;
+const MSG_GRID = 8;
+const MSG_CLIPBOARD_LONG = 9;
+const MSG_CLIPBOARD_REFUSED = 10;
+const MSG_SUPERSEDE = 11;
+
+const MODE_FLAG_BRACKETED_PASTE = 1;
+const MODE_FLAG_APP_CURSOR_KEYS = 2;
+const MODE_FLAG_MOUSE_SGR = 4;
+const MODE_FLAG_FOCUS_REPORTING = 8;
+const MODE_FLAG_APP_KEYPAD = 16;
+const MODE_FLAG_REVERSE_VIDEO = 32;
+const MODE_FLAG_MOUSE_PIXELS = 64;
+
+// Shared across all one-shot decode() calls (no {stream:true} is used here), so
+// a single module-level instance is safe and avoids allocating a fresh
+// TextDecoder per styled run / OSC-8 URI on the hot decode path (a single
+// scroll frame can carry thousands of runs).
+const textDecoder = new TextDecoder();
+
+class Cursor {
+  view: DataView;
+  bytes: Uint8Array;
+  off = 0;
+  constructor(buf: ArrayBuffer) {
+    this.view = new DataView(buf);
+    this.bytes = new Uint8Array(buf);
+  }
+  u8(): number {
+    const v = this.view.getUint8(this.off);
+    this.off += 1;
+    return v;
+  }
+  u16(): number {
+    const v = this.view.getUint16(this.off, true);
+    this.off += 2;
+    return v;
+  }
+  u32(): number {
+    const v = this.view.getUint32(this.off, true);
+    this.off += 4;
+    return v;
+  }
+  i32(): number {
+    const v = this.view.getInt32(this.off, true);
+    this.off += 4;
+    return v;
+  }
+  u64(): number {
+    // Number() drops bits above 2^53. The line and byte counters stay far below it,
+    // and serverEpoch is minted below it. A field that does not decodes as BigInt.
+    const v = this.view.getBigUint64(this.off, true);
+    this.off += 8;
+    return Number(v);
+  }
+  /** An unsigned LEB128 varint (Go's binary.Uvarint), lossy above 2^53 as u64 is. */
+  uvarint(): number {
+    let v = 0;
+    for (let scale = 1, i = 0; i < 10; i++, scale *= 128) {
+      const b = this.u8();
+      v += (b & 0x7f) * scale;
+      if (b < 0x80) {
+        return v;
+      }
+    }
+    throw new RangeError("uvarint longer than 10 bytes");
+  }
+  utf8(len: number): string {
+    // subarray clamps at the end of the buffer; a short frame must be dropped, not decoded as shorter text.
+    if (this.off + len > this.bytes.length) {
+      throw new RangeError("utf8 length past the end of the frame");
+    }
+    const slice = this.bytes.subarray(this.off, this.off + len);
+    this.off += len;
+    return textDecoder.decode(slice);
+  }
+}
+
+function readRowRuns(c: Cursor): WireRun[] {
+  const numRuns = c.u16();
+  // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment -- pre-allocated array filled immediately below
+  const runs: WireRun[] = new Array(numRuns);
+  for (let i = 0; i < numRuns; i++) {
+    const tlen = c.u16();
+    const t = c.utf8(tlen);
+    const f = c.i32();
+    const b = c.i32();
+    const a = c.u16();
+    const uc = c.i32();
+    const ulen = c.u16();
+    const u = ulen > 0 ? c.utf8(ulen) : undefined;
+    runs[i] = u ? { t, f, b, a, uc, u } : { t, f, b, a, uc };
+  }
+  return runs;
+}
+
+/**
+ * Read the combining marks that follow the last row, up to the end of the
+ * frame. A server that predates them sends none.
+ */
+function readMarks(c: Cursor, rows: readonly WireRun[][]): void {
+  while (c.off < c.bytes.length) {
+    const row = c.u16();
+    const index = c.u16();
+    const cell = c.u16();
+    const marks = c.utf8(c.u16());
+    const run = rows[row]?.[index];
+    if (run !== undefined) {
+      (run.m ??= {})[cell] = marks;
+    }
+  }
+}
+
+/**
+ * Decode one binary WebSocket frame (the Go `vt` package's wire encoding: a
+ * 1-byte type tag, an 8-byte little-endian inputAck, then the type's body)
+ * into a `ServerMessage`. Returns `null` for an undersized (< 9 bytes),
+ * truncated or invalid frame, which the caller drops.
+ */
+export function decodeWireBinary(buf: ArrayBuffer): ServerMessage | null {
+  if (buf.byteLength < 9) {
+    console.warn("web-terminal-engine: dropped undersized wire frame", buf.byteLength);
+    return null;
+  }
+  try {
+    return decodeWireBinaryInner(buf);
+  } catch (err) {
+    // A RangeError means the payload is truncated or malformed: drop the frame
+    // rather than end the caller's decode loop.
+    if (err instanceof RangeError) {
+      console.warn("web-terminal-engine: dropped malformed/truncated wire frame", buf.byteLength);
+      return null;
+    }
+    throw err;
+  }
+}
+
+function decodeWireBinaryInner(buf: ArrayBuffer): ServerMessage | null {
+  const c = new Cursor(buf);
+  const msgType = c.u8();
+  const inputAck = c.u64();
+
+  if (msgType === MSG_RESUME_ACK) {
+    // Optional tails, length-gated for back-compat with older servers:
+    //   >= 17 bytes: + serverEpoch (restart detection)
+    //   >= 33 bytes: + committed + oldestIndex (resume gap detection)
+    //   >= 35 bytes: + serverWireVersion + ackFlags (bit0 = ledgerLost,
+    //                  bit1 = historyPaging, bit2 = serverFocus,
+    //                  bit3 = ephemeralInput, bit4 = readOnly). Unknown bits are IGNORED, which
+    //                  is what lets the server add capabilities here without a
+    //                  protocol bump.
+    let serverEpoch: number | undefined;
+    let committed: number | undefined;
+    let oldestIndex: number | undefined;
+    let serverWireVersion: number | undefined;
+    let ledgerLost: boolean | undefined;
+    let historyPaging: boolean | undefined;
+    let serverFocus: boolean | undefined;
+    let ephemeralInput: boolean | undefined;
+    let readOnly: boolean | undefined;
+    if (buf.byteLength >= 17) {
+      serverEpoch = c.u64();
+    }
+    if (buf.byteLength >= 33) {
+      committed = c.u64();
+      oldestIndex = c.u64();
+    }
+    if (buf.byteLength >= 35) {
+      serverWireVersion = c.u8();
+      const ackFlags = c.u8();
+      ledgerLost = (ackFlags & 1) !== 0;
+      historyPaging = (ackFlags & 2) !== 0;
+      serverFocus = (ackFlags & 4) !== 0;
+      ephemeralInput = (ackFlags & 8) !== 0;
+      readOnly = (ackFlags & 16) !== 0;
+    }
+    const msg: ResumeAckMessage = { type: "resumeAck", received: inputAck };
+    if (serverEpoch !== undefined) {
+      msg.serverEpoch = serverEpoch;
+    }
+    if (committed !== undefined) {
+      msg.committed = committed;
+    }
+    if (oldestIndex !== undefined) {
+      msg.oldestIndex = oldestIndex;
+    }
+    if (serverWireVersion !== undefined) {
+      msg.serverWireVersion = serverWireVersion;
+    }
+    if (ledgerLost !== undefined) {
+      msg.ledgerLost = ledgerLost;
+    }
+    if (historyPaging !== undefined) {
+      msg.historyPaging = historyPaging;
+    }
+    if (serverFocus !== undefined) {
+      msg.serverFocus = serverFocus;
+    }
+    if (ephemeralInput !== undefined) {
+      msg.ephemeralInput = ephemeralInput;
+    }
+    if (readOnly !== undefined) {
+      msg.readOnly = readOnly;
+    }
+    return msg;
+  }
+  if (msgType === MSG_ACK_ONLY) {
+    // Bare ack: header only (type + inputAck). Applied to the outbox by the
+    // connection module and never forwarded to consumers.
+    return { type: "ackOnly", inputAck };
+  }
+  if (msgType === MSG_SCREEN) {
+    // Sparse row array: the frame carries only changed rows (indexed by
+    // row_idx). The client allocates a full screenHeight-sized array but
+    // only the indices listed in `changed` are populated. Absolute index
+    // of a changed row `y` is `base + y`.
+    const base = c.u64();
+    const cursorRow = c.u16();
+    const cursorCol = c.u16();
+    const screenHeight = c.u16();
+    const numChanged = c.u16();
+    const cursorStyle = c.u8();
+    const cursorFlags = c.u8();
+    const cursorHidden = (cursorFlags & 1) !== 0;
+    const bell = (cursorFlags & 2) !== 0;
+    const cursorBlink = (cursorFlags & 4) !== 0;
+    const altActive = (cursorFlags & 8) !== 0;
+    const scrollbackCleared = (cursorFlags & 16) !== 0;
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment -- pre-allocated array filled below
+    const rows: WireRun[][] = new Array(screenHeight);
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment -- pre-allocated array filled below
+    const changed: number[] = new Array(numChanged);
+    const sent: WireRun[][] = [];
+    for (let i = 0; i < numChanged; i++) {
+      const idx = c.u16();
+      changed[i] = idx;
+      const runs = readRowRuns(c);
+      rows[idx] = runs;
+      sent.push(runs);
+    }
+    readMarks(c, sent);
+    const msg: ScreenMessage = {
+      type: "screen",
+      rows,
+      base,
+      cursor: [cursorRow, cursorCol],
+      changed,
+      altActive,
+      cursorStyle,
+      cursorHidden,
+      cursorBlink,
+      bell,
+      scrollbackCleared,
+      inputAck,
+    };
+    return msg;
+  }
+  if (msgType === MSG_SCROLL) {
+    const firstIndex = c.u64();
+    const numLines = c.u16();
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment -- pre-allocated array filled below
+    const lines: WireRun[][] = new Array(numLines);
+    for (let i = 0; i < numLines; i++) {
+      lines[i] = readRowRuns(c);
+    }
+    readMarks(c, lines);
+    const msg: ScrollMessage = { type: "scroll", firstIndex, lines, inputAck };
+    return msg;
+  }
+  if (msgType === MSG_MODES) {
+    const flags = c.u8();
+    const mouseMode = c.u16();
+    // A modes frame without kbdFlags decodes with kitty keyboard mode disabled.
+    const keyboardFlags = c.off < c.bytes.length ? c.u8() : 0;
+    const msg: ModesMessage = {
+      type: "modes",
+      bracketedPaste: (flags & MODE_FLAG_BRACKETED_PASTE) !== 0,
+      applicationCursor: (flags & MODE_FLAG_APP_CURSOR_KEYS) !== 0,
+      applicationKeypad: (flags & MODE_FLAG_APP_KEYPAD) !== 0,
+      mouseSGR: (flags & MODE_FLAG_MOUSE_SGR) !== 0,
+      focusReporting: (flags & MODE_FLAG_FOCUS_REPORTING) !== 0,
+      reverseVideo: (flags & MODE_FLAG_REVERSE_VIDEO) !== 0,
+      mousePixels: (flags & MODE_FLAG_MOUSE_PIXELS) !== 0,
+      mouseMode,
+      keyboardFlags,
+      inputAck,
+    };
+    return msg;
+  }
+  if (msgType === MSG_TITLE) {
+    const titleLen = c.u16();
+    const title = c.utf8(titleLen);
+    const msg: TitleMessage = { type: "title", title, inputAck };
+    return msg;
+  }
+  if (msgType === MSG_CLIPBOARD || msgType === MSG_CLIPBOARD_LONG) {
+    const textLen = msgType === MSG_CLIPBOARD_LONG ? c.u32() : c.u16();
+    const text = c.utf8(textLen);
+    const msg: ClipboardMessage = { type: "clipboard", text, inputAck };
+    return msg;
+  }
+  if (msgType === MSG_CLIPBOARD_REFUSED) {
+    const msg: ClipboardRefusedMessage = {
+      type: "clipboardRefused",
+      inputAck,
+    };
+    return msg;
+  }
+  if (msgType === MSG_GRID) {
+    const cols = c.u16();
+    const rows = c.u16();
+    const msg: GridMessage = { type: "grid", cols, rows, inputAck };
+    return msg;
+  }
+  if (msgType === MSG_SUPERSEDE) {
+    const below = c.u64();
+    const complete = (c.u8() & 1) !== 0;
+    const numPoints = c.u32();
+    // Grown as decoded, never sized by the count: a frame shorter than its
+    // count runs out of bytes, which drops it.
+    const points: [number, number][] = [];
+    let oldIdx = 0;
+    let newIdx = 0;
+    for (let i = 0; i < numPoints; i++) {
+      oldIdx += c.uvarint();
+      newIdx += c.uvarint();
+      points.push([oldIdx, newIdx]);
+    }
+    const msg: SupersedeMessage = { type: "supersede", below, complete, points, inputAck };
+    return msg;
+  }
+  if (msgType === MSG_PONG) {
+    // Liveness pong: no payload to deliver. The message listener already
+    // refreshed the activity clock on arrival, so there is nothing to do
+    // here — returning null keeps it out of the onMessage path.
+    return null;
+  }
+  console.warn("web-terminal-engine: unknown wire message type", msgType);
+  return null;
+}

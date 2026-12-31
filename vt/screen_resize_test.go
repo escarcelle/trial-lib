@@ -1,0 +1,444 @@
+package vt
+
+import "testing"
+
+// TestResizeGrowsAtBottomNormalScreen verifies that growing the height of a
+// NORMAL screen (a line-oriented shell, not the alt-screen) appends the new
+// empty rows at the BOTTOM and leaves existing output — and the cursor —
+// anchored at the TOP, the way xterm/iTerm/Terminal.app show a shell. This is
+// what keeps a fresh bash prompt at the top of the page: the PTY starts at
+// defaultRows and the first client resize grows it, so prepending at the top
+// here would strand the prompt in the middle with blank rows above it.
+func TestResizeGrowsAtBottomNormalScreen(t *testing.T) {
+	s := New(5, 10)
+	// Mark the original content so we can locate it after resize.
+	for x := range s.Width {
+		s.Cells[0][x].Ch = 'A'
+		s.Cells[4][x].Ch = 'E'
+	}
+	s.curY = 4 // cursor on the last row
+
+	s.Resize(10, 10)
+
+	if s.Height != 10 {
+		t.Fatalf("Height = %d, want 10", s.Height)
+	}
+	// Original content stays put: row 0 and row 4 are unchanged.
+	if s.Cells[0][0].Ch != 'A' {
+		t.Errorf("expected 'A' to stay at row 0 col 0 after grow, got %q", s.Cells[0][0].Ch)
+	}
+	if s.Cells[4][0].Ch != 'E' {
+		t.Errorf("expected 'E' to stay at row 4 col 0 after grow, got %q", s.Cells[4][0].Ch)
+	}
+	// Cursor stays on its row (no downward shift on a normal-screen grow).
+	if s.curY != 4 {
+		t.Errorf("curY = %d, want 4 (unchanged on a normal-screen grow)", s.curY)
+	}
+	// Newly-appended rows at the bottom should be empty.
+	for y := 5; y < 10; y++ {
+		for x := range s.Width {
+			if s.Cells[y][x].Ch != 0 && s.Cells[y][x].Ch != ' ' {
+				t.Errorf("row %d col %d should be empty, got %q", y, x, s.Cells[y][x].Ch)
+			}
+		}
+	}
+}
+
+// Growing the alternate screen prepends rows and shifts the cursor with the
+// content, keeping the existing screen pinned to the bottom until redraw.
+func TestResizeGrowsAtTopAltScreen(t *testing.T) {
+	s := New(5, 10)
+	s.InAltScreen = true
+	// Mark the original content so we can locate it after resize.
+	for x := range s.Width {
+		s.Cells[0][x].Ch = 'A'
+		s.Cells[4][x].Ch = 'E'
+	}
+	s.curY = 4 // cursor on the last row
+
+	s.Resize(10, 10)
+
+	if s.Height != 10 {
+		t.Fatalf("Height = %d, want 10", s.Height)
+	}
+	// Original row 0 should now be at row 5, original row 4 at row 9.
+	if s.Cells[5][0].Ch != 'A' {
+		t.Errorf("expected 'A' at row 5 col 0 after alt-screen grow, got %q", s.Cells[5][0].Ch)
+	}
+	if s.Cells[9][0].Ch != 'E' {
+		t.Errorf("expected 'E' at row 9 col 0 after alt-screen grow, got %q", s.Cells[9][0].Ch)
+	}
+	// Cursor should have moved down by the grow amount.
+	if s.curY != 9 {
+		t.Errorf("curY = %d, want 9 (was 4 + grow=5)", s.curY)
+	}
+	// Newly-prepended rows should be empty.
+	for y := range 5 {
+		for x := range s.Width {
+			if s.Cells[y][x].Ch != 0 && s.Cells[y][x].Ch != ' ' {
+				t.Errorf("row %d col %d should be empty, got %q", y, x, s.Cells[y][x].Ch)
+			}
+		}
+	}
+}
+
+// TestResizeWidthOnly verifies that growing/shrinking only the width
+// (no height change) preserves all rows in place — no prepend/append.
+func TestResizeWidthOnly(t *testing.T) {
+	s := New(3, 5)
+	s.Cells[1][0].Ch = 'X'
+
+	s.Resize(3, 20)
+
+	if s.Width != 20 || s.Height != 3 {
+		t.Fatalf("dims = %dx%d, want 20x3", s.Width, s.Height)
+	}
+	if s.Cells[1][0].Ch != 'X' {
+		t.Errorf("'X' should still be at row 1 col 0, got %q", s.Cells[1][0].Ch)
+	}
+}
+
+// makeSavedMain builds a saved-main-screen buffer where row r carries the
+// marker rune 'A'+r in column 0 (the rest spaces), so a row's identity survives
+// a savedMainCells rebuild and can be asserted by content.
+func makeSavedMain(rows, cols int) [][]Cell {
+	g := make([][]Cell, rows)
+	for i := range g {
+		row := make([]Cell, cols)
+		for j := range row {
+			row[j] = Cell{Ch: ' '}
+		}
+		if cols > 0 {
+			row[0] = Cell{Ch: rune('A' + i)}
+		}
+		g[i] = row
+	}
+	return g
+}
+
+func resizeSavedCursor(savedX, newRows, newCols int) (y, x int) {
+	s := New(8, 12)
+	s.enterAltScreen(1049)
+	s.savedMainCurX = savedX
+	s.Resize(newRows, newCols)
+	return s.savedMainCurY, s.savedMainCurX
+}
+
+// TestResizeTabStopsGrow verifies that widening a non-nil tabStops slice fills
+// default stops at positive multiples of 8 only, never at column 0, bounded by
+// the new column count.
+func TestResizeTabStopsGrow(t *testing.T) {
+	s := New(5, 4)
+	s.tabStops = make([]bool, 0) // non-nil, length 0 -> fill loop starts at i=0
+	s.Resize(5, 16)              // width is a multiple of 8
+	if got := len(s.tabStops); got != 16 {
+		t.Fatalf("len(tabStops) after grow = %d, want 16", got)
+	}
+	if s.tabStops[0] {
+		t.Errorf("tabStops[0] = true, want false (column 0 never gets a stop)")
+	}
+	if s.tabStops[1] {
+		t.Errorf("tabStops[1] = true, want false (1 is not a multiple of 8)")
+	}
+	if s.tabStops[7] {
+		t.Errorf("tabStops[7] = true, want false (7 is not a multiple of 8)")
+	}
+	if !s.tabStops[8] {
+		t.Errorf("tabStops[8] = false, want true (8 is a positive multiple of 8)")
+	}
+	if s.tabStops[15] {
+		t.Errorf("tabStops[15] = true, want false (15 is not a multiple of 8)")
+	}
+}
+
+// TestResizeRebuildsSavedMainCells verifies a resize taken while a saved
+// main-screen buffer exists rebuilds that buffer at the new dimensions.
+func TestResizeRebuildsSavedMainCells(t *testing.T) {
+	s := New(5, 10)
+	s.enterAltScreen(1049) // populates savedMainCells (5x10)
+	s.Resize(8, 20)
+	if got := len(s.savedMainCells); got != 8 {
+		t.Fatalf("savedMainCells rows after resize = %d, want 8", got)
+	}
+	if got := len(s.savedMainCells[0]); got != 20 {
+		t.Errorf("savedMainCells cols after resize = %d, want 20", got)
+	}
+}
+
+// TestResizeSavedMainCopyBounds verifies the bounded copy of saved rows into the
+// resized saved buffer: existing rows are copied by content, new rows are blank,
+// and the index guard never reads out of range.
+func TestResizeSavedMainCopyBounds(t *testing.T) {
+	s := New(2, 4)
+	s.InAltScreen = true
+	s.savedMainCells = makeSavedMain(2, 4) // row0[0]='A', row1[0]='B'
+	s.Resize(4, 4)                         // grow rows 2 -> 4
+	if got := len(s.savedMainCells); got != 4 {
+		t.Fatalf("savedMainCells rows after resize = %d, want 4", got)
+	}
+	if s.savedMainCells[0][0].Ch != 'A' {
+		t.Errorf("savedMainCells[0][0].Ch = %q, want 'A' (copied)", s.savedMainCells[0][0].Ch)
+	}
+	if s.savedMainCells[1][0].Ch != 'B' {
+		t.Errorf("savedMainCells[1][0].Ch = %q, want 'B' (copied)", s.savedMainCells[1][0].Ch)
+	}
+	if s.savedMainCells[2][0].Ch != ' ' {
+		t.Errorf("savedMainCells[2][0].Ch = %q, want ' ' (blank pad row)", s.savedMainCells[2][0].Ch)
+	}
+	if s.savedMainCells[3][0].Ch != ' ' {
+		t.Errorf("savedMainCells[3][0].Ch = %q, want ' ' (blank pad row)", s.savedMainCells[3][0].Ch)
+	}
+}
+
+// TestResizeClampsSavedCursorY verifies clamping of the saved main-screen cursor
+// row to the new height (boundary clamps, in-range is preserved).
+func TestResizeClampsSavedCursorY(t *testing.T) {
+	s := New(3, 4)
+	s.InAltScreen = true
+	s.savedMainCells = makeSavedMain(3, 4)
+	s.savedMainCurY = 4
+	s.Resize(4, 4)
+	if s.savedMainCurY != 3 {
+		t.Errorf("savedMainCurY at boundary = %d, want 3 (clamped to rows-1)", s.savedMainCurY)
+	}
+
+	s2 := New(3, 4)
+	s2.InAltScreen = true
+	s2.savedMainCells = makeSavedMain(3, 4)
+	s2.savedMainCurY = 0
+	s2.Resize(4, 4)
+	if s2.savedMainCurY != 0 {
+		t.Errorf("savedMainCurY below limit = %d, want 0 (not clamped)", s2.savedMainCurY)
+	}
+}
+
+// TestResizeSavedCursorKeepsItsPlaceInItsLine verifies a width change carries
+// the saved main-screen cursor through its line as the main screen's reflow
+// does. On a blank line the cursor sits in blank space, which never becomes
+// another row: a column past the new width stays on the last column.
+func TestResizeSavedCursorKeepsItsPlaceInItsLine(t *testing.T) {
+	cases := []struct {
+		name    string
+		savedX  int
+		newCols int
+		wantY   int
+		wantX   int
+	}{
+		{"past the width stops on the last column", 8, 5, 0, 4},
+		{"at the width stops on the last column", 5, 5, 0, 4},
+		{"inside the width stays", 2, 5, 0, 2},
+	}
+	for _, c := range cases {
+		gotY, gotX := resizeSavedCursor(c.savedX, 8, c.newCols)
+		if gotY != c.wantY || gotX != c.wantX {
+			t.Errorf("%s: Resize saved cursor (savedX=%d, cols=%d) = (%d, %d), want (%d, %d)",
+				c.name, c.savedX, c.newCols, gotY, gotX, c.wantY, c.wantX)
+		}
+	}
+}
+
+// TestSaveCursorResizeSmallerRestore verifies DECSC then a shrink then DECRC
+// leaves the cursor in bounds.
+func TestSaveCursorResizeSmallerRestore(t *testing.T) {
+	s := New(20, 80)
+	s.Write([]byte("\x1b[16;71H")) // row 15, col 70
+	s.Write([]byte("\x1b7"))       // DECSC
+	s.Resize(5, 10)                // shrink
+	s.Write([]byte("\x1b8"))       // DECRC
+	row, col := s.CursorPos()
+	if col < 0 || col >= s.Width {
+		t.Fatalf("col %d out of bounds [0,%d) after restore post-resize", col, s.Width)
+	}
+	if row < 0 || row >= s.Height {
+		t.Fatalf("row %d out of bounds [0,%d) after restore post-resize", row, s.Height)
+	}
+}
+
+// TestResizeTo1ColMidCSI verifies resizing to a single column partway through a
+// CSI sequence leaves the cursor in bounds once the sequence completes.
+func TestResizeTo1ColMidCSI(t *testing.T) {
+	s := New(5, 80)
+	s.Write([]byte("\x1b[")) // start CSI
+	s.Resize(3, 1)           // resize mid-sequence
+	s.Write([]byte("1;1H"))  // complete
+	row, col := s.CursorPos()
+	if col < 0 || col >= s.Width {
+		t.Fatalf("col %d out of bounds after resize mid-CSI", col)
+	}
+	if row < 0 || row >= s.Height {
+		t.Fatalf("row %d out of bounds after resize mid-CSI", row)
+	}
+}
+
+// Allocation contracts: a live resize runs once per animation frame, so its
+// cost must track rows, not cells. Resize is idempotent, so a changing-size test
+// measures a pair (away and back); one call would amortise a real resize over
+// no-ops.
+
+// TestResizeToTheSameSizeIsAllocationFree pins the no-op path a reconnect at the
+// same size takes, on both screens; on the alt screen resizeSavedMain's early
+// return is what holds it. A single call is the steady state here.
+func TestResizeToTheSameSizeIsAllocationFree(t *testing.T) {
+	sizes := map[string]struct{ rows, cols int }{
+		"small_4x40":      {4, 40},
+		"default_24x80":   {24, 80},
+		"large_100x400":   {100, 400},
+		"single_row_1x80": {1, 80},
+	}
+	for name, sz := range sizes {
+		for _, alt := range []bool{false, true} {
+			mode := "main_screen"
+			if alt {
+				mode = "alt_screen"
+			}
+			t.Run(name+"/"+mode, func(t *testing.T) {
+				s := New(sz.rows, sz.cols)
+				s.Write([]byte("hello\r\nworld"))
+				if alt {
+					// 1049 saves the main buffer, so savedMainCells is populated and
+					// resizeSavedMain has something to rebuild. Without this the alt
+					// case would pass on the nil check and assert nothing.
+					s.Write([]byte("\x1b[?1049h"))
+					if !s.InAltScreen {
+						t.Fatalf("Screen.Write(CSI ?1049h) on a %dx%d screen left InAltScreen false: the fixture must be in the alternate screen", sz.rows, sz.cols)
+					}
+					if s.savedMainCells == nil {
+						t.Fatal("entering the alternate screen left savedMainCells nil: the fixture must have a saved buffer for the guard to skip")
+					}
+				}
+				got := testing.AllocsPerRun(200, func() {
+					s.Resize(sz.rows, sz.cols)
+				})
+				if got != 0 {
+					t.Errorf("Resize(%d, %d) on a %dx%d screen in the %s allocated %v times per run, want 0: a resize that changes no dimension must not rebuild the grid or the saved main buffer, or every reconnect at an unchanged size copies the whole screen",
+						sz.rows, sz.cols, sz.rows, sz.cols, mode, got)
+				}
+			})
+		}
+	}
+}
+
+// Resize away and back so every measured iteration changes dimensions.
+// Compare allocation counts at two widths to catch allocations that grow with
+// the number of cells.
+func TestResizeAllocationCostIsPerRowNotPerCell(t *testing.T) {
+	t.Run("width_change_costs_one_row_each", func(t *testing.T) {
+		// Each resize rebuilds every row, so the pair costs 2 per row. The +2
+		// tolerance covers the tab-stop array, which resizeWidth also rebuilds
+		// once a program has set an explicit stop.
+		for _, rows := range []int{4, 24, 100} {
+			counts := make(map[int]float64, 2)
+			for _, cols := range []int{40, 400} {
+				s := New(rows, cols)
+				s.Write([]byte("hello\r\nworld"))
+				for range 3 {
+					s.Resize(rows, cols+10)
+					s.Resize(rows, cols)
+				}
+				counts[cols] = testing.AllocsPerRun(100, func() {
+					s.Resize(rows, cols+10)
+					s.Resize(rows, cols)
+				})
+				if want := float64(2*rows) + 2; counts[cols] > want {
+					t.Errorf("Resize(%d, %d) then Resize(%d, %d) allocated %v times per run, want at most %v (one row per resize per row): a width change must rebuild rows and not cells",
+						rows, cols+10, rows, cols, counts[cols], want)
+				}
+			}
+			if counts[40] != counts[400] {
+				t.Errorf("a width-change pair on a %d-row screen allocated %v times per run at 40 columns and %v at 400, want the same count: resize cost must not track the column count",
+					rows, counts[40], counts[400])
+			}
+			t.Logf("width change on a %d-row screen: %v allocations per away-and-back pair at both 40 and 400 columns", rows, counts[40])
+		}
+	})
+
+	t.Run("height_change_costs_one_row_per_added_row", func(t *testing.T) {
+		// Growing by delta rows allocates delta rows plus the slice holding
+		// them; shrinking back truncates and allocates nothing. The pair is
+		// therefore delta+1, and it must not depend on the width at all.
+		const rows = 24
+		for _, delta := range []int{1, 10, 100} {
+			counts := make(map[int]float64, 2)
+			for _, cols := range []int{40, 400} {
+				s := New(rows, cols)
+				s.Write([]byte("hello\r\nworld"))
+				// Warm past the first grow: it also grows the row slice's
+				// capacity, which later grows reuse.
+				for range 3 {
+					s.Resize(rows+delta, cols)
+					s.Resize(rows, cols)
+				}
+				counts[cols] = testing.AllocsPerRun(100, func() {
+					s.Resize(rows+delta, cols)
+					s.Resize(rows, cols)
+				})
+				if want := float64(delta) + 2; counts[cols] > want {
+					t.Errorf("Resize(%d, %d) then Resize(%d, %d) allocated %v times per run, want at most %v (one row per added row, plus the slice): growing the height must not touch the rows that already exist",
+						rows+delta, cols, rows, cols, counts[cols], want)
+				}
+			}
+			if counts[40] != counts[400] {
+				t.Errorf("a height-change pair of +%d rows allocated %v times per run at 40 columns and %v at 400, want the same count: the cost of adding a row must not track its width",
+					delta, counts[40], counts[400])
+			}
+			t.Logf("height change of +%d rows: %v allocations per away-and-back pair at both 40 and 400 columns", delta, counts[40])
+		}
+	})
+}
+
+// TestScreenDimensionsAreCapped pins the memory bound on a caller-supplied
+// size: the grid is allocated eagerly, so an uncapped 65535x65535 request would
+// allocate ~4.3e9 cells. Every path that sizes a grid (New, Resize, and the
+// saved main buffer Resize rebuilds under the alt screen) must stop at 1000.
+func TestScreenDimensionsAreCapped(t *testing.T) {
+	const ceiling = 1000
+	assertDims := func(t *testing.T, s *Screen, rows, cols int) {
+		t.Helper()
+		if s.Height != rows || s.Width != cols {
+			t.Errorf("Height x Width = %d x %d, want %d x %d", s.Height, s.Width, rows, cols)
+		}
+		if len(s.Cells) != rows {
+			t.Fatalf("len(Cells) = %d, want %d", len(s.Cells), rows)
+		}
+		if len(s.Cells[0]) != cols || len(s.Cells[rows-1]) != cols {
+			t.Errorf("row widths = %d, %d, want %d", len(s.Cells[0]), len(s.Cells[rows-1]), cols)
+		}
+	}
+
+	t.Run("New caps an oversized request", func(t *testing.T) {
+		assertDims(t, New(65535, 65535), ceiling, ceiling)
+	})
+	t.Run("New keeps a size at the ceiling", func(t *testing.T) {
+		assertDims(t, New(ceiling, ceiling), ceiling, ceiling)
+	})
+	t.Run("Resize caps an oversized request", func(t *testing.T) {
+		s := New(24, 80)
+		s.Resize(1<<30, 65535)
+		assertDims(t, s, ceiling, ceiling)
+		if s.scrollBottom != ceiling-1 || s.rightMargin != ceiling-1 {
+			t.Errorf("scrollBottom, rightMargin = %d, %d, want %d", s.scrollBottom, s.rightMargin, ceiling-1)
+		}
+	})
+	t.Run("Resize caps each dimension independently", func(t *testing.T) {
+		s := New(24, 80)
+		s.Resize(30, 65535)
+		assertDims(t, s, 30, ceiling)
+		s.Resize(65535, 90)
+		assertDims(t, s, ceiling, 90)
+	})
+	t.Run("Resize caps the saved main buffer under the alt screen", func(t *testing.T) {
+		s := New(24, 80)
+		if _, err := s.Write([]byte("\x1b[?1049h")); err != nil {
+			t.Fatalf("alt enter: %v", err)
+		}
+		s.Resize(65535, 65535)
+		if len(s.savedMainCells) != ceiling || len(s.savedMainCells[0]) != ceiling {
+			t.Fatalf("saved main = %d x %d, want %d x %d",
+				len(s.savedMainCells), len(s.savedMainCells[0]), ceiling, ceiling)
+		}
+		if _, err := s.Write([]byte("\x1b[?1049l")); err != nil {
+			t.Fatalf("alt exit: %v", err)
+		}
+		assertDims(t, s, ceiling, ceiling)
+	})
+}
