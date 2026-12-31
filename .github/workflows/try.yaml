@@ -6,7 +6,7 @@ permissions:
 jobs:
   try:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 180
     defaults:
       run:
         shell: bash
@@ -19,26 +19,24 @@ jobs:
         with:
           node-version: lts/*
       - run: npm ci --ignore-scripts
-      - run: |
+      - run: npx --no-install playwright install chromium
+      - run: &go |
           count() { [ -f "$1" ] && jq -c '[.files[].mutants[].status] | group_by(.) | map({(.[0]): length}) | add' "$1" || echo "no $1"; }
-          go() { # <seconds>
-            local pid code=0
-            rm -rf reports
-            set -m
-            npx --no-install stryker run --incremental --incrementalFile kept.json --reporters json,clear-text >log 2>&1 &
-            pid=$!
-            set +m
-            ( sleep "$1"; echo "interrupt"; kill -INT -- "-$pid"; sleep 120; echo "kill"; kill -KILL -- "-$pid" ) &
-            timer=$!
-            SECONDS=0
-            wait "$pid" || code=$?
-            pkill -P "$timer" || true; kill "$timer" 2>/dev/null || true
-            echo "== after ${SECONDS}s, code $code"; grep -vE '^\s*$' log | tail -12 | cut -c1-200
-            count kept.json; count reports/mutation/mutation.json
-          }
-          go 40
-          go 60
-          go 900
-          go 900
-          echo "// one line more" >>src/index.ts || ls src
-          go 900
+          SECONDS=0
+          bash ../stryker.sh run "$RUNNER_TEMP/kept" "${LONG:-300}" 2>&1 | tail -25 | cut -c1-220
+          echo "== after ${SECONDS}s: $(cat "$RUNNER_TEMP/kept/state")"; count "$RUNNER_TEMP/kept/kept.json"
+      - run: *go
+      - run: *go
+        env:
+          LONG: 9000
+      - run: |
+          echo "// one line more" >>"$(git ls-files 'src/*.ts' | grep -v test | head -1)"
+      - run: *go
+        env:
+          LONG: 3000
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: kept
+          path: ${{ runner.temp }}/kept
+          retention-days: 3

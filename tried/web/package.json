@@ -1,60 +1,44 @@
 {
-  "name": "@cplieger/keyenc",
-  "version": "1.0.0",
-  "description": "Join untrusted strings into cache and dedupe keys with no separator collisions",
-  "license": "Apache-2.0",
+  "name": "@cplieger/reactive",
+  "version": "0.0.0",
   "type": "module",
-  "repository": {
-    "type": "git",
-    "url": "git+https://github.com/cplieger/go.git",
-    "directory": "keyenc/web"
-  },
-  "homepage": "https://github.com/cplieger/go/tree/main/keyenc",
-  "bugs": {
-    "url": "https://github.com/cplieger/go/issues"
-  },
-  "author": "cplieger <917744+cplieger@users.noreply.github.com>",
-  "keywords": [
-    "composite-key",
-    "key-encoding",
-    "escaping",
-    "injection",
-    "cache-key",
-    "dedupe",
-    "sha256",
-    "typescript"
-  ],
+  "sideEffects": false,
   "exports": {
     ".": "./src/index.ts",
-    "./sha256": "./src/sha256.ts"
+    "./signal": "./src/signal/index.ts",
+    "./dom": "./src/dom/index.ts",
+    "./fetch": "./src/fetch/index.ts",
+    "./actions": "./src/actions/index.ts",
+    "./actions/testing": "./src/actions/testing.ts",
+    "./router": "./src/router/index.ts"
   },
-  "files": [
-    "src/",
-    "!src/**/*.test.ts",
-    "jsr.json",
-    "LICENSE",
-    "NOTICE"
-  ],
   "scripts": {
     "typecheck": "tsc -p tsconfig.json",
     "typecheck:tests": "tsc -p tsconfig.test.json",
+    "test": "vitest --run",
+    "test:coverage": "vitest --run --coverage",
     "lint:eslint": "eslint .",
     "lint:prettier": "prettier --check .",
     "lint:knip": "knip",
-    "lint:fix": "eslint . --fix && prettier --write .",
-    "test": "vitest --run"
+    "lint:fix": "eslint . --fix && prettier --write ."
   },
   "devDependencies": {
+    "@cplieger/httpwire": "1.0.0-dev.124",
     "@eslint/js": "10.0.1",
-    "@stryker-mutator/core": "10.2.0",
-    "@stryker-mutator/typescript-checker": "10.2.0",
-    "@stryker-mutator/vitest-runner": "10.2.0",
+    "@stryker-mutator/core": "10.3.0",
+    "@stryker-mutator/typescript-checker": "10.3.0",
+    "@stryker-mutator/vitest-runner": "10.3.0",
     "@types/node": "26.6.12",
     "@typescript/native": "npm:typescript@7.1.2",
+    "@vitest/browser-playwright": "5.1.2",
+    "@vitest/coverage-v8": "5.1.2",
+    "esbuild": "0.28.2",
     "eslint": "10.17.0",
     "fast-check": "5.0.1",
-    "knip": "6.58.0",
+    "knip": "6.59.0",
+    "playwright": "1.66.1",
     "prettier": "3.10.3",
+    "rolldown": "1.6.0",
     "typescript": "npm:@typescript/typescript6@6.0.2",
     "typescript-eslint": "8.77.0",
     "vitest": "5.1.2"
@@ -62,5 +46,59 @@
   "overrides": {
     "qs": "^6.17.2",
     "minimatch": "^11.0.28"
+  },
+  "files": [
+    "src/",
+    "jsr.json",
+    "LICENSE",
+    "NOTICE",
+    "THIRD_PARTY_NOTICES.md",
+    "!src/**/*.test.ts",
+    "!src/**/*-setup.ts",
+    "!src/**/test-helpers/**"
+  ],
+  "description": "Build framework-free TypeScript browser apps from signals, keyed DOM rendering, typed JSON requests, server actions and a router",
+  "license": "Apache-2.0",
+  "types": "./src/index.ts",
+  "publishConfig": {
+    "access": "public"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/cplieger/reactive.git"
+  },
+  "homepage": "https://github.com/cplieger/reactive",
+  "bugs": {
+    "url": "https://github.com/cplieger/reactive/issues"
+  },
+  "author": "cplieger <917744+cplieger@users.noreply.github.com>",
+  "keywords": [
+    "signals",
+    "reactivity",
+    "computed",
+    "effect",
+    "dom",
+    "reconciliation",
+    "store",
+    "fetch",
+    "actions",
+    "router",
+    "optimistic-updates",
+    "typescript"
+  ],
+  "cplieger": {
+    "browsers": [
+      "chromium",
+      "firefox",
+      "webkit"
+    ]
+  },
+  "peerDependencies": {
+    "@cplieger/httpwire": "^1.0.0-dev.112"
+  },
+  "peerDependenciesMeta": {
+    "@cplieger/httpwire": {
+      "optional": true
+    }
   }
 }

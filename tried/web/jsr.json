@@ -1,13 +1,28 @@
 {
-  "name": "@cplieger/keyenc",
-  "version": "1.0.0",
+  "name": "@cplieger/reactive",
+  "version": "0.0.0",
   "license": "Apache-2.0",
   "exports": {
     ".": "./src/index.ts",
-    "./sha256": "./src/sha256.ts"
+    "./signal": "./src/signal/index.ts",
+    "./dom": "./src/dom/index.ts",
+    "./fetch": "./src/fetch/index.ts",
+    "./actions": "./src/actions/index.ts",
+    "./actions/testing": "./src/actions/testing.ts",
+    "./router": "./src/router/index.ts"
+  },
+  "imports": {
+    "@cplieger/httpwire": "npm:@cplieger/httpwire@^1.0.0-dev.106"
   },
   "publish": {
-    "include": ["LICENSE", "NOTICE", "README.md", "src/**/*.ts", "jsr.json"],
-    "exclude": ["src/**/*.test.ts"]
+    "include": [
+      "LICENSE",
+      "NOTICE",
+      "README.md",
+      "THIRD_PARTY_NOTICES.md",
+      "src/**/*.ts",
+      "jsr.json"
+    ],
+    "exclude": ["src/**/*.test.ts", "src/**/*-setup.ts", "src/**/test-helpers/**"]
   }
 }
