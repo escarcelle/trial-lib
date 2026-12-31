@@ -1,0 +1,173 @@
+/* Motion: enter eases out; exit is shorter and eases in; colour changes are
+ * micro. Reduced motion keeps fades and removes movement. */
+:root {
+  --cp-dur-micro: 90ms;
+  /* A press goes down and comes back fast enough to feel like a click. */
+  --cp-dur-press: 60ms;
+  --cp-dur-short: 160ms;
+  --cp-dur-medium: 240ms;
+  --cp-dur-long: 360ms;
+  --cp-dur-exit: 120ms;
+  /* How long something the pointer left waits before it closes, long enough
+   * for a slow move across a gap (WCAG 1.4.13 hoverable). It is a wait, not
+   * motion, so reduced motion keeps it. */
+  --cp-dur-grace: 300ms;
+  --cp-ease-out: cubic-bezier(0.2, 0, 0, 1);
+  --cp-ease-in: cubic-bezier(0.4, 0, 1, 1);
+  --cp-ease-move: cubic-bezier(0.4, 0, 0.2, 1);
+  /* A damped spring sampled into linear(), overshooting about 13%, for
+   * something that travels or settles, such as a sliding pill or a dialog.
+   * Never on an undo path, which eases out instead. */
+  --cp-ease-spring: linear(
+    0,
+    0.052,
+    0.18,
+    0.347,
+    0.526,
+    0.694,
+    0.839,
+    0.954,
+    1.038,
+    1.091,
+    1.119,
+    1.126,
+    1.119,
+    1.103,
+    1.081,
+    1.059,
+    1.038,
+    1.019,
+    1.005,
+    0.995,
+    0.988,
+    0.985,
+    0.984,
+    0.985,
+    0.987,
+    0.99,
+    0.993,
+    0.995,
+    0.998,
+    0.999,
+    1.001,
+    1.002,
+    1
+  );
+  /* A bouncier spring, overshooting about 27%, for a mark that pops in, and
+   * the length both springs run for. */
+  --cp-ease-bounce: linear(
+    0,
+    0.048,
+    0.174,
+    0.349,
+    0.546,
+    0.742,
+    0.919,
+    1.065,
+    1.173,
+    1.241,
+    1.272,
+    1.271,
+    1.245,
+    1.202,
+    1.15,
+    1.095,
+    1.043,
+    0.999,
+    0.964,
+    0.941,
+    0.928,
+    0.924,
+    0.929,
+    0.939,
+    0.952,
+    0.967,
+    0.982,
+    0.995,
+    1.006,
+    1.014,
+    1.019,
+    1.021,
+    1.02,
+    1.018,
+    1.015,
+    1.011,
+    1.007,
+    1.003,
+    1,
+    0.997,
+    1
+  );
+  --cp-dur-spring: 520ms;
+  --cp-press-scale: 0.97;
+  /* A busy indicator rests within 5 seconds, on the frame it started from,
+   * while aria-busy and its words keep saying the work runs (WCAG 3 draft
+   * 2.6.1.4, https://www.w3.org/TR/2026/WD-wcag-3.0-20260910/#no-visual-motion-no-exceptions):
+   * six 0.8s turns end upright at 4.8s, and the skeleton's beat runs out and
+   * back once, so --cp-skeleton-dur stays at 2.5s or less. */
+  --cp-spin: cp-spin 0.8s linear 6;
+  --cp-skeleton-dur: 1.6s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --cp-press-scale: 1;
+    --cp-dur-medium: var(--cp-dur-short);
+    --cp-dur-long: var(--cp-dur-short);
+    --cp-ease-spring: var(--cp-ease-out);
+    --cp-ease-bounce: var(--cp-ease-out);
+    --cp-dur-spring: var(--cp-dur-short);
+  }
+}
+
+/* The fade every entrance falls back to under reduced motion. */
+@keyframes cp-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+/* A busy indicator's beat under reduced motion, in place of its turn or
+ * run: the loader and a refreshing region's line dim and come back. */
+@keyframes cp-busy-pulse {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+/* A row the person adds, such as a rule or a pair of fields, fades in and
+ * settles 4px; nothing bounces. */
+@keyframes cp-row-in {
+  from {
+    opacity: 0;
+    translate: 0 -0.25rem;
+  }
+}
+
+/* A row a live list or table body lets go of fades where it stands, and
+ * the rows after it close up once it has gone. Opacity alone, so reduced
+ * motion plays it too. */
+@keyframes cp-row-out {
+  to {
+    opacity: 0;
+  }
+}
+
+/* The rows flipRows adds and leave() lets go of, a row editor's rules,
+ * targets and pairs among them. */
+:where(.cp-list, .cp-stack, tbody, .cp-pairs, .cp-rules > ol, .cp-rules [data-part="targets"])
+  > [data-cp-added] {
+  animation: cp-row-in var(--cp-dur-medium) var(--cp-ease-out);
+}
+
+:where(.cp-list, .cp-stack, tbody, .cp-pairs, .cp-rules > ol, .cp-rules [data-part="targets"])
+  > [data-cp-leaving] {
+  animation: cp-row-out var(--cp-dur-exit) var(--cp-ease-in) forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :where(.cp-list, .cp-stack, tbody, .cp-pairs, .cp-rules > ol, .cp-rules [data-part="targets"])
+    > [data-cp-added] {
+    animation-name: cp-fade-in;
+  }
+}

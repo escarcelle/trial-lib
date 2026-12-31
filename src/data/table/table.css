@@ -1,0 +1,561 @@
+/* Data table: a row is one action only when it holds one link or button
+ * (installRowActions), else its actions are the controls in its cells.
+ * A column carries its priority, and a narrow container drops low, then mid. */
+.cp-table {
+  inline-size: 100%;
+  font-size: var(--cp-text-ui);
+  line-height: var(--cp-leading-ui);
+}
+
+.cp-table th {
+  text-align: start;
+  font-weight: var(--cp-weight-medium);
+  color: var(--cp-ink-muted);
+  font-size: var(--cp-text-xs);
+  padding: var(--cp-space-2) var(--cp-space-3);
+  border-block-end: var(--cp-line-w) solid var(--cp-line);
+  white-space: nowrap;
+}
+
+.cp-table td {
+  padding: 0 var(--cp-space-3);
+  block-size: var(--cp-row-h);
+  border-block-end: var(--cp-line-w) solid var(--cp-line);
+  vertical-align: middle;
+}
+
+/* A row's header, such as its title, reads as a cell of its row. */
+.cp-table tbody th {
+  padding: 0 var(--cp-space-3);
+  block-size: var(--cp-row-h);
+  color: var(--cp-ink);
+  font-size: inherit;
+  font-weight: var(--cp-weight-body);
+  white-space: normal;
+  vertical-align: middle;
+}
+
+/* The table's last row shown draws no line, as its box's edge is there;
+ * a head row, the last of its body or above a foot keeps its own. The last
+ * body or foot that shows a row sets the width, so the :has() stays in its
+ * subject; a nested table starts unset. */
+.cp-table {
+  --cp-table-end-line: initial;
+}
+
+/* stylelint-disable-next-line selector-max-pseudo-class -- a body that shows no row is not the last body */
+.cp-table > :nth-last-child(1 of :is(tbody, tfoot):has(> tr:not([hidden]))) {
+  --cp-table-end-line: 0;
+}
+
+/* stylelint-disable-next-line selector-max-combinators, selector-max-compound-selectors, selector-max-pseudo-class -- a hidden row is not the last row shown */
+.cp-table > :where(tbody, tfoot) > tr:nth-last-child(1 of :not([hidden])) > :is(td, th) {
+  border-block-end-width: var(--cp-table-end-line, var(--cp-line-w));
+}
+
+.cp-table :is(td, th) > a:has(> .cp-icon) {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--cp-space-1);
+}
+
+/* A sortable header's button (@cplieger/ui/table). Its arrow shows on the
+ * sorted column and turns over for descending. */
+.cp-sort {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--cp-space-1);
+  min-block-size: var(--cp-control-h-sm);
+  padding: 0 var(--cp-space-1);
+  margin-inline: calc(-1 * var(--cp-space-1));
+  border: 0;
+  border-radius: var(--cp-radius-control);
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.cp-sort::after {
+  content: "";
+  flex: none;
+  inline-size: var(--cp-icon-sm);
+  block-size: var(--cp-icon-sm);
+  background: currentcolor;
+  mask: url("../icons/svg/arrow-up.svg") center / contain no-repeat;
+  opacity: 0;
+  transition:
+    rotate 260ms var(--cp-ease-spring),
+    opacity var(--cp-dur-micro) var(--cp-ease-out);
+}
+
+th[aria-sort] > .cp-sort::after {
+  opacity: 1;
+}
+
+th[aria-sort="descending"] > .cp-sort::after {
+  rotate: 180deg;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cp-sort::after {
+    transition: opacity var(--cp-dur-micro) var(--cp-ease-out);
+  }
+}
+
+/* The title cell: a .cp-cover beside the title and its line, inset by the
+ * shared cover tokens, so the row takes the cover's height. */
+.cp-title-cell {
+  display: flex;
+  align-items: center;
+  gap: var(--cp-space-3);
+}
+
+.cp-table :is(td, th):has(> .cp-title-cell) {
+  padding-block: var(--cp-cover-inset);
+}
+
+/* One line each, cut with an ellipsis as a list row's are, so a row's
+ * height is known before its data and a loading row (skeletonRow) matches
+ * it. Each line takes the column's width, so marks past its last letter
+ * are drawn and the ellipsis comes only where the words run out of room.
+ * Its clip sits 0.125em past each end, as a .cp-truncate's (text.css). */
+.cp-title-cell > .cp-cell-stack {
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: stretch;
+  padding-block: 0;
+}
+
+.cp-title-cell > .cp-cell-stack > * {
+  max-inline-size: calc(100% + 0.25em);
+  margin-inline: -0.125em;
+  padding-inline: 0.125em;
+  overflow-inline: clip;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cp-title-cell > :is(.cp-cover, .cp-skeleton) {
+  flex: none;
+  inline-size: var(--cp-cover-row-w);
+}
+
+.cp-title-cell > .cp-skeleton {
+  block-size: auto;
+  aspect-ratio: 2 / 3;
+}
+
+.cp-table tr[data-skeleton] > td > .cp-skeleton {
+  inline-size: 70%;
+}
+
+.cp-table tr[data-skeleton] .cp-cell-stack {
+  flex: 1;
+  justify-items: stretch;
+}
+
+.cp-title-cell > .cp-cell-stack > :where(.cp-skeleton + .cp-skeleton:last-child) {
+  inline-size: 50%;
+}
+
+.cp-title-cell > .cp-cover > .cp-icon {
+  --cp-icon-size: 1rem;
+}
+
+/* Under a finger a title cell's first line that is a link or a button
+ * answers across the cell, cover included, down to its gap's middle, and
+ * over lines that hold no control across the whole cell and over their
+ * marks, so it meets 44px. The first line's box ends where the next
+ * line's text starts. The cell says which, as a list row does. In a row that
+ * is one action a cut title answers on its own words alone: the rest of the
+ * cell is the action's. */
+@container style(--cp-targets: coarse) {
+  .cp-table tbody :is(td, th):has(> .cp-title-cell) {
+    position: relative;
+  }
+
+  /* stylelint-disable selector-max-pseudo-class, selector-max-attribute, selector-max-combinators, selector-max-compound-selectors -- a title cell's first shown line that is a control, and a cell whose later lines hold one */
+  :where(.cp-title-cell) > .cp-cell-stack > a:not([data-cp-stretch]):nth-child(1 of :not([hidden])),
+  :where(.cp-title-cell)
+    > .cp-cell-stack
+    > button:nth-child(1 of :not([hidden])):where(:not([data-cp-row-action] *)) {
+    position: static;
+  }
+
+  :where(.cp-title-cell)
+    > .cp-cell-stack
+    > a:not([data-cp-stretch]):nth-child(1 of :not([hidden]))::after,
+  :where(.cp-title-cell)
+    > .cp-cell-stack
+    > button:nth-child(1 of :not([hidden])):where(:not([data-cp-row-action] *))::after {
+    content: "";
+    position: absolute;
+    position-anchor: auto;
+    inset: 0 0 calc(anchor(end) + var(--cp-space-1) / 2);
+  }
+
+  .cp-title-cell:where(
+    :has(
+      > .cp-cell-stack > a:not([hidden], :first-child),
+      > .cp-cell-stack > button:not([hidden], :first-child),
+      > .cp-cell-stack > :not([hidden], :first-child) a,
+      > .cp-cell-stack > :not([hidden], :first-child) button,
+      > .cp-cell-stack > :not([hidden], :first-child) [tabindex]
+    )
+  ) {
+    --cp-stack-controls: many;
+  }
+  /* stylelint-enable selector-max-pseudo-class, selector-max-attribute, selector-max-combinators, selector-max-compound-selectors */
+}
+
+@container style(--cp-targets: coarse) and (not style(--cp-stack-controls: many)) {
+  /* stylelint-disable selector-max-pseudo-class, selector-max-combinators, selector-max-compound-selectors -- the same box over lines that hold no control */
+  :where(.cp-title-cell)
+    > .cp-cell-stack
+    > a:not([data-cp-stretch]):nth-child(1 of :not([hidden]))::after,
+  :where(.cp-title-cell)
+    > .cp-cell-stack
+    > button:nth-child(1 of :not([hidden])):where(:not([data-cp-row-action] *))::after {
+    inset-block-end: 0;
+    z-index: 1;
+  }
+  /* stylelint-enable selector-max-pseudo-class, selector-max-combinators, selector-max-compound-selectors */
+}
+
+/* The row a keyboard is in takes the wash a pointer gives it, so a person
+ * tabbing through a row's actions sees which row they act on. */
+.cp-table tbody tr:has(:focus-visible) > :is(td, th) {
+  background: var(--cp-wash-hover);
+}
+
+.cp-table
+  tbody
+  tr:has(:focus-visible)
+  .cp-button:not([data-variant], [data-async-status="success"]) {
+  --cp-surface: var(--cp-surface-raised);
+
+  background: var(--cp-surface-raised);
+}
+
+/* A number, select, actions, expand and bar (ranked-bars) column hugs its
+ * widest cell, so the text columns take the table's leftover width. */
+/* stylelint-disable-next-line selector-max-attribute -- the five kinds, one rule */
+.cp-table
+  :is(
+    [data-col="num"],
+    [data-col="select"],
+    [data-col="actions"],
+    [data-col="expand"],
+    [data-bar]
+  ) {
+  inline-size: 1%;
+}
+
+/* A number or a date never breaks from its unit or at its hyphens. */
+.cp-table [data-col="num"] {
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.cp-table :is(td, th) time {
+  white-space: nowrap;
+}
+
+/* A column's alignment as markdown writes it, over the number column's. */
+.cp-table [data-align="start"] {
+  text-align: start;
+}
+
+.cp-table [data-align="center"] {
+  text-align: center;
+}
+
+.cp-table [data-align="end"] {
+  text-align: end;
+}
+
+/* A cell of running text keeps a readable width: without a floor a table
+ * wider than its box sits at its min-content, a word a line. */
+.cp-table td[data-cp-wrap] {
+  min-inline-size: 12em;
+}
+
+/* A short cell, such as a size or a date, never breaks from its unit or at
+ * its hyphens; the scroll region scrolls instead. */
+.cp-table td[data-cp-line] {
+  white-space: nowrap;
+}
+
+/* Prose breaks code anywhere, which counts every character toward a cell's
+ * min-content and would crush a short column to one letter. */
+.cp-table :is(td, th) :where(code) {
+  overflow-wrap: normal;
+}
+
+/* Row selection: a native checkbox in a label that fills its cell, drawn
+ * by list-row.css's select label. A cell's row height holds its line, so
+ * the label is the row less the line, or the row grows by it. */
+.cp-table [data-col="select"] {
+  --cp-select-before: var(--cp-space-3);
+  --cp-select-after: var(--cp-space-2);
+  --cp-select-h: calc(var(--cp-row-h) - var(--cp-line-w));
+
+  padding: 0;
+}
+
+.cp-table [data-col="select"] input:not(.cp-checkbox) {
+  inline-size: 1rem;
+  block-size: 1rem;
+  margin: 0;
+}
+
+/* A header row's select-all box is a th, so only a body row takes the fill.
+ * The open row, whose link carries aria-current="true", such as beside its
+ * detail, takes it too. */
+.cp-table tr:has(> td[data-col="select"] input:checked) > :is(td, th),
+.cp-table tr:has([aria-current="true"]) > :is(td, th) {
+  background: var(--cp-selected);
+}
+
+/* The actions for the selected rows, above the table, with their count,
+ * and a held list's offer line: one drawing. */
+.cp-batchbar,
+.cp-list-pending {
+  --cp-surface: var(--cp-accent-wash);
+
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--cp-space-2) var(--cp-space-3);
+  padding: var(--cp-space-2) var(--cp-space-3);
+  border-radius: var(--cp-radius-surface);
+  background: var(--cp-accent-wash);
+  color: var(--cp-accent-12);
+}
+
+.cp-batchbar {
+  position: sticky;
+  inset-block-start: var(--cp-sticky-top, 0);
+  z-index: var(--cp-z-sticky);
+}
+
+@media (forced-colors: active) {
+  .cp-batchbar,
+  .cp-list-pending {
+    border: var(--cp-line-w) solid CanvasText;
+  }
+}
+
+/* enhanceBatchBar writes --cp-batch-h on the bar's holder while it shows,
+ * so focus scrolls a control under it clear, past the root's scroll padding. */
+:is(.cp-table, .cp-list) :is(a[href], button, input, select, textarea, summary, [tabindex]) {
+  scroll-margin-block-start: var(--cp-batch-h, 0);
+}
+
+.cp-batch-count {
+  margin-inline-end: auto;
+  font-weight: var(--cp-weight-strong);
+  font-variant-numeric: tabular-nums;
+}
+
+.cp-table [data-col="actions"] {
+  text-align: end;
+  white-space: nowrap;
+}
+
+.cp-table [data-col="actions"] > .cp-toolbar {
+  flex-wrap: nowrap;
+  justify-content: end;
+}
+
+/* A row's primary beside its ⋯ goes under 30rem of the table's panel, and
+ * the ⋯ menu draws it (enhanceMenu); away from rest it shows, as list-row.css's. */
+@container cp-table (width < 30rem) {
+  /* stylelint-disable-next-line selector-max-attribute -- the part and its run's state, on it or a button in it, are each an attribute */
+  .cp-table
+    [data-col="actions"]
+    > .cp-toolbar
+    > [data-part="primary"]:where(:not([data-async-status], :has([data-async-status]))) {
+    display: none;
+  }
+}
+
+/* A row that opens its detail does so from a chevron in its own first
+ * column (@cplieger/ui/table). The chevron turns to point down, which in
+ * a right-to-left row, where it is mirrored, is the other way round. */
+.cp-table [data-col="expand"] {
+  padding-inline-end: 0;
+}
+
+.cp-table [data-col="expand"] [aria-expanded] > .cp-icon {
+  transition: rotate 220ms var(--cp-ease-spring);
+}
+
+.cp-table [data-col="expand"] [aria-expanded="true"] > .cp-icon {
+  rotate: 90deg;
+}
+
+.cp-table [data-col="expand"] :where([aria-expanded="true"]) > .cp-icon:dir(rtl) {
+  rotate: -90deg;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cp-table [data-col="expand"] [aria-expanded] > .cp-icon {
+    transition: none;
+  }
+}
+
+/* The detail row takes its content's height, not the table's row height.
+ * A table row cannot glide its height, so the cell's one child does, its
+ * padding with it, and holds the space a padded cell would. Its start
+ * lines up with the row's first data column: past the chevron's button
+ * (its icon and padding, or the hit area if wider) and that column's
+ * cell padding. */
+.cp-table tr[data-part="detail"] > td {
+  block-size: auto;
+}
+
+.cp-table tr[data-part="detail"] > td > * {
+  padding-block: var(--cp-space-4) var(--cp-space-5);
+  padding-inline: calc(
+      max(var(--cp-icon-ui) + 2 * (var(--cp-space-2) + var(--cp-line-w)), var(--cp-hit-min)) +
+        var(--cp-space-3)
+    )
+    var(--cp-space-4);
+}
+
+/* A detail row and the batch bar glide their height in and out, held drawn
+ * while they hide. Only a row or bar table.ts marks data-cp-opening glides
+ * in, so one shown at load or moved by a sort is drawn at once. Firefox 159
+ * has no interpolate-size, and would glide only the padding after the
+ * content snapped, so both show and hide at once there, as web.md accepts. */
+@supports (interpolate-size: allow-keywords) {
+  .cp-table tr[data-part="detail"] {
+    transition: display var(--cp-dur-medium) allow-discrete;
+  }
+
+  .cp-table tr[data-part="detail"] > td > *,
+  .cp-batchbar {
+    interpolate-size: allow-keywords;
+    overflow-y: clip;
+    /* Longhands, since WebKit 27.2 starts no transition for padding-block. */
+    transition:
+      block-size var(--cp-dur-medium) var(--cp-ease-out),
+      padding-block-start var(--cp-dur-medium) var(--cp-ease-out),
+      padding-block-end var(--cp-dur-medium) var(--cp-ease-out),
+      opacity var(--cp-dur-medium) var(--cp-ease-out),
+      display var(--cp-dur-medium) allow-discrete;
+  }
+
+  .cp-table tr[data-part="detail"][hidden] > td > *,
+  .cp-batchbar[hidden] {
+    block-size: 0;
+    padding-block: 0;
+  }
+
+  .cp-batchbar[hidden] {
+    opacity: 0;
+  }
+
+  @starting-style {
+    .cp-table tr[data-part="detail"][data-cp-opening] > td > *,
+    .cp-batchbar[data-cp-opening] {
+      block-size: 0;
+      padding-block: 0;
+    }
+
+    .cp-batchbar[data-cp-opening] {
+      opacity: 0;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .cp-table tr[data-part="detail"],
+    .cp-table tr[data-part="detail"] > td > *,
+    .cp-batchbar {
+      transition: none;
+    }
+  }
+}
+
+@media (forced-colors: active) {
+  .cp-sort::after {
+    background: ButtonText;
+  }
+}
+
+@media (any-hover: hover) {
+  @container style(--cp-pointer: fine) {
+    th:not([aria-sort]) > .cp-sort:hover::after {
+      opacity: 0.4;
+    }
+
+    /* stylelint-disable-next-line selector-max-pseudo-class -- the fill keys on the stretched action, :where keeps the row rule's specificity */
+    .cp-table tbody tr[data-cp-row-action]:has(:where([data-cp-stretch]):hover) > :is(td, th) {
+      background: var(--cp-wash-hover);
+    }
+
+    /* A plain button's fill is about the grey of the row's wash and would
+     * vanish in it; lift it to the raised surface, unless it is done and
+     * shows its done fill. */
+    /* stylelint-disable-next-line selector-max-attribute, selector-max-specificity, selector-max-pseudo-class -- the one-action row and the plain button outside its done state are each attributes */
+    .cp-table
+      tr[data-cp-row-action]:has(:where([data-cp-stretch]):hover)
+      .cp-button:not([data-variant], [data-async-status="success"]) {
+      --cp-surface: var(--cp-surface-raised);
+
+      background: var(--cp-surface-raised);
+    }
+  }
+}
+
+/* The flush panel holding a table is the box its columns step aside by.
+ * The queries stay unnamed, so a table outside one follows the region it
+ * sits in, such as .cp-main. Containment sizes the panel as if empty, so a
+ * shrink-to-fit host, such as a popover, gets 24rem from it, or the window
+ * less 2rem. */
+.cp-panel[data-flush]:has(> .cp-table) {
+  container: cp-table / inline-size;
+  contain-intrinsic-inline-size: min(24rem, calc(100vw - 2rem));
+}
+
+@container (width < 64rem) {
+  .cp-table [data-priority="low"] {
+    display: none;
+  }
+}
+
+@container (width < 44rem) {
+  .cp-table [data-priority="mid"] {
+    display: none;
+  }
+
+  /* The title cell is the column that gives, so the table fits its box.
+   * Contained, the stack adds no width to the column; it fills what the
+   * other columns leave. */
+  .cp-title-cell > .cp-cell-stack {
+    flex: 1;
+    contain: inline-size;
+  }
+
+  /* A row's worded action keeps only its icon; its aria-label names it,
+   * and it presses by its fill as an icon-only button does. An icon that
+   * is a part (busy, done, on), shown only in its state, or a hidden one is
+   * no icon to keep: without its words that button would be blank. */
+  /* stylelint-disable-next-line selector-max-attribute, selector-max-pseudo-class -- the column, the name, a part and a hidden icon are each an attribute */
+  :where(.cp-table [data-col="actions"])
+    .cp-button[aria-label]:has(> .cp-icon:where(:not([data-part], [hidden]))) {
+    --cp-press-scale: 1;
+  }
+
+  /* stylelint-disable-next-line selector-max-attribute, selector-max-pseudo-class, selector-max-combinators, selector-max-compound-selectors -- as above, the icon found among the words' siblings */
+  :where(.cp-table [data-col="actions"])
+    .cp-button[aria-label]
+    > .cp-roll:is(
+      .cp-icon:where(:not([data-part], [hidden])) ~ *,
+      :has(~ .cp-icon:where(:not([data-part], [hidden])))
+    ) {
+    display: none;
+  }
+}

@@ -1,0 +1,245 @@
+/**
+ * main.ts — the gallery's script. The cards run on the library's modules,
+ * imported here and in `wire/` as an app imports them.
+ */
+
+import { installAnnouncer } from "@cplieger/ui/announce";
+import { enhanceSelectAll } from "@cplieger/ui/checkbox";
+import { enhanceChoiceFields } from "@cplieger/ui/choice";
+import { enhanceCopy } from "@cplieger/ui/copy";
+import { enhanceDateRange } from "@cplieger/ui/date-range";
+import { createIcons } from "@cplieger/ui/icons";
+import { enhanceRange } from "@cplieger/ui/range";
+import { enhanceSearch } from "@cplieger/ui/search";
+import { enhancePairs } from "@cplieger/ui/pairs";
+import { installRowActions } from "@cplieger/ui/list-row";
+import { enhanceRules } from "@cplieger/ui/rules";
+import { enhanceReveal, enhanceSecret } from "@cplieger/ui/secret";
+import { installPress } from "@cplieger/ui/press";
+import { installRadioFocus } from "@cplieger/ui/radio-focus";
+import { enhanceStepper } from "@cplieger/ui/stepper";
+import { enhanceTextarea } from "@cplieger/ui/textarea";
+import { createTokenLimit, enhanceTokens, type TokenLimit } from "@cplieger/ui/tokens";
+import { enhanceToggle } from "@cplieger/ui/toggle";
+import { installTooltips } from "@cplieger/ui/tooltip";
+import { viewTransition } from "@cplieger/ui/view-transition";
+
+import "./wire/feed.js";
+import "./wire/conversations.js";
+import { markCards } from "./review.js";
+import "./wire/account.js";
+import "./wire/attention.js";
+import "./wire/charts.js";
+import "./wire/chrome.js";
+import "./wire/content.js";
+import "./wire/controls.js";
+import "./wire/data-figures.js";
+import "./wire/data-tables.js";
+import "./wire/feedback.js";
+import "./wire/header-status.js";
+import "./wire/keyed.js";
+import "./wire/list.js";
+import "./wire/first-start.js";
+import "./wire/form.js";
+import "./wire/lists.js";
+import "./wire/loaders.js";
+import "./wire/marks.js";
+import "./wire/nav-feedback.js";
+import "./wire/overlays.js";
+import "./wire/parts.js";
+import "./wire/settings.js";
+import "./wire/settings-page.js";
+import "./wire/templates.js";
+import "./wire/thread.js";
+import "./wire/backups.js";
+import "./wire/needs.js";
+import "./wire/tools.js";
+import "./wire/views.js";
+
+const all = <E extends Element>(selector: string): E[] => [
+  ...document.querySelectorAll<E>(selector),
+];
+
+installPress();
+installAnnouncer();
+installRadioFocus();
+installTooltips();
+installRowActions();
+
+// The pages write glyphs outside the stylesheet's list, and the cards swap a
+// span's name as they run, so each span takes createIcons' drawing in place:
+// a wiring that holds the span keeps it.
+const icons = createIcons<string>({ base: new URL("icons/svg/", location.href).href });
+const paint = (node: Node): void => {
+  if (node instanceof HTMLElement && node.dataset["cpIcon"] !== undefined) {
+    const image = icons.icon(node.dataset["cpIcon"]).style.getPropertyValue("--cp-icon-image");
+    node.style.setProperty("--cp-icon-image", image);
+  }
+};
+for (const span of all<HTMLElement>("[data-cp-icon]")) {
+  paint(span);
+}
+new MutationObserver((records) => {
+  for (const record of records) {
+    paint(record.target);
+    for (const node of record.addedNodes) {
+      paint(node);
+      if (node instanceof Element) {
+        node.querySelectorAll("[data-cp-icon]").forEach(paint);
+      }
+    }
+  }
+}).observe(document.body, { subtree: true, childList: true, attributeFilter: ["data-cp-icon"] });
+
+// A standalone control names its enhancer by data-wire, so a control a
+// library component makes and enhances, such as a video's seek bar, has that
+// one owner. The gallery names a group's boxes by data-group and its
+// select-all box by data-select-all.
+for (const box of all<HTMLInputElement>("input[data-select-all]")) {
+  const group = CSS.escape(box.dataset["selectAll"] ?? "");
+  enhanceSelectAll(box, () => all<HTMLInputElement>(`input[data-group="${group}"]`));
+}
+for (const group of all<HTMLElement>("[data-wire='choices']")) {
+  enhanceChoiceFields(group);
+}
+for (const stepper of all<HTMLElement>("[data-wire='stepper']")) {
+  enhanceStepper(stepper);
+}
+for (const secret of all<HTMLElement>("[data-wire='secret']")) {
+  enhanceSecret(secret);
+}
+for (const button of all<HTMLButtonElement>("[data-wire='reveal']")) {
+  const input = button.parentElement?.querySelector("input");
+  if (input !== null && input !== undefined) {
+    enhanceReveal(button, input);
+  }
+}
+for (const button of all<HTMLButtonElement>("[data-wire='copy']")) {
+  const source = button.parentElement?.querySelector("code");
+  if (source !== null && source !== undefined) {
+    enhanceCopy(button, { source });
+  }
+}
+// A token field names its suggestions by data-suggest, its limit by
+// data-max, a limit it shares by data-limit and its note by data-note, and
+// data-free takes new words.
+const limits = new Map<string, TokenLimit>([["hidden-tags", createTokenLimit(4)]]);
+for (const box of all<HTMLElement>("[data-tokens]")) {
+  const byId = (key: string): HTMLElement | undefined => {
+    const id = box.dataset[key];
+    return id === undefined ? undefined : (document.getElementById(id) ?? undefined);
+  };
+  const suggestions = byId("suggest");
+  const note = byId("note");
+  const max = box.dataset["max"];
+  const limit = limits.get(box.dataset["limit"] ?? "");
+  enhanceTokens(box, {
+    ...(suggestions === undefined ? {} : { suggestions, allowNew: box.hasAttribute("data-free") }),
+    ...(note === undefined ? {} : { note }),
+    ...(max === undefined ? {} : { max: Number(max) }),
+    ...(limit === undefined ? {} : { limit }),
+  });
+}
+for (const search of all<HTMLElement>("[data-wire='search']")) {
+  enhanceSearch(search);
+}
+// A text area names its limit by data-max and its count by data-count; one
+// with neither that no wire module owns says data-wire="textarea".
+for (const area of all<HTMLTextAreaElement>("textarea[data-max], textarea[data-wire='textarea']")) {
+  const count = document.getElementById(area.dataset["count"] ?? "");
+  const max = area.dataset["max"];
+  enhanceTextarea(area, {
+    ...(max === undefined ? {} : { max: Number(max) }),
+    ...(count === null ? {} : { count }),
+  });
+}
+// A range names its output by data-out.
+for (const range of all<HTMLInputElement>("[data-wire='range']")) {
+  const output = document.getElementById(range.dataset["out"] ?? "");
+  enhanceRange(range, output instanceof HTMLOutputElement ? { output } : {});
+}
+// The header's theme toggle: dark while pressed, the new look growing from
+// the button, and the tip naming the next press.
+const root = document.documentElement;
+for (const button of all<HTMLButtonElement>("[data-theme-toggle]")) {
+  const toggle = enhanceToggle(button, {
+    onChange: (dark) => {
+      void viewTransition(
+        () => {
+          root.dataset["theme"] = dark ? "dark" : "light";
+        },
+        { from: button },
+      );
+    },
+  });
+  const show = (): void => {
+    const dark = root.dataset["theme"] === "dark";
+    if (toggle.on !== dark) {
+      toggle.set(dark);
+    }
+    button.dataset["cpTip"] = dark ? "Switch to light" : "Switch to dark";
+  };
+  new MutationObserver(show).observe(root, { attributes: true, attributeFilter: ["data-theme"] });
+  show();
+}
+// A filter chip's state is the app's filter; here a press flips it. A share
+// bar's, a state history's and a chart's toggles are their own, and a link
+// chip has no state.
+for (const chip of all<HTMLButtonElement>(
+  "button.cp-filter-chip:not([data-share-toggle], [data-state-toggle], .cp-chart *)",
+)) {
+  chip.addEventListener("click", () => {
+    chip.setAttribute("aria-pressed", String(chip.getAttribute("aria-pressed") !== "true"));
+  });
+}
+for (const range of all<HTMLElement>("[data-range]")) {
+  enhanceDateRange(range, { earliest: new Date(2024, 2, 1) });
+}
+// The sentence editor's pickers: a language each, three to a rule.
+const LANGS = ["English", "English (signs and songs)", "French", "German", "Spanish", "Japanese"];
+const pickLang = (chosen: string, when: string): HTMLElement => {
+  const select = document.createElement("select");
+  select.className = "cp-input";
+  select.setAttribute("aria-label", `Language ${when}`);
+  for (const l of [...LANGS, "nothing"]) {
+    select.append(new Option(l, l, false, l === chosen));
+  }
+  const box = document.createElement("span");
+  box.className = "cp-select";
+  box.append(select);
+  return box;
+};
+for (const rules of all<HTMLElement>("[data-sentences]")) {
+  enhanceRules(rules, {
+    max: 3,
+    target: (rule) => pickLang("French", rule.dataset["when"] ?? ""),
+    rule: () => {
+      const li = document.createElement("li");
+      li.dataset["when"] = "when the audio is Japanese";
+      const when = document.createElement("span");
+      when.dataset["part"] = "when";
+      when.append("When the audio is", pickLang("Japanese", "for the audio"));
+      const verb = document.createElement("span");
+      verb.dataset["part"] = "verb";
+      verb.textContent = "fetch";
+      const targets = document.createElement("span");
+      targets.dataset["part"] = "targets";
+      const first = document.createElement("span");
+      first.className = "cp-rule-target";
+      first.append(pickLang("English", li.dataset["when"]));
+      targets.append(first);
+      li.append(when, verb, targets);
+      return li;
+    },
+    words: {
+      add: (when, full, n) =>
+        full ? `Add a language ${when}. ${String(n)} is the most.` : `Add a language ${when}`,
+      full: (n) => `${String(n)} languages is the most`,
+    },
+  });
+}
+for (const box of all<HTMLElement>("[data-pairs]")) {
+  enhancePairs(box);
+}
+// Last, once every card is wired: it only reads the page.
+markCards();

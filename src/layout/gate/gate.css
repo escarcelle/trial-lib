@@ -1,0 +1,74 @@
+/* A page outside the app frame for one short task, such as sign-in, setup,
+ * an invite or a recovery link: the app's mark and name over one panel. */
+.cp-gate {
+  display: grid;
+  grid-template-columns: minmax(0, 24rem);
+  place-content: start center;
+  justify-items: center;
+  gap: var(--cp-space-5);
+  min-block-size: 100dvh;
+  padding: clamp(var(--cp-space-6), 12vh, 8rem) max(var(--cp-page-gutter), var(--cp-safe-right))
+    max(var(--cp-space-8), var(--cp-safe-bottom)) max(var(--cp-page-gutter), var(--cp-safe-left));
+}
+
+.cp-gate > .cp-wordmark {
+  font-size: var(--cp-text-lg);
+}
+
+.cp-gate .cp-mark {
+  inline-size: 2.25rem;
+  block-size: 2.25rem;
+  border-radius: var(--cp-radius-surface);
+  background: var(--cp-shell-bg);
+  color: var(--cp-shell-ink);
+  font-size: var(--cp-text-md);
+}
+
+/* Off the shell, a logo in currentcolor takes the name's ink beside it: the
+ * shell's ink would vanish on the page's surface in light. */
+.cp-gate .cp-mark:has(> img, > svg) {
+  background: none;
+  color: inherit;
+}
+
+.cp-gate > .cp-panel {
+  justify-self: stretch;
+  padding: var(--cp-space-6);
+}
+
+.cp-gate > :not(.cp-wordmark, .cp-panel) {
+  justify-self: stretch;
+  text-align: center;
+}
+
+.cp-gate > [data-part="about"] {
+  justify-content: center;
+}
+
+/* A setup of several steps: a wider column whose panel is the steps'
+ * container, so .cp-steps turns compact by the panel's own width. A step's
+ * buttons share one row, Back at the start and the primary, the row's last
+ * child, at the end, so it keeps its place from step to step. */
+.cp-gate[data-variant="steps"] {
+  grid-template-columns: minmax(0, 28rem);
+}
+
+.cp-gate[data-variant="steps"] > .cp-panel {
+  container-type: inline-size;
+}
+
+/* The step's title sits under the steps, one size down. */
+.cp-gate[data-variant="steps"] h1 {
+  font-size: var(--cp-text-lg);
+}
+
+.cp-gate[data-variant="steps"] [data-part="actions"] {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--cp-space-2) var(--cp-space-3);
+}
+
+.cp-gate[data-variant="steps"] [data-part="actions"] > :last-child {
+  margin-inline-start: auto;
+}

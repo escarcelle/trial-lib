@@ -1,0 +1,107 @@
+/**
+ * field-error.ts — one field's error, shared by `./form`, `./connection-test`, `./date-range`
+ * and `./file`: the field marked invalid, its `.cp-field-error` tied by `aria-describedby`.
+ * @internal
+ * @module
+ */
+
+import { listIds, toggleId } from "../../core/aria-list/aria-list.js";
+import { byId, ensureId, setAttr } from "../../core/tree/tree.js";
+import { isElement, isTag } from "../../core/realm/realm.js";
+
+export type Control = HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement;
+
+/** The attribute on a field whose error is showing, valued by who showed
+ * it, so `reportErrors` and each module that checks a field clear only their
+ * own. */
+export const MARK = "data-cp-error";
+
+/** Who showed a field's error. */
+export type Owner = "form" | "test" | "date-range" | "file" | "secret";
+/** Each field's error once found or made, so a later call finds it again
+ *  after clearError took it out of the field's aria-describedby. */
+const known = new WeakMap<Control, HTMLElement>();
+export function isControl(el: Element): el is Control {
+  return isTag(el, "input") || isTag(el, "select") || isTag(el, "textarea");
+}
+
+/** A radio, whose set is its `fieldset`. */
+export const isRadio = (field: Control): boolean => isTag(field, "input") && field.type === "radio";
+
+export function idOf(field: Control): string {
+  return ensureId(field, "field");
+}
+
+/** The field's error: a `.cp-field-error` its `aria-describedby` names,
+ *  else the element whose id is the field's id followed by `-error`. */
+function errorOf(field: Control): HTMLElement | null {
+  const kept = known.get(field);
+  if (kept?.isConnected === true) {
+    return kept;
+  }
+  for (const id of listIds(field, "aria-describedby")) {
+    const el = byId(field, id);
+    if (el?.classList.contains("cp-field-error") === true) {
+      return el;
+    }
+  }
+  return byId(field, `${idOf(field)}-error`);
+}
+
+/** Writes `message` into `error`, keeping an icon the markup gave it. */
+export function writeError(error: HTMLElement, message: string): void {
+  for (const n of [...error.childNodes]) {
+    if (!(isElement(n) && n.classList.contains("cp-icon"))) {
+      n.remove();
+    }
+  }
+  error.append(message);
+  error.hidden = false;
+}
+
+/** Marks `field` valid: its error hides and no longer describes it. With
+ *  `owner`, only an error that owner showed. */
+export function clearError(field: Control, owner?: Owner): void {
+  if (owner !== undefined && field.getAttribute(MARK) !== owner) {
+    return;
+  }
+  const error = errorOf(field);
+  field.removeAttribute("aria-invalid");
+  field.removeAttribute(MARK);
+  if (error !== null) {
+    toggleId(field, "aria-describedby", error.id, false);
+    setAttr(error, "hidden", "");
+  }
+}
+
+/** Shows `message` as `field`'s error, in `error` when given, else in the
+ *  error clearError finds, else in one made at the end of its `.cp-field`,
+ *  or after the field outside one. */
+export function showError(
+  field: Control,
+  message: string,
+  error?: HTMLElement,
+  owner: Owner = "form",
+): void {
+  let el = error ?? errorOf(field);
+  if (el === null) {
+    el = document.createElement("span");
+    el.className = "cp-field-error";
+    el.id = `${idOf(field)}-error`;
+    // A radio's error is its set's, so it goes after the set's rows, never
+    // inside one row's label, where it would join that radio's name.
+    const host = isRadio(field) ? field.closest("fieldset") : field.closest(".cp-field");
+    if (host === null) {
+      field.after(el);
+    } else {
+      host.append(el);
+    }
+  } else if (el.id === "") {
+    el.id = `${idOf(field)}-error`;
+  }
+  writeError(el, message);
+  known.set(field, el);
+  setAttr(field, "aria-invalid", "true");
+  field.setAttribute(MARK, owner);
+  toggleId(field, "aria-describedby", el.id, true);
+}

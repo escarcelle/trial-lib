@@ -1,0 +1,13 @@
+node_modules/
+dist/
+.vitest-cache/
+coverage/
+# html-validate owns these pages' style (void elements, doctype case).
+docs/system/*.html
+templates/*.html
+# The gallery's pages are fragments its build assembles.
+gallery/pages/
+# chartdata's contract, vendored byte for byte by npm run frames:sync.
+src/data/frame/contract/
+# The cp-shell-colours command, esbuild's output written by npm run system:sync.
+bin/
