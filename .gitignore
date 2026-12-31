@@ -1,0 +1,34 @@
+# Binaries
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+
+# Test binary
+*.test
+
+# go build output of a generator, named after its directory
+/internal/gen/containment/containment
+/internal/gen/likely/likely
+/internal/gen/names/names
+/internal/gen/pin/pin
+
+# Output of go coverage
+*.out
+
+# Go workspace
+go.work
+go.work.sum
+
+# IDE
+.idea/
+.vscode/
+
+# Local agent state
+**/.app-review/
+**/.judgement/
+**/.steering-maintenance/
+
+# Agent workflow scratch
+.agents/
