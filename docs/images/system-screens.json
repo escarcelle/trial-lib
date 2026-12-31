@@ -1,0 +1,82 @@
+{
+  "sources": "d0a186980ecfbc5dac46fc495dbf30fb0bc8954f180812bf79662eb97ca4b965",
+  "images": {
+    "system-library-dark": {
+      "page": "library",
+      "theme": "dark",
+      "pointer": "fine",
+      "size": [1600, 1000],
+      "sha256": "7cb55faf5ca4061314d345afaa34238349bd56f536ca30b7cee65486f9e92bcc"
+    },
+    "system-item-light": {
+      "page": "item",
+      "theme": "light",
+      "pointer": "fine",
+      "size": [1600, 1000],
+      "sha256": "0691977af875765d2a54f6aa27bdd6470bd25b44892dd1f6f01942f8b69f1260"
+    },
+    "system-parts-light": {
+      "page": "parts",
+      "theme": "light",
+      "pointer": "fine",
+      "size": [1280, 900],
+      "full": true,
+      "sha256": "f26df3b9edf113497bdccdb53357283172e8258cebd7dc0a0577fcd805c8d8b5"
+    },
+    "system-parts-dark": {
+      "page": "parts",
+      "theme": "dark",
+      "pointer": "fine",
+      "size": [1280, 900],
+      "full": true,
+      "sha256": "729f67dc213f4d6739cc3391d58eaa1e2450285fe80101b2abf4aa596721c469"
+    },
+    "system-library-phone": {
+      "page": "library",
+      "theme": "dark",
+      "pointer": "coarse",
+      "size": [390, 844],
+      "scale": 2,
+      "sha256": "def5c588a82f2ce633a73f4921f1bac7cc9869004c66633d43eccee046011f1b"
+    },
+    "system-item-tablet": {
+      "page": "item",
+      "theme": "light",
+      "pointer": "coarse",
+      "size": [820, 1180],
+      "sha256": "4b147fc43fdfe188eee9065d9ebfab58039e56732d388b017cd9062b5d278410"
+    },
+    "system-sign-in-light": {
+      "page": "sign-in",
+      "theme": "light",
+      "pointer": "fine",
+      "size": [1280, 800],
+      "full": true,
+      "sha256": "3ce6a0d6f4211ffbc7f2e954ead35e4772e5416e3635d95c233304bed4224ae9"
+    },
+    "system-sign-in-phone": {
+      "page": "sign-in",
+      "theme": "dark",
+      "pointer": "coarse",
+      "size": [390, 844],
+      "scale": 2,
+      "full": true,
+      "sha256": "c1f89a980a1633d36bcda9c29bab2cde2a8f638645da967ec9ea70cb2965965c"
+    },
+    "system-settings-light": {
+      "page": "settings",
+      "theme": "light",
+      "pointer": "fine",
+      "size": [1440, 900],
+      "sha256": "ba3e7cf4b58919c15359f505c4f000ca30754301634d8cbe23d9f8f4aa66871a"
+    },
+    "system-security-dark": {
+      "page": "security",
+      "theme": "dark",
+      "pointer": "fine",
+      "size": [1440, 900],
+      "full": true,
+      "sha256": "5ffee85963beeafc4e8e5904edb610405e8f511513afcee845e7a356f9c4271c"
+    }
+  }
+}

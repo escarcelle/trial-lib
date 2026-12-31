@@ -1,0 +1,665 @@
+/* A chart (@cplieger/ui/chart): a figure whose caption row holds the title
+ * and the app's toolbar, the summary under them, the legend row, and the
+ * plot, an SVG drawn left to right in every script. Its colours are role
+ * tokens and series slots; nothing in it moves. */
+
+/* Registered, so script reads each length back in px. */
+@property --cp-chart-axis-gutter {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 0;
+}
+
+@property --cp-chart-label-gutter {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 0;
+}
+
+@property --cp-chart-row {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 0;
+}
+
+/* A chart's halos, outlines and marker numbers, and its plot's background
+ * under forced colours, take --cp-surface (roles.css). */
+:root {
+  --cp-chart-rest: 0.35;
+}
+
+.cp-chart {
+  container-type: inline-size;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--cp-space-2) var(--cp-space-3);
+  margin: 0;
+}
+
+/* Charts on one x range, one under another: the gutters are the stack's, so
+ * every plot starts and ends at the same x whatever its labels. Under 30rem
+ * lines and areas drop their end labels, so the label gutter is 0 there. */
+.cp-chart-stack {
+  --cp-chart-axis-gutter: 8rem;
+  --cp-chart-label-gutter: 5rem;
+
+  container-type: inline-size;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--cp-space-4);
+}
+
+@container (width < 30rem) {
+  .cp-chart-stack > * {
+    --cp-chart-axis-gutter: 5rem;
+    --cp-chart-label-gutter: 0;
+  }
+}
+
+.cp-chart > figcaption {
+  grid-column: 1;
+  font-size: var(--cp-text-md);
+  font-weight: var(--cp-weight-heading);
+  text-wrap: balance;
+}
+
+/* Once built, the caption spans the row so its summary runs under the
+ * toolbar too, at the row's full width. */
+.cp-chart > figcaption:has(> [data-part="summary"]) {
+  display: grid;
+  grid-template-rows: subgrid;
+  grid-template-columns: subgrid;
+  grid-row: 1 / span 2;
+  grid-column: 1 / -1;
+}
+
+.cp-chart > figcaption > [data-part="title"] {
+  grid-column: 1;
+}
+
+.cp-chart > figcaption > [data-part="summary"] {
+  grid-column: 1 / -1;
+  max-inline-size: 68ch;
+  margin: 0;
+  color: var(--cp-ink-muted);
+  font-size: var(--cp-text-sm);
+  font-weight: var(--cp-weight-body);
+  text-wrap: wrap;
+}
+
+/* The frames' reads that were not whole, a line each under the summary. */
+.cp-chart > figcaption:has(> [data-part="read"]) {
+  grid-row: 1 / span 3;
+}
+
+.cp-chart > figcaption > [data-part="read"] {
+  display: grid;
+  grid-column: 1 / -1;
+  gap: var(--cp-space-1);
+  font-weight: var(--cp-weight-body);
+}
+
+.cp-chart > .cp-toolbar {
+  grid-row: 1;
+  grid-column: 2;
+  align-self: center;
+  justify-content: end;
+}
+
+.cp-chart > :not(figcaption, .cp-toolbar) {
+  grid-column: 1 / -1;
+  min-inline-size: 0;
+}
+
+/* The legend row is a .cp-legend, whose display would beat [hidden]. */
+.cp-chart > [hidden] {
+  display: none;
+}
+
+/* The legend row: the x it reads, a chip per series, a stack's total. The
+ * script writes each slot's width, so no selection resizes the row. */
+.cp-chart > [data-part="legend"] {
+  font-size: var(--cp-text-xs);
+  font-variant-numeric: tabular-nums;
+}
+
+.cp-chart > [data-part="legend"] [data-part="panel"],
+.cp-chart > [data-part="legend"] [data-part="at"] {
+  display: inline-block;
+}
+
+.cp-chart > [data-part="legend"] [data-part="value"] {
+  display: inline-block;
+  text-align: end;
+}
+
+/* A chosen series' chip name shows it by weight as well as on the plot,
+ * one step past the chip's own medium. A hidden copy at that weight holds
+ * the name's width, so choosing a series never wraps the row. */
+.cp-chart > [data-part="legend"] .cp-chip > bdi[data-name] {
+  display: inline-flex;
+  flex-direction: column;
+}
+
+.cp-chart > [data-part="legend"] .cp-chip > bdi[data-name]::after {
+  overflow: hidden;
+  block-size: 0;
+  font-weight: var(--cp-weight-strong);
+  visibility: hidden;
+  content: attr(data-name) / "";
+}
+
+.cp-chart > [data-part="legend"] .cp-chip[data-selected] > bdi {
+  font-weight: var(--cp-weight-strong);
+}
+
+/* A bubble chart's size key: two circles at the sizes the plot draws,
+ * standing on the row's baseline, each before its value. */
+.cp-chart > [data-part="legend"] > [data-part="size"] {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--cp-space-1);
+}
+
+.cp-chart > [data-part="legend"] > [data-part="size"] circle {
+  fill: none;
+  stroke: var(--cp-ink-muted);
+  stroke-width: 1px;
+}
+
+/* A cell chart's colour key: its label, the swatches with each boundary's
+ * value centred under it, and a No data swatch. */
+.cp-chart > [data-part="legend"] > [data-part="key"] {
+  display: inline-flex;
+  align-items: start;
+  gap: var(--cp-space-2);
+}
+
+.cp-chart [data-part="key"] > [data-part="scale"],
+.cp-chart [data-part="key"] > [data-part="none"] {
+  display: inline-flex;
+  flex-direction: column;
+}
+
+.cp-chart > [data-part="legend"] [data-part="thresholds"] {
+  position: relative;
+  block-size: 1lh;
+}
+
+.cp-chart > [data-part="legend"] [data-part="thresholds"] > span {
+  position: absolute;
+  inset-block-start: 0;
+  translate: -50% 0;
+  white-space: nowrap;
+}
+
+.cp-chart > :is([data-part="plot"], [data-part="loading"]) {
+  --cp-chart-height: 240px;
+}
+
+.cp-chart > [data-part="plot"] {
+  --cp-chart-row: max(24px, 1.75em);
+
+  border: 1px solid transparent;
+  font-size: var(--cp-text-xs);
+  font-variant-numeric: tabular-nums;
+  touch-action: pan-y pinch-zoom;
+}
+
+@container (width < 30rem) {
+  .cp-chart > :is([data-part="plot"], [data-part="loading"]) {
+    --cp-chart-height: 200px;
+  }
+}
+
+/* While loading, a box holds the plot's place, which the skeleton fills
+ * once its show delay has passed. */
+.cp-chart > [data-part="loading"] {
+  block-size: var(--cp-chart-height);
+}
+
+.cp-chart > [data-part="loading"] > .cp-skeleton {
+  block-size: 100%;
+}
+
+/* The table view's rules and notes, as sentences under the table. */
+.cp-chart > [data-part="table"] > [data-part="after"] {
+  margin: 0;
+  padding: var(--cp-space-2) var(--cp-space-3) var(--cp-space-3);
+  font-size: var(--cp-text-sm);
+}
+
+.cp-chart [data-part="plot"] [data-mono] {
+  font-family: var(--cp-font-mono);
+  font-size: 0.92em;
+}
+
+/* The box a segment's tip is placed on, over the segment chosen. */
+.cp-chart > [data-part="plot"],
+.cp-chart [data-part="frame"] {
+  position: relative;
+}
+
+.cp-chart [data-part="anchor"] {
+  position: absolute;
+  pointer-events: none;
+}
+
+/* A donut's total in its hole; the script measures it by this face. */
+.cp-chart [data-part="plot"] [data-hole] {
+  font-size: var(--cp-text-md);
+}
+
+/* Small multiples run left to right whatever the text direction, as the
+ * plot's geometry does; the script sets the columns and gaps it laid out. */
+.cp-chart [data-part="panels"] {
+  display: grid;
+  justify-content: start;
+  direction: ltr;
+}
+
+/* A head never widens its column: a long name is cut. */
+.cp-chart [data-part="panels"] [data-part="head"] {
+  display: flex;
+  gap: var(--cp-space-2);
+  contain: inline-size;
+  block-size: 18px;
+  line-height: 18px;
+  color: var(--cp-ink-muted);
+}
+
+.cp-chart [data-part="head"] > [data-part="name"] {
+  overflow: hidden;
+  min-inline-size: 0;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The selected panel's name, by weight as well as ink. */
+.cp-chart [data-selected] > [data-part="head"] > bdi {
+  color: var(--cp-ink);
+  font-weight: var(--cp-weight-medium);
+}
+
+.cp-chart [data-part="head"] > [data-part="figure"] {
+  flex: none;
+  margin-inline-start: auto;
+  color: var(--cp-ink);
+  white-space: nowrap;
+}
+
+.cp-chart [data-part="panels"] [data-part="frame"] {
+  border: 1px solid transparent;
+}
+
+.cp-chart svg {
+  display: block;
+  overflow: visible;
+  direction: ltr;
+}
+
+.cp-chart svg[data-part="area"] {
+  overflow: hidden;
+}
+
+.cp-chart svg text {
+  dominant-baseline: central;
+  fill: var(--cp-ink-muted);
+  unicode-bidi: isolate;
+}
+
+.cp-chart svg [data-part="grid"],
+.cp-chart svg [data-part="rows"],
+.cp-chart svg [data-part="ticks"] {
+  fill: none;
+  stroke: var(--cp-line);
+  stroke-width: 1px;
+}
+
+.cp-chart svg [data-part="zero"] {
+  fill: none;
+  stroke: var(--cp-border-strong);
+  stroke-width: 1px;
+}
+
+/* Small multiples' other panels behind this one's data, faint enough that
+ * only the panel's own series reads as data. */
+.cp-chart svg [data-part="context"] {
+  fill: none;
+  stroke: var(--cp-border);
+  stroke-width: 1px;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.cp-chart svg [data-part="context"][data-dots] {
+  fill: var(--cp-border);
+  stroke: none;
+}
+
+.cp-chart svg :is([data-part="rect"], [data-part="layers"]) path,
+.cp-chart svg [data-part="bar"] path,
+.cp-chart svg [data-part="pie"] path,
+.cp-chart svg [data-part="tree"] path {
+  fill: var(--cp-tone-9);
+}
+
+/* A selected bar row's name, or a cell's row and column names, show by
+ * weight as well as colour. */
+.cp-chart svg [data-part="y"] text[data-selected],
+.cp-chart svg [data-part="x"] text[data-selected] {
+  fill: var(--cp-ink);
+  font-weight: var(--cp-weight-medium);
+}
+
+/* Each dot is a zero-length segment its round cap draws as a circle. */
+.cp-chart svg [data-part="dot"] path,
+.cp-chart svg [data-part="point"] path {
+  fill: none;
+  stroke: var(--cp-tone-9);
+  stroke-width: 6px;
+  stroke-linecap: round;
+}
+
+/* A slope's ends, between a timeline's dot and a point's. */
+.cp-chart svg [data-part="ends"] path {
+  fill: none;
+  stroke: var(--cp-tone-9);
+  stroke-width: 8px;
+  stroke-linecap: round;
+}
+
+/* A point is a value the reader compares, so its dot is larger. */
+.cp-chart svg [data-part="point"] path {
+  stroke-width: 10px;
+}
+
+/* A scatter's dots stay opaque, so no blend makes a colour the legend never
+ * names, and their outline of the surface keeps overlapping dots apart. */
+.cp-chart svg [data-part="scatter"] path {
+  fill: var(--cp-tone-9);
+  stroke: var(--cp-surface);
+  stroke-width: 1px;
+}
+
+/* A cell takes its class's step of its scale; markup carries no style, so
+ * each step is a rule. */
+.cp-chart svg [data-step] {
+  fill: var(--cp-chart-step);
+}
+
+.cp-chart svg [data-scale="sequential"] [data-step="1"] {
+  --cp-chart-step: var(--cp-sequential-1);
+}
+
+.cp-chart svg [data-scale="sequential"] [data-step="2"] {
+  --cp-chart-step: var(--cp-sequential-2);
+}
+
+.cp-chart svg [data-scale="sequential"] [data-step="3"] {
+  --cp-chart-step: var(--cp-sequential-3);
+}
+
+.cp-chart svg [data-scale="sequential"] [data-step="4"] {
+  --cp-chart-step: var(--cp-sequential-4);
+}
+
+.cp-chart svg [data-scale="sequential"] [data-step="5"] {
+  --cp-chart-step: var(--cp-sequential-5);
+}
+
+.cp-chart svg [data-scale="sequential"] [data-step="6"] {
+  --cp-chart-step: var(--cp-sequential-6);
+}
+
+.cp-chart svg [data-scale="sequential"] [data-step="7"] {
+  --cp-chart-step: var(--cp-sequential-7);
+}
+
+.cp-chart svg [data-scale="sequential"] [data-step="8"] {
+  --cp-chart-step: var(--cp-sequential-8);
+}
+
+.cp-chart svg [data-scale="sequential"] [data-step="9"] {
+  --cp-chart-step: var(--cp-sequential-9);
+}
+
+.cp-chart svg [data-scale="diverging"] [data-step="1"] {
+  --cp-chart-step: var(--cp-diverging-1);
+}
+
+.cp-chart svg [data-scale="diverging"] [data-step="2"] {
+  --cp-chart-step: var(--cp-diverging-2);
+}
+
+.cp-chart svg [data-scale="diverging"] [data-step="3"] {
+  --cp-chart-step: var(--cp-diverging-3);
+}
+
+.cp-chart svg [data-scale="diverging"] [data-step="4"] {
+  --cp-chart-step: var(--cp-diverging-4);
+}
+
+.cp-chart svg [data-scale="diverging"] [data-step="5"] {
+  --cp-chart-step: var(--cp-diverging-5);
+}
+
+.cp-chart svg [data-scale="diverging"] [data-step="6"] {
+  --cp-chart-step: var(--cp-diverging-6);
+}
+
+.cp-chart svg [data-scale="diverging"] [data-step="7"] {
+  --cp-chart-step: var(--cp-diverging-7);
+}
+
+.cp-chart svg [data-scale="diverging"] [data-step="8"] {
+  --cp-chart-step: var(--cp-diverging-8);
+}
+
+.cp-chart svg [data-scale="diverging"] [data-step="9"] {
+  --cp-chart-step: var(--cp-diverging-9);
+}
+
+/* A missing cell's outline sets it apart from the lowest class, which is
+ * filled. */
+.cp-chart svg [data-part="missing"] {
+  fill: none;
+  stroke: var(--cp-border);
+  stroke-width: 1px;
+}
+
+/* A box fills its slot; its whiskers and its hollow outliers stroke it, so
+ * a single value reads apart from the box. */
+.cp-chart svg [data-part="box"] path {
+  fill: var(--cp-tone-9);
+}
+
+.cp-chart svg [data-part="whisker"] path {
+  fill: none;
+  stroke: var(--cp-tone-9);
+  stroke-width: 2px;
+}
+
+.cp-chart svg [data-part="outlier"] path {
+  fill: none;
+  stroke: var(--cp-tone-9);
+  stroke-width: 1.5px;
+}
+
+/* The median's ink tick carries it where it meets a quartile and the cut
+ * through the box would vanish into the box's edge. */
+.cp-chart svg [data-part="median"] {
+  fill: var(--cp-ink);
+}
+
+/* A range's bold link and an arrow, its head showing the direction in any
+ * colour, under the dots. */
+.cp-chart svg [data-part="link"] {
+  fill: none;
+  stroke: var(--cp-border-strong);
+  stroke-width: 4px;
+}
+
+.cp-chart svg [data-part="arrow"] {
+  fill: none;
+  stroke: var(--cp-ink-muted);
+  stroke-width: 2px;
+}
+
+.cp-chart svg [data-part="arrowhead"] {
+  fill: var(--cp-ink-muted);
+}
+
+.cp-chart svg :is([data-part="line"], [data-part="slope"]) > path {
+  fill: none;
+  stroke: var(--cp-tone-9);
+  stroke-width: 2px;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* A slope's end label moved off its dot's height, or a pie's outside label,
+ * points back to its mark. */
+.cp-chart svg [data-part="leader"] {
+  fill: none;
+  stroke: var(--cp-ink-muted);
+  stroke-width: 1px;
+}
+
+/* A ref's rule: dashed, so it reads apart from the solid gridlines and the
+ * zero line. Ink, not the muted ink: in dark the muted ink is as light as a
+ * series fill, about 1:1, so the rule would vanish across a bar. */
+.cp-chart svg [data-part="rule"] {
+  fill: none;
+  stroke: var(--cp-ink);
+  stroke-width: 1px;
+  stroke-dasharray: 4px 3px;
+}
+
+/* The selection a pointer, a key or focus makes, drawn by script: every
+ * other mark, colour-key swatch and share-bar segment lightens toward the
+ * surface by --cp-chart-rest, and the chosen one keeps its fill. A line's or
+ * an area's points at the chosen x take a dot in their series' fill.
+ * Another panel's echo of the selection lightens less, so the real one
+ * stands out. */
+.cp-chart svg [data-part="rest"] {
+  mask-type: alpha;
+}
+
+.cp-chart svg [data-part="rest"] > rect {
+  fill: #fff;
+  fill-opacity: var(--cp-chart-rest);
+}
+
+.cp-chart svg[data-synced] [data-part="rest"] > rect {
+  fill-opacity: calc((1 + var(--cp-chart-rest)) / 2);
+}
+
+.cp-chart svg[data-synced] [data-part="spot"] {
+  opacity: calc((1 + var(--cp-chart-rest)) / 2);
+}
+
+.cp-chart svg [data-part="rest"] > [data-part="kept"] {
+  fill: #fff;
+}
+
+.cp-chart [data-part="key"] [data-dim] {
+  opacity: var(--cp-chart-rest);
+}
+
+.cp-chart svg [data-part="spot"] > path {
+  fill: var(--cp-tone-9);
+  stroke: var(--cp-surface);
+  stroke-width: 2px;
+  paint-order: stroke;
+}
+
+.cp-chart svg[data-synced] text[data-selected] {
+  font-weight: inherit;
+}
+
+.cp-chart svg :is([data-part="rule-label"], [data-part="end"]) text {
+  fill: var(--cp-ink);
+}
+
+.cp-chart svg [data-part="end"] text[data-selected],
+.cp-chart svg [data-part="tile"] text[data-selected],
+.cp-chart svg [data-part="head"] text[data-selected] {
+  font-weight: var(--cp-weight-medium);
+}
+
+.cp-chart svg [data-part="hole"] text[data-hole] {
+  fill: var(--cp-ink);
+}
+
+/* A note, a bar value, a tile label or an in-plot rule label, in ink. Where
+ * layout.ts's placer writes data-halo, a 3 px halo of the plot's surface
+ * keeps it legible; the stroke paints first, so it widens the glyphs by half. */
+.cp-chart svg :is([data-part="note"], [data-part="value"]) text,
+.cp-chart svg [data-part="area"] [data-part="rule-label"] text,
+.cp-chart svg [data-part="tile"] text {
+  fill: var(--cp-ink);
+}
+
+.cp-chart svg [data-part="area"] text[data-halo] {
+  stroke: var(--cp-surface);
+  stroke-width: 6px;
+  stroke-linejoin: round;
+  paint-order: stroke;
+}
+
+/* Inside one fill, a label takes the contrast colour of what lies under
+ * it: the fill, or the fill a selection lightens toward the surface, as
+ * the selection's mask composites it. */
+.cp-chart svg text[data-on] {
+  --cp-chart-under: var(--cp-tone-9);
+  --cp-chart-kept: 100%;
+}
+
+.cp-chart svg text[data-on][data-step] {
+  --cp-chart-under: var(--cp-chart-step);
+}
+
+.cp-chart svg text[data-on][data-rest] {
+  --cp-chart-kept: calc(var(--cp-chart-rest) * 100%);
+}
+
+.cp-chart svg[data-synced] text[data-rest] {
+  --cp-chart-kept: calc((1 + var(--cp-chart-rest)) * 50%);
+}
+
+.cp-chart svg [data-part="area"] text[data-on] {
+  fill: contrast-color(
+    color-mix(in srgb, var(--cp-chart-under) var(--cp-chart-kept), var(--cp-surface))
+  );
+}
+
+.cp-chart svg [data-part="marker"] > path {
+  fill: var(--cp-ink);
+}
+
+.cp-chart svg [data-part="marker"] text {
+  fill: var(--cp-surface);
+}
+
+/* The numbered markers' key, below the plot. */
+.cp-chart > [data-part="notes"] {
+  margin: 0;
+  padding-inline-start: 2.5ch;
+  font-size: var(--cp-text-xs);
+  color: var(--cp-ink);
+}
+
+/* Forced colours leave an inline SVG's illustration alone, so the plot keeps
+ * its theme drawing on its surface, inside the CanvasText border the forced
+ * transparent border becomes. Chromium resolves light-dark() by the page's
+ * own color-scheme even while it reports "light dark", so the plot names
+ * both, and its tokens take the contrast theme's side whatever data-theme
+ * says; draw.test.ts "under forced colours" pins it, with no issue filed. */
+@media (forced-colors: active) {
+  .cp-chart svg {
+    color-scheme: light dark;
+    forced-color-adjust: none;
+    background: var(--cp-surface);
+  }
+}

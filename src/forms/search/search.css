@@ -1,0 +1,72 @@
+/* A search field: the glass at its start, and a clear button at its end
+ * that shows only while there is text (@cplieger/ui/search). The field needs
+ * a placeholder, which is how the stylesheet knows it is empty. */
+/* In a row that wraps, the field keeps 10em of room for what is typed
+ * beside its glass and clear button, and what follows it wraps under it
+ * (WCAG 1.4.10). */
+.cp-search {
+  --cp-search-start: calc(var(--cp-space-3) * 2 + var(--cp-icon-ui));
+  --cp-search-end: var(--cp-control-h);
+
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-inline-size: min(100%, calc(var(--cp-search-start) + var(--cp-search-end) + 10em));
+}
+
+.cp-search::before {
+  content: "";
+  position: absolute;
+  inset-inline-start: var(--cp-space-3);
+  inline-size: var(--cp-icon-ui);
+  block-size: var(--cp-icon-ui);
+  background: var(--cp-ink-muted);
+  mask: url("../icons/svg/search.svg") center / contain no-repeat;
+  pointer-events: none;
+}
+
+.cp-search > .cp-input {
+  flex: 1;
+  min-inline-size: 0;
+  padding-inline: var(--cp-search-start) var(--cp-search-end);
+}
+
+/* One clear, the field's own: the engine's native one stays hidden. */
+.cp-search > .cp-input::-webkit-search-cancel-button {
+  display: none;
+}
+
+.cp-search > .cp-button {
+  transition:
+    opacity var(--cp-dur-micro) var(--cp-ease-out),
+    scale var(--cp-dur-micro) var(--cp-ease-out),
+    visibility var(--cp-dur-micro) allow-discrete;
+}
+
+/* Hidden, not only clear, so an empty field has no clear button to tab to
+ * or to hear. */
+.cp-search > .cp-input:placeholder-shown ~ .cp-button,
+.cp-search > .cp-button:has(~ .cp-input:placeholder-shown) {
+  visibility: hidden;
+  opacity: 0;
+  scale: 0.6;
+  pointer-events: none;
+}
+
+@media (forced-colors: active) {
+  .cp-search::before {
+    background: CanvasText;
+  }
+}
+
+/* A loader at data-size="ui" stands in for the glass while results load,
+ * in its place. */
+.cp-search:has(> .cp-inline-load, > .cp-loader)::before {
+  display: none;
+}
+
+.cp-search > :is(.cp-inline-load, .cp-loader) {
+  position: absolute;
+  inset-inline-start: var(--cp-space-3);
+  pointer-events: none;
+}

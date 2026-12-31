@@ -1,0 +1,212 @@
+/* Toasts (@cplieger/ui/toast): a stack at the window's inline-end corner,
+ * newest at the foot, each springing up into place. A passing toast keeps a
+ * thin line that drains as its time runs out and stops while a pointer or
+ * focus is on the stack. Each toast's glyph says its kind, and the whole
+ * toast is its dismiss under a pointer, or its click target when it has one. */
+.cp-toaster {
+  position: fixed;
+  inset: auto calc(var(--cp-space-4) + var(--cp-safe-right))
+    calc(var(--cp-space-3) + max(3.25rem, var(--cp-nav-inset, 0px))) auto;
+  display: grid;
+  inline-size: min(24rem, calc(100vw - 2rem - var(--cp-safe-left) - var(--cp-safe-right)));
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.cp-toaster:dir(rtl) {
+  right: auto;
+  left: calc(var(--cp-space-4) + var(--cp-safe-left));
+}
+
+/* Each toast sits in a slot whose row closes when it leaves, so the ones
+ * above slide down instead of jumping. */
+.cp-toast-slot {
+  display: grid;
+  grid-template-rows: 1fr;
+  transition: grid-template-rows var(--cp-dur-medium) var(--cp-ease-out);
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+}
+
+.cp-toast-slot[data-cp-closing] {
+  grid-template-rows: 0fr;
+}
+
+.cp-toast-wrap {
+  min-block-size: 0;
+  padding-block-start: var(--cp-space-2);
+}
+
+.cp-toast-slot[data-cp-closing] > .cp-toast-wrap {
+  overflow: hidden;
+}
+
+.cp-toast {
+  --cp-toast-tone: var(--cp-accent);
+  --cp-surface: var(--cp-surface-overlay);
+
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: var(--cp-space-1) var(--cp-space-3);
+  align-items: start;
+  padding: var(--cp-space-3);
+  padding-inline-start: var(--cp-space-4);
+  border: var(--cp-line-w) solid var(--cp-line);
+  border-radius: var(--cp-radius-surface);
+  background: var(--cp-surface-overlay);
+  color: var(--cp-ink);
+  box-shadow: var(--cp-shadow-overlay);
+  overflow: hidden;
+  pointer-events: auto;
+  touch-action: pan-y;
+  cursor: pointer;
+  animation: cp-toast-in 560ms var(--cp-ease-spring);
+}
+
+.cp-toast[data-kind="success"] {
+  --cp-toast-tone: var(--cp-success-9);
+}
+
+.cp-toast[data-kind="warning"] {
+  --cp-toast-tone: var(--cp-warning-9);
+}
+
+.cp-toast[data-kind="danger"] {
+  --cp-toast-tone: var(--cp-danger-9);
+}
+
+/* The lead, its glyph or a busy toast's loader at the same size, drops
+ * 1px to sit on the title's line. */
+.cp-toast-lead {
+  margin-block-start: 0.0625rem;
+}
+
+.cp-toast-lead.cp-icon {
+  color: var(--cp-toast-tone);
+}
+
+.cp-toast-text :is(p, strong) {
+  cursor: text;
+}
+
+.cp-toast-text strong {
+  display: block;
+  font-weight: var(--cp-weight-medium);
+}
+
+/* A toast with a click target names it in its title: ink like any title,
+ * taking the accent and its underline under a mouse or the keyboard. */
+.cp-toast-open {
+  display: block;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  text-decoration: underline;
+  text-decoration-color: transparent;
+  cursor: pointer;
+}
+
+.cp-toast-open:focus-visible {
+  color: var(--cp-accent-ink);
+  text-decoration-color: currentcolor;
+}
+
+@media (any-hover: hover) {
+  @container style(--cp-pointer: fine) {
+    .cp-toast-open:hover {
+      color: var(--cp-accent-ink);
+      text-decoration-color: currentcolor;
+    }
+  }
+}
+
+.cp-toast-text p {
+  margin: 0.125rem 0 0;
+  color: var(--cp-ink-muted);
+  font-size: var(--cp-text-sm);
+  line-height: var(--cp-leading-body);
+}
+
+.cp-toast-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--cp-space-2);
+  margin-block-start: var(--cp-space-2);
+}
+
+.cp-toast-close {
+  position: relative;
+  min-block-size: 1.75rem;
+  min-inline-size: 1.75rem;
+  margin-block: -0.25rem;
+  padding: 0;
+}
+
+/* The draining line: a scale, so it runs on the compositor. */
+.cp-toast-time {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: 0;
+  block-size: 2px;
+  background: var(--cp-toast-tone);
+  opacity: 0.55;
+  transform-origin: left;
+  animation: cp-toast-drain var(--cp-toast-life, 7s) linear forwards;
+}
+
+.cp-toast-time:dir(rtl) {
+  transform-origin: right;
+}
+
+.cp-toaster:is(:hover, :focus-within) .cp-toast-time {
+  animation-play-state: paused;
+}
+
+@keyframes cp-toast-in {
+  from {
+    translate: 0 1.5rem;
+    opacity: 0;
+    scale: 0.96;
+  }
+}
+
+@keyframes cp-toast-drain {
+  to {
+    scale: 0 1;
+  }
+}
+
+@media (width < 40rem) {
+  .cp-toaster:is(*, :dir(rtl)) {
+    right: calc(var(--cp-space-3) + var(--cp-safe-right));
+    left: calc(var(--cp-space-3) + var(--cp-safe-left));
+    inline-size: auto;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cp-toast {
+    animation-name: cp-fade-in;
+  }
+}
+
+@media (forced-colors: active) {
+  .cp-toast {
+    border-color: CanvasText;
+  }
+
+  .cp-toast-lead.cp-icon {
+    color: CanvasText;
+  }
+}
