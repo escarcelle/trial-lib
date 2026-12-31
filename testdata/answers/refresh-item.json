@@ -1,0 +1,11 @@
+{
+  "source": "Jellyfin 12.4.0",
+  "read": "2026-12-07",
+  "request": "POST /Items/00000000000000000000000000000101/Refresh?metadataRefreshMode=Default&imageRefreshMode=None&replaceAllMetadata=false&replaceAllImages=false: a movie refresh with metadataRefreshMode=Default, with an administrator API key",
+  "status": 204,
+  "headers": {
+    "Server": [
+      "Kestrel"
+    ]
+  }
+}

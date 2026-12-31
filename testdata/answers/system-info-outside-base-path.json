@@ -1,0 +1,14 @@
+{
+  "source": "Jellyfin 12.4.0",
+  "read": "2026-12-27",
+  "request": "GET /System/Info on a server whose base URL setting is /jellyfin, with an administrator API key: a redirect to ../jellyfin/web/",
+  "status": 302,
+  "headers": {
+    "Location": [
+      "../jellyfin/web/"
+    ],
+    "Server": [
+      "Kestrel"
+    ]
+  }
+}
