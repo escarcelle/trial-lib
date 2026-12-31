@@ -1,0 +1,246 @@
+package httpwire
+
+import (
+	"cmp"
+	"encoding/json"
+	"encoding/json/jsontext"
+	jsonv2 "encoding/json/v2"
+	"errors"
+	"fmt"
+	"reflect"
+	"slices"
+	"strconv"
+	"sync"
+
+	"github.com/cplieger/go/httpwire/jsonshape"
+)
+
+// setMarked is a list type whose order and repeats carry no meaning: Count
+// counts its distinct members, and the value a handler gets, or an answer
+// writes, is sorted by wire text with repeats dropped.
+type setMarked interface{ Set() bool }
+
+func isSet(t reflect.Type) bool {
+	s, ok := methodOf[setMarked](t)
+	return ok && t.Kind() == reflect.Slice && s.Set()
+}
+
+// setProblem says why t's Set cannot make it a set: answering false, or,
+// for a slice, over members with no wire text of their own.
+func setProblem(t reflect.Type) string {
+	s, ok := methodOf[setMarked](t)
+	switch {
+	case !ok:
+		return ""
+	case !s.Set():
+		return fmt.Sprintf("type %s has Set answering false; an ordered list declares no Set", t)
+	case t.Kind() == reflect.Slice && !isSetMember(t.Elem()):
+		return fmt.Sprintf("type %s has Set over %s; a set's members are strings, integers or bools, sorted by their wire text", t, t.Elem())
+	}
+	return ""
+}
+
+// isSetMember reports whether a value of t is written as its own text: a
+// string, integer or bool kind that neither side carries through a method
+// of its own, whose text could then spell one value several ways, as
+// wiregen's rule holds it. A uint8 is left out, since encoding/json writes
+// a slice of them as base64.
+func isSetMember(t reflect.Type) bool {
+	if c := jsonshape.CodecsOf(t); c.Read != jsonshape.CodecKind || c.Write != jsonshape.CodecKind {
+		return false
+	}
+	switch t.Kind() {
+	case reflect.String, reflect.Bool, reflect.Int, reflect.Int8, reflect.Int16, reflect.Int32, reflect.Int64,
+		reflect.Uint, reflect.Uint16, reflect.Uint32, reflect.Uint64:
+		return true
+	default:
+		return false
+	}
+}
+
+// memberText is a set member's wire text: a query value as sent, a JSON
+// string's text, an integer in decimal or a bool.
+func memberText(v reflect.Value) string {
+	switch v.Kind() {
+	case reflect.String:
+		return v.String()
+	case reflect.Bool:
+		return strconv.FormatBool(v.Bool())
+	case reflect.Uint, reflect.Uint16, reflect.Uint32, reflect.Uint64:
+		return strconv.FormatUint(v.Uint(), 10)
+	default:
+		return strconv.FormatInt(v.Int(), 10)
+	}
+}
+
+// sortedTexts is texts sorted with repeats dropped, a set's canonical
+// query values.
+func sortedTexts(texts []string) []string {
+	s := slices.Clone(texts)
+	slices.Sort(s)
+	return slices.Compact(s)
+}
+
+// jsonMemberText is the wire text of raw, one JSON value decoding into a
+// set member of type t; raw itself when it does not decode, which the walk
+// refuses on its own.
+func jsonMemberText(t reflect.Type, raw []byte) string {
+	v := reflect.New(t)
+	if json.Unmarshal(raw, v.Interface()) != nil {
+		return string(raw)
+	}
+	return memberText(v.Elem())
+}
+
+// sortSet answers list's members sorted by their wire text, repeats dropped.
+func sortSet(list reflect.Value) reflect.Value {
+	if list.Len() < 2 {
+		return list
+	}
+	idx := make([]int, list.Len())
+	texts := make([]string, list.Len())
+	for i := range idx {
+		idx[i], texts[i] = i, memberText(list.Index(i))
+	}
+	slices.SortStableFunc(idx, func(a, b int) int { return cmp.Compare(texts[a], texts[b]) })
+	out := reflect.MakeSlice(list.Type(), 0, len(idx))
+	for n, i := range idx {
+		if n == 0 || texts[i] != texts[idx[n-1]] {
+			out = reflect.Append(out, list.Index(i))
+		}
+	}
+	return out
+}
+
+func isCanonicalSet(list reflect.Value) bool {
+	for i := 1; i < list.Len(); i++ {
+		if memberText(list.Index(i-1)) >= memberText(list.Index(i)) {
+			return false
+		}
+	}
+	return true
+}
+
+// answerOptions encode an answer as encoding/json does, but write each set
+// it holds through writeSet. Null's MarshalJSON would encode V with fresh
+// options, so writeNull writes it on the answer's encoder instead.
+var answerOptions = jsonv2.JoinOptions(json.DefaultOptionsV1(), jsonv2.WithMarshalers(jsonv2.JoinMarshalers(
+	jsonv2.MarshalToFunc(writeSet),
+	jsonv2.MarshalToFunc(writeNull),
+)))
+
+// writeSet writes a sorted copy of a set that is not canonical, leaving the
+// handler's value as it answered it. encoding/json/v2 hands it a pointer to
+// the value, and errors.ErrUnsupported has it encode the value as usual.
+func writeSet(enc *jsontext.Encoder, s setMarked) error {
+	v := reflect.ValueOf(s).Elem()
+	if !isSet(v.Type()) || !isSetMember(v.Type().Elem()) || isCanonicalSet(v) {
+		return errors.ErrUnsupported
+	}
+	return jsonv2.MarshalEncode(enc, sortSet(v).Interface())
+}
+
+// writeNull writes null, or the value n holds, on enc, which writes a Null
+// that value holds through writeNull again. errors.ErrUnsupported has
+// encoding/json write as usual a type that writes as no Null, judged by
+// its type before any of its methods runs, and an object member's name,
+// which a key's text form writes.
+func writeNull(enc *jsontext.Encoder, n nullBox) error {
+	if _, ok := nullElem(deref(reflect.TypeOf(n)), jsonshape.SideWrite); !ok {
+		return errors.ErrUnsupported
+	}
+	if kind, length := enc.StackIndex(enc.StackDepth()); kind == '{' && length%2 == 0 {
+		return errors.ErrUnsupported
+	}
+	v, valid := n.held()
+	if !valid {
+		return enc.WriteToken(jsontext.Null)
+	}
+	return jsonv2.MarshalEncode(enc, v)
+}
+
+var setHolders sync.Map
+
+type setHolder struct {
+	t    reflect.Type
+	side jsonshape.Side
+}
+
+// holdsSet reports whether a value of t can hold a set on side: t is one,
+// carried by its kind, or a type a value of t stores on side holds one. It
+// keeps for the process only the answer of a finished search, by type and
+// side, since a recursive type's inner visit ends before it is answered;
+// two first calls at once may both search, and each stores the same answer.
+func holdsSet(t reflect.Type, side jsonshape.Side) bool {
+	key := setHolder{deref(t), side}
+	if v, ok := setHolders.Load(key); ok {
+		if r, ok := v.(bool); ok {
+			return r
+		}
+	}
+	r := holds(key.t, side, func(t reflect.Type) bool { return isSet(t) && jsonshape.CodecsOf(t).On(side) == jsonshape.CodecKind })
+	setHolders.Store(key, r)
+	return r
+}
+
+// holds reports whether is answers true for t or a type a value of t stores on
+// side.
+func holds(t reflect.Type, side jsonshape.Side, is func(reflect.Type) bool) bool {
+	seen := map[reflect.Type]bool{}
+	var reach func(t reflect.Type) bool
+	reach = func(t reflect.Type) bool {
+		t = deref(t)
+		if seen[t] {
+			return false
+		}
+		seen[t] = true
+		return is(t) || slices.ContainsFunc(stored(t, side), reach)
+	}
+	return reach(t)
+}
+
+// sortSets sorts the sets v holds, walking a struct's exported and
+// embedded fields (a Null's V among them), a pointer's value and a list's
+// or map's items, and skipping a value whose type holds no set.
+func sortSets(v reflect.Value) {
+	if !holdsSet(v.Type(), jsonshape.SideRead) {
+		return
+	}
+	switch v.Kind() {
+	case reflect.Pointer:
+		if !v.IsNil() {
+			sortSets(v.Elem())
+		}
+	case reflect.Struct:
+		for i := range v.NumField() {
+			if f := v.Type().Field(i); f.IsExported() || f.Anonymous {
+				sortSets(v.Field(i))
+			}
+		}
+	case reflect.Slice, reflect.Array, reflect.Map:
+		sortSetItems(v)
+	default:
+	}
+}
+
+// sortSetItems sorts list or map v when it is a set, else the sets its
+// items hold; a map's values are copied out, sorted and put back.
+func sortSetItems(v reflect.Value) {
+	switch {
+	case isSet(v.Type()):
+		if v.CanSet() {
+			v.Set(sortSet(v))
+		}
+	case v.Kind() == reflect.Map:
+		for iter := v.MapRange(); iter.Next(); {
+			e := reflect.New(v.Type().Elem()).Elem()
+			e.Set(iter.Value())
+			sortSets(e)
+			v.SetMapIndex(iter.Key(), e)
+		}
+	default:
+		for i := range v.Len() {
+			sortSets(v.Index(i))
+		}
+	}
+}

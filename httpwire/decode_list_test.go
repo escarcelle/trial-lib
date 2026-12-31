@@ -1,0 +1,144 @@
+package httpwire_test
+
+import (
+	"net/http"
+	"reflect"
+	"slices"
+	"strconv"
+	"strings"
+	"testing"
+
+	"github.com/cplieger/go/httpwire"
+)
+
+type (
+	// heldPaths is a query list of up to three paths, sent as one path=
+	// per value.
+	heldPaths []heldPath
+	heldPath  string
+	// pairTags is an optional query list of two or three tags.
+	pairTags     []label
+	holdersQuery struct {
+		Kind  *itemKind `json:"kind"`
+		Paths heldPaths `json:"path"`
+		Tags  pairTags  `json:"tag,omitempty"`
+	}
+	optionalHolders struct {
+		Paths heldPaths `json:"path,omitempty"`
+	}
+	pointerHolders struct {
+		Paths *heldPaths `json:"path,omitempty"`
+	}
+	noCap        []label
+	maxOnly      []label
+	crossedCount []label
+	floatList    []float64
+	zeroCap      []label
+	listParams   struct {
+		Paths heldPaths `json:"path"`
+	}
+	noCapQuery struct {
+		Paths noCap `json:"path"`
+	}
+	floatQuery struct {
+		Paths floatList `json:"path"`
+	}
+	zeroCapQuery struct {
+		Paths zeroCap `json:"path"`
+	}
+	maxOnlyQuery struct {
+		Paths maxOnly `json:"path"`
+	}
+	crossedQuery struct {
+		Paths crossedCount `json:"path"`
+	}
+)
+
+func (heldPaths) Count() (lo, hi int)    { return 1, 3 }
+func (heldPath) Bytes() (lo, hi int)     { return 2, 8 }
+func (pairTags) Count() (lo, hi int)     { return 2, 3 }
+func (floatList) Count() (lo, hi int)    { return 0, 3 }
+func (zeroCap) Count() (lo, hi int)      { return 0, 0 }
+func (maxOnly) MaxItems() int            { return 3 }
+func (crossedCount) Count() (lo, hi int) { return 3, 2 }
+
+func TestDecodeQueryList(t *testing.T) {
+	t.Run("every occurrence decodes in order", func(t *testing.T) {
+		d := newDecodeAPI(t, decodeDoc(t))
+		rec := serve(d.api, http.MethodGet, "/api/holders?path=b1&kind=disc&path=a2&path=c3", "")
+		if rec.Code != http.StatusOK || d.held == nil {
+			t.Fatalf("answer %d %q", rec.Code, rec.Body.String())
+		}
+		if !slices.Equal(d.held.Paths, heldPaths{"b1", "a2", "c3"}) || d.held.Kind == nil || *d.held.Kind != "disc" {
+			t.Errorf("Query = %+v", *d.held)
+		}
+	})
+	t.Run("one occurrence is a list of one", func(t *testing.T) {
+		d := newDecodeAPI(t, decodeDoc(t))
+		if rec := serve(d.api, http.MethodGet, "/api/holders?path=a1", ""); rec.Code != http.StatusOK || d.held == nil || !slices.Equal(d.held.Paths, heldPaths{"a1"}) {
+			t.Errorf("answer %d, Query %+v", rec.Code, d.held)
+		}
+	})
+	for name, tc := range map[string]struct {
+		query string
+		want  []string
+	}{
+		"none sent":                        {"kind=disc", []string{"path=required"}},
+		"past its Count":                   {"path=a1&path=a2&path=a3&path=a4", []string{"path[3]=range"}},
+		"two past its Count":               {"path=a1&path=a2&path=a3&path=a4&path=a5", []string{"path[3]=range", "path[4]=range"}},
+		"far past its Count":               {strings.Repeat("path=a1&", 3+150) + "kind=disc", farPast()},
+		"an element its type refuses":      {"path=a1&path=" + strings.Repeat("a", 9), []string{"path[1]=range"}},
+		"an element under its Bytes":       {"path=a1&path=a2&path=x", []string{"path[2]=range"}},
+		"an optional list under its Count": {"path=a1&tag=t1", []string{"tag=range"}},
+		"an element of invalid UTF-8":      {"path=%FF%FF&path=a2", []string{"path[0]=malformed"}},
+		"each refused element named":       {"path=x&path=a2&path=%FF%FF", []string{"path[0]=range", "path[2]=malformed"}},
+	} {
+		t.Run(name, func(t *testing.T) {
+			d := newDecodeAPI(t, decodeDoc(t))
+			rec := serve(d.api, http.MethodGet, "/api/holders?"+tc.query, "")
+			env := envelopeOf(t, rec)
+			if rec.Code != http.StatusBadRequest || env.Code != "bad_query" || !slices.Equal(fieldCodes(env), tc.want) {
+				t.Errorf("answer %d %s %v, want 400 bad_query %v", rec.Code, env.Code, fieldCodes(env), tc.want)
+			}
+			if d.ran() {
+				t.Error("the handler ran")
+			}
+		})
+	}
+}
+
+// farPast is the answer to 153 values for a cap of 3, in fieldCodes'
+// order: the envelope keeps the first 100 field entries.
+func farPast() []string {
+	var want []string
+	for i := 3; i < 103; i++ {
+		want = append(want, "path["+strconv.Itoa(i)+"]=range")
+	}
+	slices.Sort(want)
+	return want
+}
+
+func TestDeriveRefusesQueryLists(t *testing.T) {
+	list := func(name string, params, query reflect.Type) func(*httpwire.Table) {
+		path := "/api/holders"
+		if params != nil {
+			path += "/{path}"
+		}
+		path += "/" + strings.ReplaceAll(name[strings.LastIndexByte(name, '.')+1:], "_", "-")
+		return addRow(httpwire.Endpoint{Name: name, Method: http.MethodGet, Path: path, Params: params, Query: query})
+	}
+	runRefusals(t, map[string]refusal{
+		"a list in the path":         {list("holders.path", reflect.TypeFor[listParams](), nil), []string{`row "holders.path"`, `"path"`, "query"}},
+		"a list behind a pointer":    {list("holders.pointer", nil, reflect.TypeFor[pointerHolders]()), []string{`row "holders.pointer"`, `"path"`, "pointer"}},
+		"a list with no Count":       {list("holders.nocap", nil, reflect.TypeFor[noCapQuery]()), []string{`row "holders.nocap"`, `"path"`}},
+		"a list with only a maximum": {list("holders.maxonly", nil, reflect.TypeFor[maxOnlyQuery]()), []string{`row "holders.maxonly"`, `"path"`}},
+		"a list of floats":           {list("holders.floats", nil, reflect.TypeFor[floatQuery]()), []string{`row "holders.floats"`, `"path"`}},
+		"a list of no items":         {list("holders.zero", nil, reflect.TypeFor[zeroCapQuery]()), []string{`row "holders.zero"`, "Count 0 to 0"}},
+		"a Count whose ends cross":   {list("holders.crossed", nil, reflect.TypeFor[crossedQuery]()), []string{`row "holders.crossed"`, "Count 3 to 2"}},
+	})
+	tb := fixtureTable(t)
+	addRow(httpwire.Endpoint{Name: "holders.optional", Method: http.MethodGet, Path: "/holders/optional", Query: reflect.TypeFor[optionalHolders]()})(tb)
+	if _, err := httpwire.Derive(described(tb), guardCodes); err != nil {
+		t.Errorf("Derive of an optional query list = %v, want nil", err)
+	}
+}

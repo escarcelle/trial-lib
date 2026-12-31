@@ -1,0 +1,45 @@
+# Commands for the server
+
+This page shows how your app gets the command `store` with the package `storecmd`. It is for the developer of an app. A person uses the command on the server while the app is stopped, above all on the day it does not start.
+
+```go
+if len(os.Args) > 1 && os.Args[1] == "store" {
+    os.Exit(storecmd.Run(ctx, backupConfig, os.Args[2:], os.Stdout, os.Stderr))
+}
+```
+
+`backupConfig` is the `backup.Config` your app makes its [nightly backups](nightly-backups.md) with. Leave `Open` empty: the command opens the store itself. If your program on the server has another name than your app, put it into `Program`, so that the command names the right one in what it says.
+
+It needs no shell in your image. With `docker compose run` it has the folders and the user of your app:
+
+```sh
+docker compose stop notes
+docker compose run --rm notes store check
+```
+
+As another user the command changes nothing and says so. Files it made could not be opened by your app.
+
+| Command | What it does |
+| --- | --- |
+| `store check` | reads every file and says what is wrong. It runs no update |
+| `store backup` | makes a backup of every file |
+| `store backups` | lists the backups, and what was replaced and can come back |
+| `store restore NAME...` | takes backups back, one for each file, all of them or none |
+| `store back [NAME]` | returns to how the store was before the last update, restore or reset, or to an older state from the list |
+| `store confirm FILE` | takes a file that a person has moved here together with its log |
+| `store reset FILE...` | puts new, empty files in the place of these, and takes back a restore that waits for the next start |
+| `store help` | lists the commands and the names of the files |
+
+What `restore`, `back` and `reset` replace stays for 30 days, and `store back` returns to it. Your app reads in `Backups.Last` that a `restore` or `back` was done.
+
+| Option | When a person needs it |
+| --- | --- |
+| `--without-today=FILE` | this version cannot read today's file. With `restore`, what only that has is lost. With `back`, what was removed since is there again |
+| `--from=FOLDER` | the backups are in another folder. It works for `backups` and `restore` |
+| `--without-log` | a person has opened the file with another SQLite program, which carries the log into it. It works for `confirm` |
+
+`store restore` takes only files that your app has made with `backup`. A copy of a live file is refused, also when it was made while the app was stopped.
+
+When your app cannot open its store, let it log what a person can do. `storecmd.Explain("notes", err)` turns the error of `Open` or `Set.DB` into one or two sentences that name the command.
+
+The exit code is 0 when it is done, 1 when it could not be done or `check` has found something, and 2 when the command was not understood.
