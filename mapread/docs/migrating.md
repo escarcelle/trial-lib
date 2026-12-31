@@ -1,6 +1,5 @@
 # Migrating
 
-Each section below is one change that needs an edit in your code, newest first. To see the steps between the version you pin and the one you move to, run `git diff` in a clone of this repository, for example `git diff mapread/v0.3.4-dev.1..mapread/v0.4.0-dev.3 -- mapread/docs/migrating.md`.
 
 ## The census counts the episodes on TMDB TV
 
