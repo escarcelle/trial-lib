@@ -1,0 +1,120 @@
+/* The disclosure look: a native <details> in one of two forms with one
+ * chevron, drawn pointing down and turned by the form. Inline, here: the
+ * summary is an accent line with the chevron before its words. Boxed: the
+ * sections of a .cp-accordion (accordion.css), the chevron at the
+ * summary's end. */
+:where(.cp details) {
+  --cp-disclosure-chevron: var(--cp-icon-sm);
+  --cp-disclosure-gap: 0.25rem;
+  /* A focus ring's reach, which the clip below keeps clear of the content
+   * above and below; across, nothing is clipped, so nothing grows wider. */
+  --cp-disclosure-room: calc(var(--cp-focus-w) + var(--cp-focus-offset));
+
+  interpolate-size: allow-keywords;
+
+  /* Firefox 159 has no interpolate-size and WebKit 27.2 drops the height's
+   * transition as content-visibility turns hidden, so a section snaps open
+   * there, or shut (design.md, "Engine workarounds"); web.md accepts it.
+   * A flow-root keeps the first child's margin inside the clip. */
+  &::details-content {
+    display: flow-root;
+    block-size: 0;
+    padding-block: var(--cp-disclosure-room);
+    margin-block: calc(-1 * var(--cp-disclosure-room));
+    overflow: visible clip;
+    transition:
+      block-size var(--cp-dur-medium) var(--cp-ease-out),
+      content-visibility var(--cp-dur-medium) allow-discrete;
+  }
+
+  &[open]::details-content {
+    block-size: auto;
+  }
+
+  /* The room overlaps the summary's last 4px and the 4px after the section,
+   * so a shut section's hidden box takes no press there, and the summary
+   * stands above an open one's. */
+  &:not([open])::details-content {
+    pointer-events: none;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    &::details-content {
+      transition: none;
+    }
+  }
+
+  & > summary {
+    position: relative;
+    list-style: none;
+    cursor: pointer;
+  }
+
+  & > summary::-webkit-details-marker {
+    display: none;
+  }
+
+  & > summary::before {
+    content: "";
+    flex: none;
+    inline-size: var(--cp-disclosure-chevron);
+    block-size: var(--cp-disclosure-chevron);
+    background: currentcolor;
+    mask: url("../icons/svg/chevron-down.svg") center / contain no-repeat;
+    transition: rotate var(--cp-dur-short) var(--cp-ease-out);
+
+    @media (prefers-reduced-motion: reduce) {
+      transition: none;
+    }
+
+    @media (forced-colors: active) {
+      background: CanvasText;
+    }
+  }
+
+  &:where(:not(:is(.cp-accordion, .cp-accordion-section) > details)) {
+    /* Its own formatting context, so an ancestor's text-box trim (the
+     * timeline entry's) stops at it: WebKit trims the reopened body's first
+     * line otherwise, and the section ends shorter than it opened. */
+    display: flow-root;
+
+    /* Block level, so no line box adds space under it, and as wide as its
+     * words, so only they and the chevron answer a press. Its own box is
+     * the press area, so stacked sections never share one. */
+    & > summary {
+      display: flex;
+      align-items: center;
+      inline-size: fit-content;
+      min-block-size: var(--cp-hit-min);
+      gap: var(--cp-disclosure-gap);
+      color: var(--cp-accent-11);
+    }
+
+    /* Shut, the chevron points where the words run, so it turns the other
+     * way right to left. */
+    & > summary::before {
+      rotate: -90deg;
+    }
+
+    & > summary:where(:dir(rtl))::before {
+      rotate: 90deg;
+    }
+
+    &:where([open]) > summary::before {
+      rotate: none;
+    }
+
+    & > summary + * {
+      margin-block-start: var(--cp-space-2);
+    }
+
+    /* What the summary opens starts where its words do, past the chevron:
+     * the section is inset and the summary pulled back, so the inset holds
+     * whatever margin the opened element sets. */
+    padding-inline-start: calc(var(--cp-disclosure-chevron) + var(--cp-disclosure-gap));
+
+    & > summary {
+      margin-inline-start: calc(-1 * (var(--cp-disclosure-chevron) + var(--cp-disclosure-gap)));
+    }
+  }
+}

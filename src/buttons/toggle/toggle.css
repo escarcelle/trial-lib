@@ -1,0 +1,296 @@
+/* A toggle (@cplieger/ui/toggle): a quiet icon button that is on or off,
+ * such as Pin, Favourite or the theme. While on it shows its other drawing,
+ * in its data-tone when it has one (the drawing in step 9, any words in
+ * step 11), and a change plays its data-motion. data-kind is a preset of
+ * both: pin is the accent and drop, favourite its own red and beat, theme
+ * the ink it sits on and turn. */
+/* Registered so it animates; not inherited, so it stays on the drawing it
+ * moves. */
+@property --cp-toggle-clapper {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+
+/* WebKit's macOS UA pads a button 2px over 3px (Source/WebCore/css/html.css,
+ * https://github.com/WebKit/WebKit/blob/main/Source/WebCore/css/html.css),
+ * which centres an 18px icon half a pixel high, and a drawing that turns
+ * from a half pixel blurs on a 1x screen. 1px both ways is what Blink and
+ * Gecko already give. */
+.cp-toggle {
+  --cp-toggle-on: currentcolor;
+  --cp-toggle-ink: currentcolor;
+
+  padding-block: 1px;
+}
+
+/* A preset is (0,1,0) and a toggle's own data-tone or data-motion (0,2,0),
+ * so its own wins whatever the order. Each motion sets all four of its
+ * properties, so none of a preset's leaks past it. */
+:where(.cp-toggle)[data-kind="pin"] {
+  --cp-toggle-on: var(--cp-accent);
+  --cp-toggle-ink: var(--cp-accent-ink);
+}
+
+/* A heart's red is no tone, since a tone reads as a state; it has no step
+ * for words, so a favourite's words keep their ink. */
+:where(.cp-toggle)[data-kind="favourite"] {
+  --cp-toggle-on: oklch(62% 0.21 20deg);
+}
+
+.cp-toggle[data-tone] {
+  --cp-toggle-on: var(--cp-tone-9);
+  --cp-toggle-ink: var(--cp-tone-11);
+}
+
+/* Drop: lifts under a mouse, drops in as if into a board, lifts out. */
+:where(.cp-toggle)[data-kind="pin"],
+.cp-toggle[data-motion="drop"] {
+  --cp-toggle-lift: 0 -2px;
+  --cp-toggle-hint: currentcolor;
+  --cp-toggle-in: cp-toggle-drop 640ms;
+  --cp-toggle-out: cp-toggle-lift 360ms var(--cp-ease-out);
+}
+
+/* Beat: tints under a mouse, beats once as it turns on. */
+:where(.cp-toggle)[data-kind="favourite"],
+.cp-toggle[data-motion="beat"] {
+  --cp-toggle-lift: none;
+  --cp-toggle-hint: var(--cp-toggle-on);
+  --cp-toggle-in: cp-toggle-beat 1100ms var(--cp-ease-out);
+  --cp-toggle-out: none;
+}
+
+/* Ring: tints under a mouse, swings once from its crown as it turns on.
+ * Both animations end at 900ms, since the first animationend ends the
+ * motion for both. */
+.cp-toggle[data-motion="ring"] {
+  --cp-toggle-lift: none;
+  --cp-toggle-hint: var(--cp-toggle-on);
+  --cp-toggle-in: cp-toggle-ring 900ms, cp-toggle-clapper 900ms;
+  --cp-toggle-out: none;
+}
+
+/* The pivot is the crown, 2 of 24 units down. The identity rotate keeps
+ * the stacking context the same at rest and in motion. */
+.cp-toggle[data-motion="ring"] > .cp-icon {
+  transform-origin: 50% calc(100% * 2 / 24);
+  rotate: 0deg;
+}
+
+/* The on bell is two layers, the filled body and the clapper, which at
+ * rest draw bell-ring-filled less its sound arcs. The clapper's ball hangs
+ * 18 of 24 units below the pivot, so a swing of --cp-toggle-clapper
+ * shifts its layer by sin and 1 - cos of the angle times that reach. The
+ * shift is an offset because each layer fills its square span. */
+.cp-toggle[data-motion="ring"] > .cp-icon[data-part="on"] {
+  --cp-toggle-reach: calc(var(--cp-icon-size, var(--cp-icon-ui)) * 18 / 24);
+
+  mask-image: url("../icons/svg/bell-body-filled.svg"), url("../icons/svg/bell-clapper.svg");
+  mask-position:
+    0 0,
+    calc(sin(var(--cp-toggle-clapper)) * -1 * var(--cp-toggle-reach))
+      calc((cos(var(--cp-toggle-clapper)) - 1) * var(--cp-toggle-reach));
+  mask-repeat: no-repeat;
+  mask-size: contain;
+}
+
+/* Turn: the drawing now shown turns over into place, both ways. */
+:where(.cp-toggle)[data-kind="theme"],
+.cp-toggle[data-motion="turn"] {
+  --cp-toggle-lift: none;
+  --cp-toggle-hint: currentcolor;
+  --cp-toggle-in: cp-toggle-turn 420ms var(--cp-ease-spring);
+  --cp-toggle-out: cp-toggle-turn 420ms var(--cp-ease-spring);
+}
+
+/* (0,4,1) lifts the colour over a quiet button's hover ink, a (0,4,0)
+ * scoped rule that wins a tie by proximity. */
+button.cp-toggle.cp-button[aria-pressed="true"]:enabled {
+  color: var(--cp-toggle-ink);
+}
+
+/* The drawing's fill is its own colour; (0,4,0) holds it over the hover
+ * hint. Forced colours keep the system's ink. */
+@media (forced-colors: none) {
+  .cp-toggle[aria-pressed="true"]:where(:enabled) > .cp-icon[data-part="on"] {
+    background-color: var(--cp-toggle-on);
+  }
+}
+
+.cp-toggle > .cp-icon {
+  transition: translate 180ms var(--cp-ease-out);
+}
+
+/* The hint tints the drawing alone, so the words keep the quiet hover's
+ * ink, which differs in the header. */
+@media (any-hover: hover) and (forced-colors: none) {
+  @container style(--cp-pointer: fine) {
+    :where(.cp-toggle):hover:enabled > .cp-icon {
+      background-color: var(--cp-toggle-hint, currentcolor);
+    }
+  }
+}
+
+@media (any-hover: hover) and (prefers-reduced-motion: no-preference) {
+  @container style(--cp-pointer: fine) {
+    :where(.cp-toggle):hover:enabled > .cp-icon {
+      translate: var(--cp-toggle-lift, none);
+    }
+  }
+}
+
+/* The keyframes name no first or last frame, so a motion starts and ends
+ * at the drawing's own position: lifted under a mouse, at rest under a
+ * finger. */
+@media (prefers-reduced-motion: no-preference) {
+  .cp-toggle[data-cp-toggled="on"] > .cp-icon {
+    animation: var(--cp-toggle-in, none);
+  }
+
+  .cp-toggle[data-cp-toggled="off"] > .cp-icon {
+    animation: var(--cp-toggle-out, none);
+  }
+}
+
+@keyframes cp-toggle-turn {
+  from {
+    opacity: 0;
+    rotate: -120deg;
+    scale: 0.6;
+  }
+}
+
+@keyframes cp-toggle-drop {
+  30% {
+    translate: 0 -7px;
+    animation-timing-function: cubic-bezier(0.45, 0, 0.55, 1);
+  }
+
+  62% {
+    translate: 0 3px;
+    animation-timing-function: cubic-bezier(0.3, 0, 0.3, 1);
+  }
+
+  82% {
+    translate: 0 -1px;
+    animation-timing-function: ease-in-out;
+  }
+}
+
+@keyframes cp-toggle-lift {
+  40% {
+    translate: 0 -5px;
+  }
+}
+
+@keyframes cp-toggle-beat {
+  0% {
+    scale: 1;
+  }
+
+  15% {
+    scale: 1.35;
+  }
+
+  30% {
+    scale: 0.92;
+  }
+
+  45% {
+    scale: 1.15;
+  }
+
+  100% {
+    scale: 1;
+  }
+}
+
+/* Struck out on --cp-ease-out, then five half swings, each a move between
+ * two places, to rest. The curves are the tokens' values written out: every
+ * engine reads var() in a keyframe's timing function as ease
+ * (https://issues.chromium.org/issues/479982201; Gecko and WebKit too). */
+@keyframes cp-toggle-ring {
+  0% {
+    rotate: 0deg;
+    animation-timing-function: cubic-bezier(0.2, 0, 0, 1);
+  }
+
+  12% {
+    rotate: 16deg;
+    animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  30% {
+    rotate: -12deg;
+    animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  47% {
+    rotate: 8deg;
+    animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  63% {
+    rotate: -5deg;
+    animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  78% {
+    rotate: 2.5deg;
+    animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  90% {
+    rotate: -1deg;
+    animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  100% {
+    rotate: 0deg;
+  }
+}
+
+/* The clapper relative to the body: the other way, each extreme 4% behind
+ * the body's, at about 70% of its angle. */
+@keyframes cp-toggle-clapper {
+  0% {
+    --cp-toggle-clapper: 0deg;
+
+    animation-timing-function: cubic-bezier(0.2, 0, 0, 1);
+  }
+
+  16% {
+    --cp-toggle-clapper: -11deg;
+
+    animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  34% {
+    --cp-toggle-clapper: 8deg;
+
+    animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  51% {
+    --cp-toggle-clapper: -5.5deg;
+
+    animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  67% {
+    --cp-toggle-clapper: 3.5deg;
+
+    animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  82% {
+    --cp-toggle-clapper: -1.5deg;
+
+    animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  100% {
+    --cp-toggle-clapper: 0deg;
+  }
+}

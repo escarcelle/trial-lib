@@ -1,0 +1,65 @@
+<main class="play">
+  <header>
+    <h1>Buttons and toolbars</h1>
+    <p>Every button the apps use, once each: the variants, a toggle that keeps its state, buttons that share edges, a choice among views, and a toolbar that folds what does not fit into More.</p>
+  </header>
+
+  <section class="g-section" id="buttons">
+    <div class="g-grid">
+      <div class="card g-wide" data-new>
+        <h2>Variants</h2>
+        <div class="g-row-inline">
+          <button class="cp-button" data-variant="primary" type="button" data-busy-words="Saving…" data-done-words="Saved" data-say="Changes saved"><span class="cp-icon" data-cp-icon="save" aria-hidden="true"></span><span class="cp-icon" data-cp-icon="spinner-arc" data-part="busy" aria-hidden="true"></span><span class="cp-icon" data-cp-icon="check" data-part="done" aria-hidden="true"></span><span class="cp-roll">Save changes</span></button>
+          <button class="cp-button" type="button">Cancel</button>
+          <button class="cp-button" data-variant="quiet" type="button">Reset</button>
+          <button class="cp-button" data-variant="primary" data-tone="danger" type="button" popovertarget="pc-delete" data-fixed data-busy-words="Deleting…" data-done-words="Deleted"><span class="cp-icon" data-cp-icon="trash-2" aria-hidden="true"></span><span class="cp-icon" data-cp-icon="spinner-arc" data-part="busy" aria-hidden="true"></span><span class="cp-icon" data-cp-icon="check" data-part="done" aria-hidden="true"></span><span class="cp-roll">Delete</span></button>
+          <div class="cp-popover cp-popconfirm" data-variant="panel" id="pc-delete" popover data-say="4 files deleted"><form><p>Delete these 4 files? This cannot be undone.</p><div class="cp-cluster"><button class="cp-button" data-variant="primary" data-tone="danger" data-size="sm">Delete</button><button class="cp-button" data-size="sm" type="button" commandfor="pc-delete" command="hide-popover">Keep them</button></div></form></div>
+          <button class="cp-button" data-size="sm" type="button">Small</button>
+          <button class="cp-button" data-variant="quiet" type="button" aria-label="Refresh" data-cp-tip="Refresh" data-turn><span class="cp-icon" data-cp-icon="refresh-cw" aria-hidden="true"></span></button>
+          <button class="cp-button" type="button" disabled>Disabled</button>
+          <a class="cp-button" href="#buttons">A link that looks like a button</a>
+        </div>
+        <footer>One primary action per view. Every button presses to 97% under a finger, a mouse or a key. Save changes confirms in place: busy for under a second, then green as the check draws and its words roll to Saved, fading back by itself. An action that confirms in place, such as a row's Grab, plays the same cycle. Delete asks next to itself first, with focus on Keep them, then plays it in its red: Deleting…, then Deleted with its check. The icon-only Refresh turns once a press; it has a name and a tooltip with the same words.</footer>
+      </div>
+      <div class="card" data-new>
+        <h2>Toggles</h2>
+        <div class="g-row-inline">
+          <button class="cp-button cp-toggle" data-variant="quiet" data-kind="pin" type="button" aria-pressed="false" aria-label="Pin" data-cp-tip="Pin"><span class="cp-icon" data-cp-icon="pin" aria-hidden="true"></span><span class="cp-icon" data-cp-icon="pin-filled" data-part="on" aria-hidden="true"></span></button>
+          <button class="cp-button cp-toggle" data-variant="quiet" data-kind="favourite" type="button" aria-pressed="false" aria-label="Favourite" data-cp-tip="Favourite"><span class="cp-icon" data-cp-icon="heart" aria-hidden="true"></span><span class="cp-icon" data-cp-icon="heart-filled" data-part="on" aria-hidden="true"></span></button>
+          <button class="cp-button cp-toggle" data-variant="quiet" data-tone="accent" data-motion="ring" type="button" aria-pressed="false"><span class="cp-icon" data-cp-icon="bell" aria-hidden="true"></span><span class="cp-icon" data-cp-icon="bell-ring-filled" data-part="on" aria-hidden="true"></span>Notify me</button>
+        </div>
+        <footer>A pressed toggle that keeps its state, made of a tone and a motion. Pin and Favourite are presets: the pin lifts 2px under a mouse, drops in as if into a board and fills in the accent; the heart tints under a mouse, beats once and fills in its red. Notify me is a kind of its own, the accent with the ring: its bell tints under a mouse, swings from its crown as it turns on, its clapper swinging against it, and fills in the accent, and its words take the accent's step for words.</footer>
+      </div>
+      <div class="card" data-new>
+        <h2>Group and split button</h2>
+        <div class="cp-form">
+          <div class="cp-stepper" role="group" aria-label="Zoom"><button class="cp-button" data-variant="quiet" type="button" aria-label="Zoom out"><span class="cp-icon" data-cp-icon="minus" aria-hidden="true"></span></button><button class="cp-button cp-stepper-value" data-variant="quiet" type="button" data-demo-zoom data-cp-tip="Reset to 100%"><span class="cp-roll" data-kind="number">100%</span></button><button class="cp-button" data-variant="quiet" type="button" aria-label="Zoom in"><span class="cp-icon" data-cp-icon="plus" aria-hidden="true"></span></button></div>
+          <div class="cp-split" role="group" aria-label="Grab"><button class="cp-button" data-variant="primary" type="button" data-busy-words="Grabbing…" data-done-words="Grabbed" data-say="Grabbed the best release"><span class="cp-icon" data-cp-icon="download" aria-hidden="true"></span><span class="cp-icon" data-cp-icon="spinner-arc" data-part="busy" aria-hidden="true"></span><span class="cp-icon" data-cp-icon="check" data-part="done" aria-hidden="true"></span><span class="cp-roll">Grab the best</span></button><button class="cp-button" data-variant="primary" type="button" popovertarget="m-split" aria-haspopup="menu" aria-label="More ways to grab"><span class="cp-icon" data-cp-icon="chevron-down" aria-hidden="true"></span></button></div>
+          <div class="cp-popover cp-menu" id="m-split" popover role="menu" aria-label="More ways to grab" data-wire="menu"><button class="cp-list-row" role="menuitem" type="button" data-say="Grabbed the smallest">Grab the smallest</button><button class="cp-list-row" role="menuitem" type="button" data-say="Choosing a release">Choose a release…</button></div>
+        </div>
+        <footer>Related buttons share edges. The zoom's number rolls up as it grows and down as it shrinks, and a press on it goes back to 100%, as its tip says. A split button keeps its main action one press away and the others in its menu. The main action confirms in place as Save does, at one width; while it works its caret folds into it, and unfolds when it is done.</footer>
+      </div>
+      <div class="card" data-new>
+        <h2>Icon choice</h2>
+        <div class="cp-segmented" data-wire="pill" data-variant="icons" role="radiogroup" aria-label="View"><label data-cp-tip="List"><input type="radio" name="g-view" value="list" checked><span class="cp-icon" data-cp-icon="list" aria-hidden="true"></span><span class="cp-visually-hidden">List</span></label><label data-cp-tip="Grid"><input type="radio" name="g-view" value="grid"><span class="cp-icon" data-cp-icon="layout-grid" aria-hidden="true"></span><span class="cp-visually-hidden">Grid</span></label><label data-cp-tip="Table"><input type="radio" name="g-view" value="table"><span class="cp-icon" data-cp-icon="table" aria-hidden="true"></span><span class="cp-visually-hidden">Table</span></label></div>
+        <footer>The segmented control with icons: one choice among a few views, each named by its words and a tip.</footer>
+      </div>
+      <div class="card g-wide" data-new>
+        <h2>Toolbar with More</h2>
+        <div class="g-resizable" data-start="narrow">
+          <div class="cp-overflow">
+            <button class="cp-button" data-variant="quiet" data-size="sm" type="button" data-toast><span class="cp-icon" data-cp-icon="search" aria-hidden="true"></span>Search</button>
+            <button class="cp-button" data-variant="quiet" data-size="sm" type="button" data-turn><span class="cp-icon" data-cp-icon="refresh-cw" aria-hidden="true"></span>Refresh</button>
+            <button class="cp-button" data-variant="quiet" data-size="sm" type="button" data-busy-words="Exporting…" data-done-words="Export" data-wait="0" data-say="Exported 412 entries"><span class="cp-icon" data-cp-icon="download" aria-hidden="true"></span><span class="cp-icon" data-cp-icon="spinner-arc" data-part="busy" aria-hidden="true"></span><span class="cp-icon" data-cp-icon="check" data-part="done" aria-hidden="true"></span><span class="cp-roll">Export</span></button>
+            <button class="cp-button" data-variant="quiet" data-size="sm" type="button" data-toast><span class="cp-icon" data-cp-icon="tag" aria-hidden="true"></span>Label</button>
+            <button class="cp-button cp-toggle" data-variant="quiet" data-size="sm" data-kind="pin" type="button" aria-pressed="false"><span class="cp-icon" data-cp-icon="pin" aria-hidden="true"></span><span class="cp-icon" data-cp-icon="pin-filled" data-part="on" aria-hidden="true"></span>Pin</button>
+            <button class="cp-button" data-variant="quiet" data-size="sm" type="button" data-toast><span class="cp-icon" data-cp-icon="trash-2" aria-hidden="true"></span>Remove</button>
+            <button class="cp-button" data-variant="quiet" data-size="sm" type="button" data-part="more" popovertarget="m-more" hidden><span class="cp-icon" data-cp-icon="ellipsis" aria-hidden="true"></span>More</button>
+            <div class="cp-popover cp-menu" id="m-more" popover role="menu" aria-label="More actions"></div>
+          </div>
+        </div>
+        <footer>Drag the frame's corner narrower: actions that no longer fit move, in order, into More, and fade back in as room returns. Each action acts the same from More: Refresh turns, Export confirms with a check and keeps its word, Pin drops in and fills, and from More it is a check item.</footer>
+      </div>
+    </div>
+  </section>
+</main>

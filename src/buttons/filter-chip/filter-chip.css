@@ -1,0 +1,173 @@
+/* A filter chip: a pill button that turns one filter on or off by
+ * aria-pressed. Pressed, it fills with the accent and its check slides in,
+ * so the state is never the colour alone. As an <a> it is the same pill
+ * leading to a related page. */
+.cp-filter-chip {
+  --cp-surface: var(--cp-surface-raised);
+
+  display: inline-flex;
+  align-items: center;
+  min-block-size: var(--cp-control-h-sm);
+  padding-inline: var(--cp-space-3);
+  border: var(--cp-line-w) solid var(--cp-border-strong);
+  border-radius: var(--cp-radius-round);
+  background: var(--cp-surface-raised);
+  color: var(--cp-ink);
+  font: inherit;
+  font-size: var(--cp-text-sm);
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color 160ms var(--cp-ease-out),
+    border-color 160ms var(--cp-ease-out),
+    transform var(--cp-dur-press) var(--cp-ease-out);
+}
+
+.cp-filter-chip > .cp-icon {
+  --cp-icon-size: var(--cp-icon-sm);
+}
+
+/* The check, held at no width until the chip is pressed. A link has no
+ * pressed state, so its own glyph shows. */
+.cp-filter-chip:where(:not(a)) > .cp-icon {
+  inline-size: 0;
+  margin-inline-end: 0;
+  opacity: 0;
+  transition:
+    inline-size var(--cp-dur-medium) var(--cp-ease-spring),
+    margin var(--cp-dur-medium) var(--cp-ease-spring),
+    opacity 160ms var(--cp-ease-out);
+}
+
+.cp-filter-chip[aria-pressed="true"] {
+  border-color: transparent;
+  background: var(--cp-accent);
+  color: var(--cp-on-accent);
+  font-weight: var(--cp-weight-medium);
+}
+
+.cp-filter-chip[aria-pressed="true"] > .cp-icon {
+  inline-size: 0.875rem;
+  margin-inline-end: var(--cp-space-1);
+  opacity: 1;
+}
+
+/* A count after the words, such as a choice's ballots, in a badge that
+ * turns to the accent's ink on its paper while the chip is pressed. */
+.cp-filter-chip > .cp-badge {
+  margin-inline-start: var(--cp-space-1);
+}
+
+.cp-filter-chip[aria-pressed="true"] > .cp-badge {
+  background: var(--cp-on-accent);
+  color: var(--cp-accent);
+}
+
+/* Under reduced motion the check takes its width at once and only fades. */
+@media (prefers-reduced-motion: reduce) {
+  .cp-filter-chip:where(:not(a)) > .cp-icon {
+    transition: opacity 160ms var(--cp-ease-out);
+  }
+}
+
+/* A link is outlined on the page, with a mark after its words drawn from
+ * its rel: a chevron for a page in the app, the external mark for one
+ * that leaves it. The mark is never read, so a link that leaves says so
+ * in a .cp-visually-hidden span. */
+:where(a).cp-filter-chip {
+  gap: var(--cp-space-1);
+  border-color: var(--cp-line);
+  background: none;
+  text-decoration: none;
+  transition:
+    background-color var(--cp-dur-micro) var(--cp-ease-out),
+    border-color var(--cp-dur-micro) var(--cp-ease-out),
+    transform var(--cp-dur-press) var(--cp-ease-out);
+}
+
+:where(a).cp-filter-chip::after {
+  content: "";
+  flex: none;
+  inline-size: var(--cp-icon-sm);
+  block-size: var(--cp-icon-sm);
+  background: var(--cp-ink-muted);
+  mask: url("../icons/svg/chevron-right.svg") center / contain no-repeat;
+  transition: background-color var(--cp-dur-micro) var(--cp-ease-out);
+}
+
+:where(a).cp-filter-chip:not([rel~="external"]):dir(rtl)::after {
+  scale: -1 1;
+}
+
+:where(a).cp-filter-chip:where([rel~="external"])::after {
+  mask-image: url("../icons/svg/external-link.svg");
+}
+
+/* A link with a data-tone or a data-series, such as a message's origin or
+ * a legend's entry, takes its wash and ink in place of the outline, and
+ * keeps its mark. */
+:where(a).cp-filter-chip:is([data-tone], [data-series]) {
+  border-color: transparent;
+  background-color: var(--cp-tone-3);
+  color: var(--cp-tone-11);
+}
+
+:where(a).cp-filter-chip:is([data-tone], [data-series])::after {
+  background: currentcolor;
+}
+
+@media (any-hover: hover) {
+  @container style(--cp-pointer: fine) {
+    .cp-filter-chip[aria-pressed="true"]:hover {
+      background: var(--cp-accent-hover);
+    }
+
+    /* Forced colours keep a link's edge and mark in LinkText, which this
+     * edge and ink would outrank, so they apply only outside them. */
+    @media (forced-colors: none) {
+      :where(a).cp-filter-chip:hover {
+        border-color: var(--cp-border-strong);
+      }
+
+      :where(a).cp-filter-chip:is([data-tone], [data-series]):hover {
+        border-color: transparent;
+      }
+
+      :where(a).cp-filter-chip:hover::after {
+        background: var(--cp-ink);
+      }
+
+      :where(a).cp-filter-chip:is([data-tone], [data-series]):hover::after {
+        background: currentcolor;
+      }
+    }
+  }
+}
+
+@media (forced-colors: active) {
+  .cp-filter-chip {
+    border-color: ButtonText;
+  }
+
+  .cp-filter-chip[aria-pressed="true"] {
+    forced-color-adjust: none;
+    background: Highlight;
+    color: HighlightText;
+  }
+
+  .cp-filter-chip[aria-pressed="true"] > .cp-badge {
+    border-color: HighlightText;
+    background: HighlightText;
+    color: Highlight;
+  }
+
+  :where(a).cp-filter-chip,
+  :where(a).cp-filter-chip:is([data-tone], [data-series]) {
+    border-color: LinkText;
+  }
+
+  :where(a).cp-filter-chip::after,
+  :where(a).cp-filter-chip:is([data-tone], [data-series])::after {
+    background: LinkText;
+  }
+}

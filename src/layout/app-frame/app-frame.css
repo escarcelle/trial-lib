@@ -1,0 +1,139 @@
+/* App frame: a header, an optional rail, the work area, a status line. */
+.cp-app {
+  display: grid;
+  grid-template:
+    "header header" auto
+    "rail main" 1fr
+    "status status" auto / auto minmax(0, 1fr);
+  min-block-size: 100dvh;
+}
+
+.cp-header {
+  grid-area: header;
+  display: flex;
+  align-items: center;
+  gap: var(--cp-space-4);
+  min-inline-size: 0;
+  min-block-size: 3.25rem;
+  padding-right: max(var(--cp-page-gutter), var(--cp-safe-right));
+  padding-left: max(var(--cp-page-gutter), var(--cp-safe-left));
+  background: var(--cp-shell-bg);
+  color: var(--cp-shell-ink);
+  /* The accent ring is the shell's own fill in light (1:1); its ink clears 3:1. */
+  --cp-focus-ring: var(--cp-shell-ink);
+}
+
+/* An overlay the header opens sits on its own surface, where the page's ring
+ * (roles.css) shows. */
+.cp-header :is([popover], dialog) {
+  --cp-focus-ring: var(--cp-accent-9);
+}
+
+.cp-rail {
+  grid-area: rail;
+  display: flex;
+  flex-direction: column;
+  gap: var(--cp-space-6);
+  inline-size: var(--cp-rail-w);
+  /* The same top as main's, so the rail's first line meets main's. */
+  padding: var(--cp-space-6) var(--cp-space-3) max(var(--cp-space-4), var(--cp-safe-bottom));
+  background: light-dark(var(--cp-accent-2), var(--cp-accent-1));
+  border-inline-end: var(--cp-line-w) solid var(--cp-line);
+  overflow-y: auto;
+}
+
+/* The side the rail meets the window clears that side's inset. */
+.cp-rail:dir(ltr) {
+  padding-left: max(var(--cp-space-3), var(--cp-safe-left));
+}
+
+.cp-rail:dir(rtl) {
+  padding-right: max(var(--cp-space-3), var(--cp-safe-right));
+}
+
+/* Main's content keeps a measure on a wide window, centred, so a screen
+ * never stretches across a 1920px window; data-width="full" lets a screen
+ * that needs the window, such as a wide table, take it. */
+.cp-main {
+  --cp-main-max: 90rem;
+
+  grid-area: main;
+  min-inline-size: 0;
+  container-type: inline-size;
+  padding: var(--cp-space-6)
+    max(var(--cp-page-gutter), var(--cp-safe-right), (100% - var(--cp-main-max)) / 2)
+    var(--cp-space-10)
+    max(var(--cp-page-gutter), var(--cp-safe-left), (100% - var(--cp-main-max)) / 2);
+}
+
+.cp-main[data-width="full"] {
+  --cp-main-max: 100%;
+}
+
+/* A skip link's target takes focus without a ring. */
+.cp-main:focus {
+  outline: none;
+}
+
+.cp-status {
+  --cp-surface: var(--cp-surface-raised);
+
+  grid-area: status;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--cp-space-1) var(--cp-space-4);
+  min-block-size: 1.875rem;
+  padding: var(--cp-space-1) max(var(--cp-page-gutter), var(--cp-safe-right))
+    max(var(--cp-space-1), var(--cp-status-foot, var(--cp-safe-bottom)))
+    max(var(--cp-page-gutter), var(--cp-safe-left));
+  font-size: var(--cp-text-xs);
+  color: var(--cp-ink-muted);
+  background: var(--cp-surface-raised);
+  border-block-start: var(--cp-line-w) solid var(--cp-line);
+}
+
+/* A part for work that has not run when it should have: the warning ink and
+ * a clock, so the colour is not its only mark. */
+.cp-status > [data-state="late"] {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--cp-space-1);
+  color: var(--cp-warning-11);
+  font-weight: var(--cp-weight-medium);
+}
+
+.cp-status > [data-state="late"]::before {
+  content: "";
+  flex: none;
+  inline-size: var(--cp-icon-ui);
+  block-size: var(--cp-icon-ui);
+  background: currentcolor;
+  mask: url("../icons/svg/clock.svg") center / contain no-repeat;
+}
+
+/* The product's line ends the status line, on the line it wraps to too. */
+.cp-status > [data-part="about"] {
+  margin-inline-start: auto;
+}
+
+/* Width tiers: compact under 40rem (a phone), medium to 60rem (a tablet
+ * held upright), expanded above. The rail leaves at medium. */
+@media (width < 60rem) {
+  .cp-app {
+    grid-template:
+      "header" auto
+      "main" 1fr
+      "status" auto / minmax(0, 1fr);
+  }
+
+  .cp-rail {
+    display: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .cp-status > [data-state="late"]::before {
+    background: CanvasText;
+  }
+}

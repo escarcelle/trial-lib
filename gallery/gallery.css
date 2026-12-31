@@ -1,0 +1,742 @@
+/* The gallery's page around the cards, and the few looks Mockup cards still take from it. */
+
+:root {
+  --cp-accent-h: 255;
+  --cp-accent-c: 0.137;
+  --cp-neutral-h: 255;
+}
+
+/* Page frame */
+
+.play {
+  max-inline-size: 76rem;
+  margin-inline: auto;
+  padding: var(--cp-space-6) var(--cp-page-gutter) 7rem;
+}
+
+.play > header {
+  display: grid;
+  gap: var(--cp-space-2);
+  margin-block-end: var(--cp-space-8);
+}
+
+.play > header p {
+  color: var(--cp-ink-muted);
+  max-inline-size: 60ch;
+  font-size: var(--cp-text-md);
+  line-height: var(--cp-leading-body);
+}
+
+.card {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  gap: var(--cp-space-4);
+  padding: var(--cp-space-5);
+  border: var(--cp-line-w) solid var(--cp-line);
+  border-radius: var(--cp-radius-surface);
+  background: var(--cp-surface-raised);
+}
+
+/* A card's own caption, never a heading inside the component it shows. */
+.card > h2 {
+  font-size: var(--cp-text-md);
+  display: flex;
+  align-items: baseline;
+  gap: var(--cp-space-2);
+}
+
+.stage {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--cp-space-4) var(--cp-space-6);
+  min-block-size: 7rem;
+  padding: var(--cp-space-4);
+  border-radius: var(--cp-radius-control);
+  background: var(--cp-surface-page);
+}
+
+.variant {
+  display: grid;
+  justify-items: center;
+  gap: var(--cp-space-2);
+  min-inline-size: var(--cp-hit-min);
+  font-size: var(--cp-text-xs);
+  color: var(--cp-ink-muted);
+  text-align: center;
+}
+
+.card > footer {
+  color: var(--cp-ink-muted);
+  font-size: var(--cp-text-xs);
+  line-height: var(--cp-leading-body);
+}
+
+.controls {
+  position: fixed;
+  inset-block-end: var(--cp-space-3);
+  inset-inline: 0;
+  margin-inline: auto;
+  inline-size: fit-content;
+  max-inline-size: calc(100vw - 1.5rem);
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--cp-space-2) var(--cp-space-4);
+  align-items: center;
+  padding: var(--cp-space-2) var(--cp-space-4);
+  border-radius: var(--cp-radius-overlay);
+  background: var(--cp-surface-overlay);
+  border: var(--cp-line-w) solid var(--cp-line);
+  box-shadow: var(--cp-shadow-overlay);
+  z-index: 50;
+  font-size: var(--cp-text-xs);
+}
+
+.controls label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--cp-space-2);
+}
+
+/* A range fills its container, which a shrink-to-fit bar does not size. */
+.controls .cp-range {
+  inline-size: 8rem;
+}
+
+/* Under 40rem the header's nav is the 3.5rem bottom bar (nav.css). */
+@media (width < 40rem) {
+  .controls {
+    inset-block-end: calc(3.5rem + env(safe-area-inset-bottom) + var(--cp-space-3));
+  }
+}
+
+/* A form's save bar sticks above the controls, which wire/chrome.ts measures
+ * from the window's foot, bottom bar included, so neither covers the other. */
+.cp-savebar {
+  inset-block-end: calc(var(--g-controls-clear, 0px) + var(--cp-space-2));
+}
+
+/* A fast second tap never zooms, and a long press neither selects a
+ * control's words nor opens the iOS callout. */
+.play :is(button, label),
+.controls label {
+  touch-action: manipulation;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+/* A full-screen loading page, previewed in a frame. */
+
+.card.wide {
+  grid-column: 1 / -1;
+}
+
+.screens {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+  gap: var(--cp-space-4);
+}
+
+.screen {
+  display: grid;
+  place-items: center;
+  block-size: 15rem;
+  inline-size: 100%;
+  border: var(--cp-line-w) solid var(--cp-line);
+  border-radius: var(--cp-radius-surface);
+  background: var(--cp-surface-page);
+}
+
+/* The gate fills the preview's box, which stands in for the window. */
+.screen > .cp-gate {
+  inline-size: 100%;
+  min-block-size: 100%;
+}
+
+.screen.is-full > .cp-gate > * {
+  scale: 1.25;
+}
+
+/* The preview opened over the whole window, in its modal dialog. */
+.g-full-screen {
+  inline-size: 100%;
+  max-inline-size: none;
+  block-size: 100%;
+  max-block-size: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: var(--cp-surface-page);
+}
+
+.screen.is-full {
+  block-size: 100%;
+  border: 0;
+  border-radius: 0;
+}
+
+/* Gallery: the recurring elements and the standard layouts, built on
+ * css/system: native elements first, CSS for the look, script only where
+ * the platform has no behaviour. */
+
+/* Page frame: a header nav shared by every gallery page */
+
+.g-header {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 120;
+}
+
+.g-index {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--cp-space-2);
+  margin-block-end: var(--cp-space-6);
+}
+
+.g-index a {
+  padding: var(--cp-space-1) var(--cp-space-3);
+  border-radius: var(--cp-radius-round);
+  background: var(--cp-fill);
+  color: var(--cp-ink);
+  font-size: var(--cp-text-sm);
+  font-weight: var(--cp-weight-medium);
+  text-decoration: none;
+}
+
+.g-section {
+  display: grid;
+  /* A wide child never widens the section past the page. WebKit r2405 (Playwright 1.66) sizes a padded
+     border-box card by its scroller's content, which grew an auto column past a phone's width. */
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--cp-space-4);
+  margin-block-end: var(--cp-space-10, 3rem);
+  scroll-margin-block-start: 4.5rem;
+}
+
+.g-section > h2 {
+  font-size: var(--cp-text-xl);
+}
+
+.g-section > p {
+  max-inline-size: 64ch;
+  color: var(--cp-ink-muted);
+  line-height: var(--cp-leading-body);
+}
+
+.g-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr));
+  gap: var(--cp-space-5);
+}
+
+.g-wide {
+  grid-column: 1 / -1;
+}
+
+/* Forms */
+
+/* Date and time stay native, so their pickers and keyboards are the
+ * engine's own; only the box is ours. */
+input.cp-input:is([type="date"], [type="time"], [type="datetime-local"]) {
+  font-variant-numeric: tabular-nums;
+}
+
+input.cp-input::-webkit-calendar-picker-indicator {
+  opacity: 0.6;
+  cursor: pointer;
+}
+
+.g-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--cp-space-2);
+}
+
+/* What a screen reader heard, and from where: the demo's only window on it. */
+.g-heard {
+  display: grid;
+  gap: var(--cp-space-1);
+  min-block-size: 4.5rem;
+  margin: 0;
+  padding: var(--cp-space-3);
+  border: var(--cp-line-w) dashed var(--cp-line);
+  border-radius: var(--cp-radius-control);
+  color: var(--cp-ink-muted);
+  font-size: var(--cp-text-sm);
+  list-style: none;
+}
+
+.g-heard:empty::before {
+  content: "Nothing heard yet.";
+}
+
+.g-heard > li > q {
+  color: var(--cp-ink);
+  font-weight: var(--cp-weight-medium);
+}
+
+/* Layouts */
+
+.g-harmony {
+  display: flex;
+  gap: var(--cp-space-2);
+}
+
+.g-harmony > span {
+  display: grid;
+  place-items: center;
+  inline-size: 3rem;
+  block-size: 2rem;
+  border-radius: var(--cp-radius-control);
+  font-size: var(--cp-text-xs);
+  font-weight: var(--cp-weight-medium);
+}
+
+/* Utility and the pieces the pages add */
+
+.g-note {
+  color: var(--cp-ink-muted);
+  font-size: var(--cp-text-xs);
+  line-height: var(--cp-leading-body);
+}
+
+.g-row-inline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--cp-space-2) var(--cp-space-3);
+}
+
+/* Foundations page */
+
+.g-ladders {
+  display: grid;
+  gap: var(--cp-space-2);
+  overflow-x: auto;
+}
+
+.g-ladder {
+  display: grid;
+  grid-template-columns: 5.5rem repeat(13, minmax(2.25rem, 1fr));
+  gap: 0.25rem;
+  align-items: center;
+  min-inline-size: 38rem;
+  font-size: var(--cp-text-xs);
+}
+
+.g-ladder > span:not(:first-child) {
+  display: grid;
+  place-items: center;
+  block-size: 2.25rem;
+  border-radius: var(--cp-radius-control);
+  font-variant-numeric: tabular-nums;
+}
+
+.g-type {
+  display: grid;
+  gap: var(--cp-space-2);
+}
+
+.g-type > p {
+  margin: 0;
+}
+
+.g-shape {
+  inline-size: 3.5rem;
+  block-size: 3.5rem;
+  background: var(--cp-accent-4);
+}
+
+.g-focus-demo {
+  outline: var(--cp-focus-w) solid var(--cp-focus-ring);
+  outline-offset: var(--cp-focus-offset);
+}
+
+.g-icons {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(6.5rem, 1fr));
+  gap: var(--cp-space-2);
+}
+
+.g-icon {
+  display: grid;
+  justify-items: center;
+  gap: var(--cp-space-1);
+  padding: var(--cp-space-3) var(--cp-space-1);
+  border-radius: var(--cp-radius-control);
+  color: var(--cp-ink);
+}
+
+.g-icon > small {
+  color: var(--cp-ink-muted);
+  font-size: 0.6875rem;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.g-mini-header .cp-header {
+  position: static;
+  border-radius: var(--cp-radius-surface);
+}
+
+.cp-settings {
+  scroll-margin-block-start: 4.5rem;
+}
+
+.cp-settings > form > section {
+  scroll-margin-block-start: 4.5rem;
+}
+
+.cp-settings-nav {
+  position: sticky;
+  inset-block-start: 4.5rem;
+}
+
+/* A card's contents keep their natural height at its top, however many
+ * there are, and the footer sits at its foot so footers line up in a row. */
+.g-section .card {
+  display: flex;
+  flex-direction: column;
+  min-inline-size: 0;
+}
+
+.g-section .card > footer {
+  margin-block-start: auto;
+}
+
+.g-section .card > :is(button, a.cp-button) {
+  align-self: flex-start;
+}
+
+/* Focus and scrolling stop below the sticky header; wire/chrome.ts keeps
+ * them above the controls bar, whose height follows its wrapping. */
+html:has(.g-header) {
+  scroll-padding-block-start: 4.5rem;
+}
+
+/* The gallery's own nav scrolls sideways on a phone rather than widening
+ * the page. */
+.g-nav {
+  flex: 1 1 0%;
+  flex-wrap: nowrap;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.g-nav > .cp-nav-item {
+  flex: none;
+}
+
+/* The scroller clips at its padding box, so the ring is drawn inside the link. */
+.g-nav > .cp-nav-item:focus-visible {
+  outline-offset: calc(-1 * var(--cp-focus-w));
+}
+
+/* ===== Layouts and the rest of the scope ===== */
+
+/* Avatars and covers take their harmony colour from an attribute. */
+[data-h="1"] {
+  --av: var(--cp-harmony-1);
+  --av-on: var(--cp-harmony-1-on);
+}
+
+[data-h="2"] {
+  --av: var(--cp-harmony-2);
+  --av-on: var(--cp-harmony-2-on);
+}
+
+[data-h="3"] {
+  --av: var(--cp-harmony-3);
+  --av-on: var(--cp-harmony-3-on);
+}
+
+[data-h="4"] {
+  --av: var(--cp-harmony-4);
+  --av-on: var(--cp-harmony-4-on);
+}
+
+.g-gap-top {
+  margin-block-start: var(--cp-space-3);
+}
+
+.g-h1 {
+  font-size: var(--cp-text-lg);
+}
+
+/* The frame's status line out of its frame, boxed so its edges show. */
+.g-statusline {
+  border: var(--cp-line-w) solid var(--cp-line);
+  border-radius: var(--cp-radius-control);
+}
+
+/* ===== Data: the table and its rules ===== */
+
+/* ===== Layouts: frames at three widths, and arrangements inside a region ===== */
+.g-shell {
+  display: grid;
+  gap: var(--cp-space-3);
+}
+
+.g-shell-view {
+  display: flex;
+  justify-content: safe center;
+  inline-size: 100%;
+  block-size: calc(35rem * var(--s, 1));
+  overflow: hidden;
+  border: var(--cp-line-w) solid var(--cp-line);
+  border-radius: var(--cp-radius-surface);
+  background: var(--cp-surface-page);
+}
+
+/* A frame drawn in the page, at a phone's, a tablet's or a desktop's width,
+ * scaled to fit its card. Its width is its window: the rules below repeat
+ * css/system's width tiers as container queries, both ways, since the
+ * system's own media queries answer the real window. */
+.g-shell-page {
+  flex: none;
+  inline-size: var(--w, 80rem);
+  block-size: 35rem;
+  overflow: hidden;
+  container: shell / inline-size;
+  transform: scale(var(--s, 1));
+  transform-origin: 0 0;
+}
+
+.g-shell-page > .cp-app,
+.g-shell-page > .cp-gate {
+  min-block-size: 100%;
+}
+
+@container shell (width >= 60rem) {
+  .g-shell-page .cp-app {
+    grid-template:
+      "header header" auto
+      "rail main" 1fr
+      "status status" auto / auto minmax(0, 1fr);
+  }
+
+  .g-shell-page .cp-rail {
+    display: flex;
+  }
+}
+
+@container shell (width < 60rem) {
+  .g-shell-page .cp-app {
+    grid-template:
+      "header" auto
+      "main" 1fr
+      "status" auto / minmax(0, 1fr);
+  }
+
+  .g-shell-page .cp-rail {
+    display: none;
+  }
+}
+
+@container shell (width >= 48rem) {
+  .g-shell-page .cp-settings {
+    grid-template-columns: 13rem minmax(0, 1fr);
+  }
+}
+
+@container shell (width < 48rem) {
+  .g-shell-page .cp-settings {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--cp-space-5);
+  }
+}
+
+.g-resizable {
+  min-inline-size: 10rem;
+  max-inline-size: 100%;
+  padding: var(--cp-space-3);
+  overflow: hidden;
+  border: var(--cp-line-w) dashed var(--cp-line);
+  border-radius: var(--cp-radius-surface);
+  container-type: inline-size;
+  resize: horizontal;
+}
+
+/* The splitter card's two panes, sized as an app sizes its own. */
+.g-split {
+  display: flex;
+  min-block-size: 8rem;
+}
+
+.g-split > .f-box:first-child {
+  flex: none;
+  inline-size: var(--g-split-side, 10rem);
+  overflow: hidden;
+}
+
+.g-split > .f-box:last-child {
+  flex: 1;
+  min-inline-size: 0;
+}
+
+.g-split[data-closed] > .f-box:first-child {
+  display: none;
+}
+
+.g-split > .f-box:has(+ [data-cp-collapsing="primary"]),
+.g-split > [data-cp-collapsing="secondary"] + .f-box {
+  opacity: 0.5;
+}
+
+/* A frame that starts narrower than its card, so the card opens folded. */
+.g-resizable[data-start="narrow"] {
+  inline-size: min(30rem, 100%);
+}
+
+/* A frame as wide as a 390px phone's page, less its 16px gutters. */
+.g-resizable[data-start="phone"] {
+  inline-size: min(calc(358px + 2 * var(--cp-space-3) + 2 * var(--cp-line-w)), 100%);
+}
+
+/* A card is a raised surface, which forced colours paint behind a plot. */
+.card {
+  --cp-surface: var(--cp-surface-raised);
+}
+
+.cp-cluster > .f-box {
+  inline-size: auto;
+}
+
+.f-mid {
+  min-block-size: 6rem;
+}
+
+/* A field whose value has a known length fits it: a stepper, a date, a
+ * time. In a row of fields, data-width="fill" shares the row instead. */
+.cp-field > .cp-input:is([type="date"], [type="time"]) {
+  justify-self: start;
+}
+
+.cp-field > .cp-input[data-width="fill"] {
+  justify-self: stretch;
+}
+
+/* A date or a time holds its value and its picker button, never cut; a date's
+ * value is longer, so it gets more room (a spaced locale clipped the icon). */
+.cp-field > .cp-input:is([type="date"], [type="time"]):not([data-width="fill"]) {
+  min-inline-size: 10rem;
+}
+
+.cp-field > .cp-input[type="date"]:not([data-width="fill"]) {
+  min-inline-size: 12rem;
+}
+
+/* The batch bar sticks under the gallery's own header. */
+:root {
+  --cp-sticky-top: 3.5rem;
+}
+
+/* Each harmony swatch shows the colour its data-h names. */
+.g-harmony > span[data-h] {
+  background: var(--av);
+  color: var(--av-on);
+}
+
+.g-grow {
+  flex: 1;
+}
+
+/* Content-free frames: each region is a labelled, dashed box. */
+.f-box {
+  display: grid;
+  place-content: center;
+  gap: 0.25rem;
+  inline-size: 100%;
+  min-block-size: 2.25rem;
+  padding: var(--cp-space-2) var(--cp-space-3);
+  border: 1.5px dashed color-mix(in oklch, currentcolor 45%, transparent);
+  border-radius: var(--cp-radius-control);
+  font-size: var(--cp-text-sm);
+  text-align: center;
+}
+
+.f-box > small {
+  color: var(--cp-ink-muted);
+  font-size: var(--cp-text-xs);
+}
+
+.f-tall {
+  min-block-size: 22rem;
+}
+
+.cp-status .f-box {
+  min-block-size: 1.375rem;
+  padding-block: 0;
+  border-width: 1px;
+}
+
+/* The header card is a frame inside a card, so its skip link sits at the
+ * card's corner rather than the window's. */
+.g-mini-header {
+  position: relative;
+}
+
+.g-mini-header > .cp-skip {
+  position: absolute;
+}
+
+/* Under 40rem the demo header's nav is the library's bottom bar. Layout
+ * containment makes the card its containing block, so the bar sits at the
+ * card's foot rather than over the gallery's own page. */
+@media (width < 40rem) {
+  .g-mini-header {
+    contain: layout;
+    padding-block-end: 3.5rem;
+  }
+}
+
+/* Each card says whether it runs on the library ("Built") or still draws
+ * with the gallery's own CSS ("Mockup"), and whether its design waits for
+ * the owner's review (data-new, "To review"): text in a line after its
+ * heading, which gallery/review.ts writes, or in the controls on a screen
+ * page. Card captures set data-capture and draw none. */
+.g-marks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--cp-space-2);
+  margin: 0;
+}
+
+:root[data-capture] .g-marks {
+  display: none;
+}
+
+.g-mark {
+  padding: 0.0625rem var(--cp-space-2);
+  border-radius: var(--cp-radius-chip);
+  font-family: var(--cp-font-body);
+  font-size: var(--cp-text-xs);
+  font-weight: var(--cp-weight-medium);
+  letter-spacing: normal;
+}
+
+.g-mark[data-kind="built"] {
+  background: var(--cp-success-3);
+  color: var(--cp-success-11);
+}
+
+.g-mark[data-kind="mockup"] {
+  background: var(--cp-fill);
+  color: var(--cp-ink-muted);
+}
+
+.g-mark[data-kind="review"] {
+  background: var(--cp-accent-3);
+  color: var(--cp-accent-11);
+}
+
+[data-show="review"] .card:not([data-new]),
+[data-show="mockup"] .card:not([data-build="mockup"]),
+[data-show="built"] .card:not([data-build="built"]) {
+  display: none;
+}
