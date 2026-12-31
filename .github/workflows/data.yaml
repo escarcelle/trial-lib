@@ -25,7 +25,7 @@ jobs:
     permissions:
       contents: write
       issues: write
-    uses: escarcelle/ci/.github/workflows/propose.yaml@03cb289ba8cac01fa5653bd938014bbbccb9034b # feat/propose-data
+    uses: escarcelle/ci/.github/workflows/propose.yaml@6d47b250b39243b677d35d97af812b4255efb5f2 # feat/propose-data
     with:
       paths: |
         plural/names.txt
