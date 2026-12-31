@@ -2,6 +2,13 @@
 
 This page lists, newest first, what each release of jellyapi asks you to change. To list the steps between the version you pin and the one you are moving to, run `git diff <old tag>..<new tag> -- docs/migrating.md`.
 
+## The library is called go.escarcelle.dev/jellyapi
+
+Every section below is about versions under the old name, `github.com/cplieger/jellyapi`. They stay where they are, and new versions come under the new name only.
+
+1. Change the import `github.com/cplieger/jellyapi` to `go.escarcelle.dev/jellyapi`. Nothing else in your code changes.
+2. Run `go get go.escarcelle.dev/jellyapi@latest`, then `go mod tidy`.
+
 ## A failed call is told in one plain sentence
 
 - **If a test, an alert or a search of your log reads the words of a failed call**, change it to the new ones, or better to the kind of the error. The text begins as before, such as `jellyapi: GET /System/Info:`, and ends in the sentence of `httpclient.Describe`, such as `Nothing answers at the server's address and port.` or `The server's certificate has expired, or is not valid yet.`
@@ -80,13 +87,13 @@ A `*StatusError` now matches the class sentinels of `github.com/cplieger/go/http
 - A 429 now also matches `httpclient.ErrRateLimited`, and still matches `ErrRejected`.
 - Code that compared the result of `Unwrap()` with a removed sentinel still compiles after the rename, but never matches: `Unwrap` now returns nil for a 401, a 403 and a status of 500 or above. Call `errors.Is` on the error itself. To keep a branch to statuses 500 to 599, read `Code` from the `*StatusError` that `errors.As` finds.
 
-## Upgrading to v1.0.0-dev.16
+## An observer takes the place of WithOnRetry
 
 - `WithObserver(httpclient.Observer)` replaces `WithOnRetry`, and `RetryEvent` is gone. The observer receives one `httpclient.Attempt` per try of every request the built-in transport sends and one `httpclient.Outcome` per request. A retry counter becomes `jellyapi.WithObserver(httpclient.Observer{Attempt: func(a httpclient.Attempt) { if a.Wait > 0 { n.Add(1) } }})`. An attempt carries the status, the cause and the wait, but no method or route.
 - jellyapi now requires `github.com/cplieger/go/httpclient/v2 v2.0.0-dev.12`. The built-in transport no longer reads `http.DefaultTransport`, so `New` no longer refuses with a `*ConfigError` when another package replaced it. A test that changed `http.DefaultTransport` to reach jellyapi's transport should pass its own client with `WithHTTPClient` or a proxy with `WithProxy`. If your own code calls httpclient's `CloneDefaultTransport`, rename it to `Transport`, which returns only the transport, and delete its error branch.
 - To read a CA file for `WithCACertPEM`, call `httpclient.ReadCAFile(setting, path)`, whose errors name your setting and never the path, and drop your own read and error wording.
 
-## Upgrading to v1.0.0-dev.9
+## The environment no longer sets a proxy
 
 - The built-in transport connects to the server directly and reads no environment variable. It has done so since `v1.0.0-dev.6`, which took the httpclient release that stopped reading `HTTP_PROXY` and `HTTPS_PROXY`. If your client relied on `HTTPS_PROXY` or `HTTP_PROXY`, read them once in your app and pass the proxy with the new `WithProxy` option, for example with `proxy, err := envx.Proxy(httpclient.ProxyFunc)` and `jellyapi.New(serverURL, key, jellyapi.WithProxy(proxy))`. `httpclient.ProxyFunc` refuses a bare `host:port`, so write `http://host:port`.
 - `New` refuses `WithProxy` alongside `WithHTTPClient` with a `*ConfigError`. Set a proxy on your own client's transport instead.
