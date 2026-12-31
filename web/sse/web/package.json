@@ -1,0 +1,87 @@
+{
+  "name": "@cplieger/sse",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Server-Sent Events hub and client that resume from an exact cursor and reconcile after sleep",
+  "license": "Apache-2.0",
+  "type": "module",
+  "sideEffects": false,
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/escarcelle/lib.git",
+    "directory": "web/sse/web"
+  },
+  "homepage": "https://github.com/escarcelle/lib/tree/dev/web/sse",
+  "bugs": {
+    "url": "https://github.com/escarcelle/lib/issues"
+  },
+  "author": "cplieger <917744+cplieger@users.noreply.github.com>",
+  "keywords": [
+    "sse",
+    "server-sent-events",
+    "eventsource",
+    "reconnect",
+    "resume",
+    "sharedworker",
+    "typescript"
+  ],
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "files": [
+    "src/",
+    "!src/**/*.test.ts",
+    "!src/**/*-setup.ts",
+    "!src/**/test-helpers/**",
+    "!src/**/*.golden.json",
+    "jsr.json",
+    "THIRD_PARTY_NOTICES.md",
+    "LICENSE",
+    "NOTICE"
+  ],
+  "ci": {
+    "server": "../internal/ssefixture",
+    "browsers": [
+      "chromium",
+      "firefox",
+      "webkit"
+    ]
+  },
+  "scripts": {
+    "lint:trial": "true || html-validate || stylelint",
+    "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.worker.json && tsc -p tsconfig.test.json",
+    "typecheck:tests": "tsc -p tsconfig.test.json",
+    "test": "vitest --run",
+    "test:browser": "vitest --run --project browser",
+    "lint:eslint": "eslint .",
+    "lint:prettier": "prettier --check .",
+    "lint:knip": "knip",
+    "lint:fix": "eslint . --fix && prettier --write ."
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "@stryker-mutator/core": "10.2.0",
+    "@stryker-mutator/typescript-checker": "10.2.0",
+    "@stryker-mutator/vitest-runner": "10.2.0",
+    "@types/node": "26.6.12",
+    "@typescript/native": "npm:typescript@7.1.2",
+    "@vitest/browser": "5.1.2",
+    "@vitest/browser-playwright": "5.1.2",
+    "@vitest/coverage-v8": "5.1.2",
+    "esbuild": "0.28.2",
+    "eslint": "10.17.0",
+    "eventsource-parser": "4.1.4",
+    "fast-check": "5.0.1",
+    "knip": "6.58.0",
+    "playwright": "1.66.1",
+    "prettier": "3.10.3",
+    "rolldown": "1.6.0",
+    "typescript": "npm:@typescript/typescript6@6.0.2",
+    "typescript-eslint": "8.77.0",
+    "vitest": "5.1.2"
+  },
+  "overrides": {
+    "qs": "^6.17.2",
+    "minimatch": "^11.0.28"
+  }
+}

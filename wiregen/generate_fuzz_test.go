@@ -1,0 +1,61 @@
+package wiregen_test
+
+import (
+	"os"
+	"path/filepath"
+	"testing"
+
+	"go.escarcelle.dev/wiregen"
+	"go.escarcelle.dev/wiregen/testdata/basic"
+)
+
+func FuzzGenerate(f *testing.F) {
+	f.Add("notification", "Notification")
+	f.Add("event:start", "Address")
+	f.Add("test", "User")
+	f.Add("x", "HasTime")
+	f.Add("x", "Status")
+	f.Add("x", "Missing")
+	f.Add("", "User")
+
+	f.Fuzz(func(t *testing.T, eventType, typeName string) {
+		r := newTestRegistry()
+		address := wiregen.TypeRef[basic.Address]()
+		r.Types = []wiregen.Type{
+			address,
+			wiregen.TypeRef[basic.User](),
+			wiregen.TypeRef[basic.Notification](),
+		}
+		r.Enums = []wiregen.EnumRef{wiregen.StringEnum[basic.Status]()}
+		// typeName is any string, resolved in basic's package: a listed or
+		// unlisted struct, an enum, a non-struct or nothing.
+		r.Events = []wiregen.Event{{Name: eventType, Data: wiregen.Type{PkgPath: address.PkgPath, Name: typeName}}}
+		r.Constants = []wiregen.Const{{TSName: "X", Value: 42}}
+
+		// Generate must either refuse the registry, as every getter then does,
+		// or write each file byte-identically to its getter.
+		dir := t.TempDir()
+		if err := r.generate(t.Context(), dir); err != nil {
+			if _, gerr := r.typesFile(t.Context()); gerr == nil {
+				t.Errorf("Generate refused (event=%q type=%q) with %v, but the types getter rendered", eventType, typeName, err)
+			}
+			return
+		}
+		files := []struct{ name, want string }{
+			{"types.gen.ts", mustGen(t, r.typesFile)},
+			{"decoders.gen.ts", mustGen(t, r.decodersFile)},
+			{"events.gen.ts", mustGen(t, r.eventsFile)},
+			{"constants.gen.ts", mustGen(t, r.constantsFile)},
+		}
+		for _, fc := range files {
+			got, err := os.ReadFile(filepath.Join(dir, fc.name))
+			if err != nil {
+				t.Errorf("Generate(event=%q type=%q) did not write %s: %v", eventType, typeName, fc.name, err)
+				continue
+			}
+			if string(got) != fc.want {
+				t.Errorf("Generate %s differs from getter (event=%q type=%q):\ndisk:\n%s\ngetter:\n%s", fc.name, eventType, typeName, got, fc.want)
+			}
+		}
+	})
+}

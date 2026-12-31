@@ -1,0 +1,3 @@
+module go.escarcelle.dev/web/sse
+
+go 1.27

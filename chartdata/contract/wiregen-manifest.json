@@ -1,0 +1,566 @@
+{
+  "wiregen_manifest": 1,
+  "generator": "go.escarcelle.dev/wiregen",
+  "pairs": [
+    {
+      "go": {
+        "package": "go.escarcelle.dev/chartdata",
+        "name": "AxisTime"
+      },
+      "ts": {
+        "file": "types.gen.ts",
+        "export": "FrameAxis"
+      }
+    },
+    {
+      "go": {
+        "package": "go.escarcelle.dev/chartdata",
+        "name": "AxisValue"
+      },
+      "ts": {
+        "file": "types.gen.ts",
+        "export": "FrameAxis"
+      }
+    },
+    {
+      "go": {
+        "package": "go.escarcelle.dev/chartdata",
+        "name": "BinsFrame"
+      },
+      "ts": {
+        "file": "types.gen.ts",
+        "export": "BinsFrame"
+      }
+    },
+    {
+      "go": {
+        "package": "go.escarcelle.dev/chartdata",
+        "name": "BoxesFrame"
+      },
+      "ts": {
+        "file": "types.gen.ts",
+        "export": "BoxesFrame"
+      }
+    },
+    {
+      "go": {
+        "package": "go.escarcelle.dev/chartdata",
+        "name": "CalendarFrame"
+      },
+      "ts": {
+        "file": "types.gen.ts",
+        "export": "CalendarFrame"
+      }
+    },
+    {
+      "go": {
+        "package": "go.escarcelle.dev/chartdata",
+        "name": "CategoriesFrame"
+      },
+      "ts": {
+        "file": "types.gen.ts",
+        "export": "CategoriesFrame"
+      }
+    },
+    {
+      "go": {
+        "package": "go.escarcelle.dev/chartdata",
+        "name": "Count"
+      },
+      "ts": {
+        "file": "types.gen.ts",
+        "export": "Count"
+      }
+    },
+    {
+      "go": {
+        "package": "go.escarcelle.dev/chartdata",
+        "name": "EventsFrame"
+      },
+      "ts": {
+        "file": "types.gen.ts",
+        "export": "EventsFrame"
+      }
+    },
+    {
+      "go": {
+        "package": "go.escarcelle.dev/chartdata",
+        "name": "FlowFrame"
+      },
+      "ts": {
+        "file": "types.gen.ts",
+        "export": "FlowFrame"
+      }
+    },
+    {
+      "go": {
+        "package": "go.escarcelle.dev/chartdata",
+        "name": "FrameAxis"
+      },
+      "ts": {
+        "file": "types.gen.ts",
+        "export": "FrameAxis"
+      }
+    },
+    {
+      "go": {
+        "package": "go.escarcelle.dev/chartdata",
+        "name": "FrameBoxes"
+      },
+      "ts": {
+        "file": "types.gen.ts",
+        "export": "FrameBoxes"
+      }
+    },
+    {
+      "go": {
+        "package": "go.escarcelle.dev/chartdata",
+        "name": "FrameEvent"
+      },
+      "ts": {
+        "file": "types.gen.ts",
+        "export": "FrameEvent"
+      }
+    },
+    {
+      "go": {
+        "package": "go.escarcelle.dev/chartdata",
+        "name": "FrameEventKind"
+      },
+      "ts": {
+        "file": "types.gen.ts",
+        "export": "FrameEventKind"
+      }
+    },
+    {
+      "go": {
+        "package": "go.escarcelle.dev/chartdata",
+        "name": "FrameFlowLink"
+      },
+      "ts": {
+        "file": "types.gen.ts",
+        "export": "FrameFlowLink"
+      }
+    },
+    {
+      "go": {
+        "package": "go.escarcelle.dev/chartdata",
+        "name": "FrameFlowNode"
+      },
+      "ts": {
+        "file": "types.gen.ts",
+        "export": "FrameFlowNode"
+      }
+    },
+    {
+      "go": {
+        "package": "go.escarcelle.dev/chartdata",
+        "name": "FrameGridAxis"
+      },
+      "ts": {
+        "file": "types.gen.ts",
+        "export": "FrameGridAxis"
+      }
+    },
+    {
+      "go": {
+        "package": "go.escarcelle.dev/chartdata",
+        "name": "FrameMeter"
+      },
+      "ts": {
+        "file": "types.gen.ts",
+        "export": "FrameMeter"
+      }
+    },
+    {
+      "go": {
+        "package": "go.escarcelle.dev/chartdata",
+        "name": "FrameNote"
+      },
+      "ts": {
+        "file": "types.gen.ts",
+        "export": "FrameNote"
+      }
+    },
+    {
+      "go": {
+        "package": "go.escarcelle.dev/chartdata",
+        "name": "FramePoints"
+      },
+      "ts": {
+        "file": "types.gen.ts",
+        "export": "FramePoints"
+      }
+    },
+    {
+      "go": {
+        "package": "go.escarcelle.dev/chartdata",
+        "name": "FrameRef"
+      },
+      "ts": {
+        "file": "types.gen.ts",
+        "export": "FrameRef"
+      }
+    },
+    {
+      "go": {
+        "package": "go.escarcelle.dev/chartdata",
+        "name": "FrameSeries"
+      },
+      "ts": {
+        "file": "types.gen.ts",
+        "export": "FrameSeries"
+      }
+    },
+    {
+      "go": {
+        "package": "go.escarcelle.dev/chartdata",
+        "name": "FrameTimes"
+      },
+      "ts": {
+        "file": "types.gen.ts",
+        "export": "FrameTimes"
+      }
+    },
+    {
+      "go": {
+        "package": "go.escarcelle.dev/chartdata",
+        "name": "FrameTreeGroup"
+      },
+      "ts": {
+        "file": "types.gen.ts",
+        "export": "FrameTreeGroup"
+      }
+    },
+    {
+      "go": {
+        "package": "go.escarcelle.dev/chartdata",
+        "name": "FrameTreePart"
+      },
+      "ts": {
+        "file": "types.gen.ts",
+        "export": "FrameTreePart"
+      }
+    },
+    {
+      "go": {
+        "package": "go.escarcelle.dev/chartdata",
+        "name": "FrameType"
+      },
+      "ts": {
+        "file": "types.gen.ts",
+        "export": "FrameType"
+      }
+    },
+    {
+      "go": {
+        "package": "go.escarcelle.dev/chartdata",
+        "name": "FrameUnits"
+      },
+      "ts": {
+        "file": "types.gen.ts",
+        "export": "FrameUnits"
+      }
+    },
+    {
+      "go": {
+        "package": "go.escarcelle.dev/chartdata",
+        "name": "GridFrame"
+      },
+      "ts": {
+        "file": "types.gen.ts",
+        "export": "GridFrame"
+      }
+    },
+    {
+      "go": {
+        "package": "go.escarcelle.dev/chartdata",
+        "name": "KindAppend"
+      },
+      "ts": {
+        "file": "types.gen.ts",
+        "export": "FrameEventKind"
+      }
+    },
+    {
+      "go": {
+        "package": "go.escarcelle.dev/chartdata",
+        "name": "KindReplace"
+      },
+      "ts": {
+        "file": "types.gen.ts",
+        "export": "FrameEventKind"
+      }
+    },
+    {
+      "go": {
+        "package": "go.escarcelle.dev/chartdata",
+        "name": "KindReset"
+      },
+      "ts": {
+        "file": "types.gen.ts",
+        "export": "FrameEventKind"
+      }
+    },
+    {
+      "go": {
+        "package": "go.escarcelle.dev/chartdata",
+        "name": "KindSet"
+      },
+      "ts": {
+        "file": "types.gen.ts",
+        "export": "FrameEventKind"
+      }
+    },
+    {
+      "go": {
+        "package": "go.escarcelle.dev/chartdata",
+        "name": "PointsFrame"
+      },
+      "ts": {
+        "file": "types.gen.ts",
+        "export": "PointsFrame"
+      }
+    },
+    {
+      "go": {
+        "package": "go.escarcelle.dev/chartdata",
+        "name": "Read"
+      },
+      "ts": {
+        "file": "types.gen.ts",
+        "export": "Read"
+      }
+    },
+    {
+      "go": {
+        "package": "go.escarcelle.dev/chartdata",
+        "name": "SeriesFrame"
+      },
+      "ts": {
+        "file": "types.gen.ts",
+        "export": "SeriesFrame"
+      }
+    },
+    {
+      "go": {
+        "package": "go.escarcelle.dev/chartdata",
+        "name": "StatesFrame"
+      },
+      "ts": {
+        "file": "types.gen.ts",
+        "export": "StatesFrame"
+      }
+    },
+    {
+      "go": {
+        "package": "go.escarcelle.dev/chartdata",
+        "name": "TreeFrame"
+      },
+      "ts": {
+        "file": "types.gen.ts",
+        "export": "TreeFrame"
+      }
+    },
+    {
+      "go": {
+        "package": "go.escarcelle.dev/chartdata",
+        "name": "TypeBins"
+      },
+      "ts": {
+        "file": "types.gen.ts",
+        "export": "FrameType"
+      }
+    },
+    {
+      "go": {
+        "package": "go.escarcelle.dev/chartdata",
+        "name": "TypeBoxes"
+      },
+      "ts": {
+        "file": "types.gen.ts",
+        "export": "FrameType"
+      }
+    },
+    {
+      "go": {
+        "package": "go.escarcelle.dev/chartdata",
+        "name": "TypeCalendar"
+      },
+      "ts": {
+        "file": "types.gen.ts",
+        "export": "FrameType"
+      }
+    },
+    {
+      "go": {
+        "package": "go.escarcelle.dev/chartdata",
+        "name": "TypeCategories"
+      },
+      "ts": {
+        "file": "types.gen.ts",
+        "export": "FrameType"
+      }
+    },
+    {
+      "go": {
+        "package": "go.escarcelle.dev/chartdata",
+        "name": "TypeEvents"
+      },
+      "ts": {
+        "file": "types.gen.ts",
+        "export": "FrameType"
+      }
+    },
+    {
+      "go": {
+        "package": "go.escarcelle.dev/chartdata",
+        "name": "TypeFlow"
+      },
+      "ts": {
+        "file": "types.gen.ts",
+        "export": "FrameType"
+      }
+    },
+    {
+      "go": {
+        "package": "go.escarcelle.dev/chartdata",
+        "name": "TypeGrid"
+      },
+      "ts": {
+        "file": "types.gen.ts",
+        "export": "FrameType"
+      }
+    },
+    {
+      "go": {
+        "package": "go.escarcelle.dev/chartdata",
+        "name": "TypePoints"
+      },
+      "ts": {
+        "file": "types.gen.ts",
+        "export": "FrameType"
+      }
+    },
+    {
+      "go": {
+        "package": "go.escarcelle.dev/chartdata",
+        "name": "TypeSeries"
+      },
+      "ts": {
+        "file": "types.gen.ts",
+        "export": "FrameType"
+      }
+    },
+    {
+      "go": {
+        "package": "go.escarcelle.dev/chartdata",
+        "name": "TypeStates"
+      },
+      "ts": {
+        "file": "types.gen.ts",
+        "export": "FrameType"
+      }
+    },
+    {
+      "go": {
+        "package": "go.escarcelle.dev/chartdata",
+        "name": "TypeTree"
+      },
+      "ts": {
+        "file": "types.gen.ts",
+        "export": "FrameType"
+      }
+    },
+    {
+      "go": {
+        "package": "go.escarcelle.dev/chartdata",
+        "name": "TypeValue"
+      },
+      "ts": {
+        "file": "types.gen.ts",
+        "export": "FrameType"
+      }
+    },
+    {
+      "go": {
+        "package": "go.escarcelle.dev/chartdata",
+        "name": "ValueFrame"
+      },
+      "ts": {
+        "file": "types.gen.ts",
+        "export": "ValueFrame"
+      }
+    },
+    {
+      "go": {
+        "package": "go.escarcelle.dev/process/measure",
+        "name": "ReadBlind"
+      },
+      "ts": {
+        "file": "types.gen.ts",
+        "export": "ReadState"
+      }
+    },
+    {
+      "go": {
+        "package": "go.escarcelle.dev/process/measure",
+        "name": "ReadComplete"
+      },
+      "ts": {
+        "file": "types.gen.ts",
+        "export": "ReadState"
+      }
+    },
+    {
+      "go": {
+        "package": "go.escarcelle.dev/process/measure",
+        "name": "ReadExcluded"
+      },
+      "ts": {
+        "file": "types.gen.ts",
+        "export": "ReadState"
+      }
+    },
+    {
+      "go": {
+        "package": "go.escarcelle.dev/process/measure",
+        "name": "ReadPartial"
+      },
+      "ts": {
+        "file": "types.gen.ts",
+        "export": "ReadState"
+      }
+    },
+    {
+      "go": {
+        "package": "go.escarcelle.dev/process/measure",
+        "name": "ReadState"
+      },
+      "ts": {
+        "file": "types.gen.ts",
+        "export": "ReadState"
+      }
+    },
+    {
+      "go": {
+        "package": "go.escarcelle.dev/process/measure",
+        "name": "ReadUnread"
+      },
+      "ts": {
+        "file": "types.gen.ts",
+        "export": "ReadState"
+      }
+    },
+    {
+      "go": {
+        "package": "go.escarcelle.dev/process/measure",
+        "name": "ReadUnsupported"
+      },
+      "ts": {
+        "file": "types.gen.ts",
+        "export": "ReadState"
+      }
+    }
+  ]
+}

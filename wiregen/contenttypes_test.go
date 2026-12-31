@@ -1,0 +1,53 @@
+package wiregen_test
+
+import (
+	"maps"
+	"slices"
+	"strings"
+	"testing"
+
+	"go.escarcelle.dev/web/httpwire"
+)
+
+// A raw endpoint may answer any of several media types, which httpwire.New
+// matches one to one with its primary response's content entries.
+
+func rawEndpoint(types ...string) httpwire.Endpoint {
+	return httpwire.Endpoint{Name: "files.get", Method: "GET", Path: "/api/file", Kind: httpwire.Raw, ContentTypes: types}
+}
+
+func TestRawContentTypes(t *testing.T) {
+	types := []string{"image/png", "image/jpeg"}
+	r := newEndpointRegistry(t, rawEndpoint(types...))
+	t.Run("one content entry per type", func(t *testing.T) {
+		doc := decodeDoc(t, mustGen(t, r.openapiFile))
+		content := obj(obj(obj(obj(obj(obj(doc["paths"])["/api/file"])["get"])["responses"])["200"])["content"])
+		if got, want := slices.Sorted(maps.Keys(content)), slices.Sorted(slices.Values(types)); !slices.Equal(got, want) {
+			t.Errorf("200 content = %v, want %v", got, want)
+		}
+	})
+	t.Run("the spec's answer lists every type", func(t *testing.T) {
+		if client := mustGen(t, r.clientFile); !strings.Contains(client, `      answers: { 200: { body: "bytes", types: ["image/png", "image/jpeg"] } },`+"\n") {
+			t.Errorf("the spec's 200 answer lists no types [image/png, image/jpeg]:\n%s", client)
+		}
+	})
+}
+
+// The transport compares a media type by type and subtype alone, so a
+// declared type carrying parameters, which Derive takes, is refused
+// (docs/http-client.md "Transport module": a types entry carries no
+// parameters).
+func TestContentTypeParametersRefused(t *testing.T) {
+	for _, ct := range []string{"text/plain; charset=utf-8", "text/plain;"} {
+		t.Run(ct, func(t *testing.T) {
+			d := derivedTable(t, withRowsNamed("archive.export"), func(tbl *httpwire.Table) {
+				for i := range tbl.Endpoints {
+					if tbl.Endpoints[i].Name == "archive.export" {
+						tbl.Endpoints[i].ContentTypes = []string{"application/zip", ct}
+					}
+				}
+			})
+			requireGenerateError(t, tableRegistry(t, d), `endpoint archive.export content type "`+ct+`" carries parameters`)
+		})
+	}
+}

@@ -1,0 +1,3 @@
+module go.escarcelle.dev/web/httpserver
+
+go 1.27
