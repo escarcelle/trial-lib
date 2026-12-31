@@ -1,0 +1,27 @@
+{
+  "authActivity": [
+    "kind",
+    "limit",
+    "seq_from",
+    "seq_to",
+    "sort"
+  ],
+  "authAdminSSOReadiness": [
+    "mode"
+  ],
+  "authAdminSecurityLog": [
+    "actor",
+    "actor_key",
+    "kind",
+    "limit",
+    "seq_from",
+    "seq_to",
+    "sort",
+    "user"
+  ],
+  "authOIDCCallback": [
+    "code",
+    "error",
+    "state"
+  ]
+}
