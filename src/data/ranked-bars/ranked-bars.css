@@ -1,0 +1,44 @@
+/* Ranked bars (@cplieger/ui/ranked-bars): a table cell's number with a bar
+ * after it, sized against its column's largest. The bars share one start, so
+ * their lengths compare, and the numbers end against them. */
+.cp-table [data-bar] {
+  --cp-bar-w: 6rem;
+
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* A bar column's header ends where its numbers end, past the bar and its
+ * gap, as every number column's header ends over its numbers. */
+.cp-table thead th[data-bar] {
+  padding-inline-end: calc(var(--cp-space-3) + var(--cp-bar-w) + var(--cp-space-2));
+}
+
+.cp-table [data-bar] > [data-part="bar"] {
+  display: inline-flex;
+  inline-size: var(--cp-bar-w);
+  block-size: var(--cp-bar-h);
+  margin-inline-start: var(--cp-space-2);
+  vertical-align: middle;
+  color: var(--cp-ranked-fill, var(--cp-series-1));
+}
+
+.cp-table:is([data-series], [data-tone]),
+.cp-table :is([data-series], [data-tone]) {
+  --cp-ranked-fill: var(--cp-tone-9);
+}
+
+/* The script writes the fill's inline-size, its share of the largest. */
+.cp-table [data-bar] > [data-part="bar"] > span {
+  min-inline-size: 2px;
+  border-radius: var(--cp-radius-bar);
+  background: currentcolor;
+}
+
+@media (forced-colors: active) {
+  .cp-table [data-bar] > [data-part="bar"] > span {
+    forced-color-adjust: none;
+    background: CanvasText;
+  }
+}

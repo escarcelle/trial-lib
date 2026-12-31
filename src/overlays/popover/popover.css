@@ -1,0 +1,111 @@
+/* A popover: a menu or a panel in the top layer, so no z-index decides it,
+ * placed by CSS anchor positioning on its implicit anchor, the button or
+ * source that opened it, and flipping to stay in view. It grows out of the corner
+ * nearest its button, and a native popover closes on Escape and on a press
+ * outside by itself. */
+.cp-popover {
+  --cp-surface: var(--cp-surface-overlay);
+
+  position: fixed;
+  inset: auto;
+  margin: var(--cp-space-1) 0;
+  padding: var(--cp-space-1);
+  border: var(--cp-line-w) solid var(--cp-line);
+  border-radius: var(--cp-radius-overlay);
+  background: var(--cp-surface-overlay);
+  color: var(--cp-ink);
+  box-shadow: var(--cp-shadow-overlay);
+  position-area: block-end span-inline-end;
+  position-try-fallbacks:
+    flip-block,
+    flip-inline,
+    flip-block flip-inline,
+    --cp-popover-below,
+    --cp-popover-above;
+  transform-origin: top left;
+  opacity: 0;
+  scale: 0.96;
+  transition:
+    opacity var(--cp-dur-exit) var(--cp-ease-out),
+    scale var(--cp-dur-exit) var(--cp-ease-out),
+    overlay var(--cp-dur-exit) allow-discrete,
+    display var(--cp-dur-exit) allow-discrete;
+}
+
+.cp-popover:popover-open {
+  opacity: 1;
+  scale: 1;
+  transition-duration: var(--cp-dur-short);
+}
+
+@starting-style {
+  .cp-popover:popover-open {
+    opacity: 0;
+    scale: 0.96;
+  }
+}
+
+/* Where the whole popover fits on neither side, as in a short window or at
+ * 400% zoom, it shrinks into the room under its button, or over it when
+ * under is less than a few rows, and scrolls; otherwise it would leave the
+ * window or cover the button. It may take the row's whole width, since a
+ * button near the window's edge leaves too little room beside it. */
+@position-try --cp-popover-below {
+  position-area: block-end span-all;
+  min-block-size: 6rem;
+  max-block-size: calc(100% - var(--cp-space-1));
+  margin-block: var(--cp-space-1) 0;
+}
+
+@position-try --cp-popover-above {
+  position-area: block-start span-all;
+  max-block-size: calc(100% - var(--cp-space-1));
+  margin-block: 0 var(--cp-space-1);
+}
+
+/* Opened at a point (showPopoverAt), the script places it by the point,
+ * inside the part of the window in view. */
+.cp-popover[data-cp-at] {
+  position-area: none;
+  position-try-fallbacks: none;
+  margin: 0;
+}
+
+/* A panel of controls rather than a list of choices. A long one scrolls
+ * inside a window's height, short of the header it opens under. */
+.cp-popover[data-variant="panel"] {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--cp-space-3);
+  inline-size: 18rem;
+  max-block-size: min(36rem, calc(100dvh - 5rem));
+  padding: var(--cp-space-4);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.cp-popover[data-variant="panel"]:not(:popover-open) {
+  display: none;
+}
+
+/* A form lays out its parts at the panel's gap. A box of its own, not
+ * display: contents, keeps a field's tier rule through a restyle in
+ * Safari 26.4 (WebKit bug 301871). */
+.cp-popover[data-variant="panel"] > form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: inherit;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cp-popover,
+  .cp-popover:popover-open {
+    scale: 1;
+  }
+
+  @starting-style {
+    .cp-popover:popover-open {
+      scale: 1;
+    }
+  }
+}

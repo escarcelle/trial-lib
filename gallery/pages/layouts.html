@@ -1,0 +1,169 @@
+<main class="play">
+  <header>
+    <h1>Layouts and screens</h1>
+    <p>Frames without content: the regions an app fills, how each moves between a phone, a tablet and a desktop, and the few arrangements used inside a region. A component never knows which region holds it; it sizes to its container, so it moves between regions unchanged.</p>
+  </header>
+
+  <nav class="g-index" aria-label="On this page"><a href="#frames">Frames</a><a href="#inside">Inside a region</a><a href="#screens">Screens</a></nav>
+
+  <section class="g-section" id="frames">
+    <h2>Frames</h2>
+    <p>Each template opens as its own page, at your window's width, in the look the gallery's controls set, except the two pages that run no script, which take the system's theme; narrow the window to see it at a tablet's or a phone's width. Its first line links back to its card here.</p>
+    <div class="g-grid">
+      <div class="card g-wide" id="app-frame" data-new>
+        <h2>App frame</h2>
+        <p class="cp-cluster"><a class="cp-button" href="templates/app.html" data-demo>Open the app template</a></p>
+        <footer><code>templates/app.html</code>, on <code>.cp-app</code>: the header across the top (the mark, the destinations, then the toolbar: the header status, the theme, the global actions, the account last), the rail of filters beside main, the status line at the foot with the freshness fact first. Main holds, in order, the banner, the heading row with the page's actions, the screen's notices and the content, at most 90rem wide and centred. Under 60rem the rail leaves and the Filters button opens it in a sheet; under 40rem the destinations move to a bar at the window's foot. A tool has no page footer: the status line is its foot. Each region and slot is named by a comment in the file.</footer>
+      </div>
+      <div class="card g-wide" id="list-detail" data-new>
+        <h2>List and detail</h2>
+        <p class="cp-cluster"><a class="cp-button" href="templates/list-detail.html" data-demo>Open the list and detail template</a></p>
+        <footer><code>templates/list-detail.html</code>: the app page whose main holds <code>.cp-list-detail</code>, a list of row links and the detail they open. The detail docks beside the list once main is 52rem wide and opens as a full-height sheet at the inline end below that, with Back closing it; <code>enhanceListDetail</code> and the app's route open it, so the template shows the list with its detail closed. It keys on main's width, not the window's.</footer>
+      </div>
+      <div class="card g-wide" id="settings-frame" data-mockup data-new>
+        <h2>Settings</h2>
+        <div class="g-shell" data-frame-name="Settings">
+          <div class="g-shell-view"><div class="g-shell-page">
+            <div class="cp-app">
+              <div class="cp-header"><span class="f-box">Header</span></div>
+              <div class="cp-main">
+                <div class="cp-settings">
+                  <div class="cp-settings-nav"><span class="f-box f-tall">Categories<small>beside the form; a select above it under 48rem</small></span></div>
+                  <div class="f-box f-tall">Form<small>one category's settings, 32rem at most</small></div>
+                </div>
+              </div>
+              <div class="cp-status"><span class="f-box">Status line</span></div>
+            </div>
+          </div></div>
+        </div>
+        <p class="cp-cluster"><a class="cp-button" href="templates/settings.html" data-demo>Open the settings template</a></p>
+        <footer><code>.cp-settings</code>: categories beside one category's form. Under 48rem they become a select above it, which <code>./settings</code> makes from the links, or, with no script, a row of links that scrolls. <code>templates/settings.html</code> is a filled settings page on the app frame.</footer>
+      </div>
+      <div class="card g-wide" id="gate" data-new>
+        <h2>Gate page</h2>
+        <p class="cp-cluster"><a class="cp-button" href="templates/gate.html" data-demo>Open the gate</a><a class="cp-button" href="templates/gate-steps.html" data-demo>Open the steps form</a></p>
+        <footer><code>.cp-gate</code>: a page outside the app frame for one short task, its mark and name over one panel and at most one line under it. <code>templates/gate.html</code> leaves the panel empty for the app's own screen to fill: its <code>&lt;h1&gt;</code>, a notice slot and its form; <code>templates/gate-steps.html</code> is its steps form for a first-run setup: the step track, or "Step 2 of 3" on a phone, each done step a link back, the step's heading, its form and Back before the one primary. Each step is its own address, so the page needs no script.</footer>
+      </div>
+      <div class="card g-wide" id="gate-message" data-new>
+        <h2>A gate page with no script</h2>
+        <p class="cp-cluster"><a class="cp-button" href="templates/gate-message.html" data-demo>Open the scriptless gate template</a></p>
+        <footer><code>templates/gate-message.html</code>: the page a server sends when it cannot serve the app, such as a store that will not open. It runs no script and paints under <code>default-src 'none'; style-src 'self'; img-src 'self' data:; font-src 'self'</code>: what happened as its heading, a danger notice naming the kind of error, the facts, the remedies as numbered steps, each command a code block that one click selects whole, a warning leading the one that needs it, and the build version as the line under the panel. It holds no control, since the page accepts nothing.</footer>
+      </div>
+      <div class="card g-wide" id="accounts-unavailable" data-new>
+        <h2>Accounts unavailable</h2>
+        <p class="cp-cluster"><a class="cp-button" href="templates/accounts-unavailable.html" data-demo>Open the accounts-unavailable page</a></p>
+        <footer><code>templates/accounts-unavailable.html</code>: the page with no script, filled for an app whose accounts file cannot open. The server sends it for every page, so nobody can sign in while everything else keeps running. This is one filling: the server writes the file's path or setting name, the error's sentence and the command lines. It says what happened, the file and its error, where the backups are, then the two commands to run in the container, each a code block that one click selects whole, the warning naming what a reset deletes leading the reset.</footer>
+      </div>
+      <div class="card g-wide" id="not-found" data-new>
+        <h2>Not found</h2>
+        <p class="cp-cluster"><a class="cp-button" href="templates/not-found.html" data-demo>Open the not-found template</a></p>
+        <footer><code>templates/not-found.html</code>: the app page for an address that matches no screen, its content slot holding <code>.cp-empty[data-variant="page"]</code>: the glyph, the heading, one sentence and the one link home. It keeps the header status and main's urgent part, with no destination current, since the person is still inside the app; a server that cannot serve the app at all sends the gate page with no script instead.</footer>
+      </div>
+      <div class="card g-wide" id="logo-mark" data-new>
+        <h2>A logo in the mark</h2>
+        <div class="cp-stack">
+          <div class="g-mini-header">
+            <header class="cp-header">
+              <a class="cp-wordmark" href="#frames"><span class="cp-mark"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 12 5l7 14M8.5 14h7" fill="none" stroke="currentcolor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="cp-hidden-narrow">Release tracker</span></a>
+            </header>
+          </div>
+          <div class="g-mini-header">
+            <header class="cp-header">
+              <a class="cp-wordmark" href="#frames"><span class="cp-mark"><img src="media/logo-light.svg" alt="" data-cp-scheme="light"><img src="media/logo-dark.svg" alt="" data-cp-scheme="dark"></span><span class="cp-hidden-narrow">Release tracker</span></a>
+            </header>
+          </div>
+          <div class="g-mini-header">
+            <header class="cp-header">
+              <a class="cp-wordmark" href="#frames"><span class="cp-mark"><img src="media/logo-fixed.svg" alt=""></span><span class="cp-hidden-narrow">Release tracker</span></a>
+            </header>
+          </div>
+          <p class="cp-cluster"><a class="cp-button" href="frame-mark.html" data-demo>Open a gate page whose mark holds a logo</a></p>
+        </div>
+        <footer><code>.cp-mark</code> holding an <code>&lt;img&gt;</code> or an inline <code>&lt;svg&gt;</code> in place of its letter: the image fills the mark's box at its own aspect ratio and the letter's fill goes. An svg drawn in <code>currentcolor</code> takes the header's ink, and on a gate page the ink of the name beside it, in both themes. A fixed-colour logo whose colours hold on both themes is one image, shown in both (the third header). One that needs a version per theme comes as two images, <code>data-cp-scheme="light"</code> and <code>"dark"</code>, and the stylesheet shows the one that matches the page's theme, chosen or the system's, with no script. Beside the written name the image takes <code>alt=""</code>; a mark alone takes the name as its <code>alt</code>. Switch the gallery's theme to see the second header's image change.</footer>
+      </div>
+    </div>
+  </section>
+
+  <section class="g-section" id="inside">
+    <h2>Inside a region</h2>
+    <p class="g-note">Drag a box's corner to narrow it: each arrangement answers to its own width, never to the window's.</p>
+    <div class="g-grid">
+      <div class="card g-wide" id="parts" data-new>
+        <h2>The parts of a page that show one thing</h2>
+        <div id="parts-host" class="cp-stack"></div>
+        <div class="cp-cluster g-gap-top"><button class="cp-button" data-size="sm" type="button" data-parts="other">Another film</button><button class="cp-button" data-size="sm" type="button" data-parts="fail">The next reading fails</button><button class="cp-button" data-size="sm" type="button" data-parts="old">It is old</button></div>
+        <footer>A head with its acts, numbers, facts and a text. Each is given what it shows and draws itself. Another film takes a second to come: nothing for a moment, then the shape of what comes. When a reading fails, what stood there stays, with the reason and another try. Old data is muted and says as of when.</footer>
+      </div>
+      <div class="card" id="filters" data-new>
+        <h2>The filters of a list</h2>
+        <div id="filters-host"></div>
+        <p class="cp-meta g-gap-top"><code id="filters-told"></code></p>
+        <footer>One call draws them from a list: a search, boxes with how many there would be, one of several, only those, and the order. The line below shows what the page is told.</footer>
+      </div>
+      <div class="card">
+        <h2>Stack</h2>
+        <div class="g-resizable"><div class="cp-stack"><span class="f-box">Heading row</span><span class="f-box">Content</span><span class="f-box">Content</span></div></div>
+        <footer><code>.cp-stack</code>: one column, one gap, a rule or a heading row spaced by that gap alone.</footer>
+      </div>
+      <div class="card" data-new>
+        <h2>Lines in a stack</h2>
+        <div class="g-resizable"><dl class="cp-facts"><dt>Machine</dt><dd>web-02, a cloud server</dd><dt>Paths</dt><dd><ul class="cp-stack" role="list" data-gap="tight"><li><code class="cp-mono">/srv/web</code></li><li><code class="cp-mono">/srv/api</code></li><li><code class="cp-mono">/srv/docs</code></li></ul></dd><dt>Follows</dt><dd><ul class="cp-stack" role="list" data-gap="tight"><li><code class="cp-mono">/srv/design</code></li><li><code class="cp-mono">/srv/release-notes</code></li></ul></dd></dl></div>
+        <footer><code>ul.cp-stack[data-gap="tight"]</code>: a list as lines at their own leading, with no marker or indent, at the size of what holds it, so the lines of one fact sit closer than two facts. An agent's paths in its facts, a conversation's reservations, a hero's lines. A <code>div</code> of blocks with <code>data-gap="tight"</code> keeps them 4px apart.</footer>
+      </div>
+      <div class="card">
+        <h2>Cluster</h2>
+        <div class="g-resizable"><div class="cp-cluster"><span class="f-box">Chip</span><span class="f-box">A longer chip</span><span class="f-box">Chip</span><span class="f-box">Button</span><span class="f-box">Chip</span></div></div>
+        <footer>A row that wraps: chips, buttons, facts on a line. It replaces each piece's own flex row.</footer>
+      </div>
+      <div class="card">
+        <h2>Side and main</h2>
+        <div class="g-resizable"><div class="cp-side-main" style="--cp-side-width: 9rem"><span class="f-box">Side</span><span class="f-box f-mid">Main</span></div></div>
+        <footer>A side column beside the rest, stacking above it once the rest would be narrower than half the box, with no media or container query: a poster beside its facts, a form's help beside it.</footer>
+      </div>
+      <div class="card g-wide" id="splitter" data-new>
+        <h2>Splitter</h2>
+        <div class="g-split" data-splitter-demo>
+          <span class="f-box" id="splitter-side">Side</span>
+          <div class="cp-splitter" role="separator" aria-label="Side" aria-controls="splitter-side"></div>
+          <span class="f-box f-mid">Main</span>
+        </div>
+        <footer><code>.cp-splitter</code> with <code>enhanceSplitter</code>: drag the line, or focus it and press Left, Right, Home or End. Drag the side more than 48px under its 96px minimum and let go to close it, the side dimmed while a release would close it, and press Enter to bring it back. A double-click puts its 10rem back. The app sizes the panes and stores the size; ui reports it.</footer>
+      </div>
+      <div class="card">
+        <h2>Auto grid</h2>
+        <div class="g-resizable"><div class="cp-grid" style="--cp-grid-min: 7rem"><span class="f-box">Card</span><span class="f-box">Card</span><span class="f-box">Card</span><span class="f-box">Card</span><span class="f-box">Card</span><span class="f-box">Card</span></div></div>
+        <footer>As many columns as fit at a minimum width each: cards, card links, covers. One column on a phone without a breakpoint.</footer>
+      </div>
+    </div>
+  </section>
+  <section class="g-section" id="screens">
+    <h2>Screens</h2>
+    <p class="g-note">Whole screens put together from the elements on the other pages, each once.</p>
+    <div class="g-grid">
+      <div class="card">
+        <h2><a href="sign-in.html">Sign-in</a></h2>
+        <p>A gate page outside the app frame: email address and password the same width, Show inside the password, a refusal that names neither half.</p>
+      </div>
+      <div class="card">
+        <h2><a href="setup.html">First-run setup</a></h2>
+        <p>Three steps with a step track, a connection test that blames the field at fault, and a finish worth marking once.</p>
+      </div>
+      <div class="card">
+        <h2><a href="settings.html">Settings</a></h2>
+        <p>Categories beside one category's form, settings that save at once, and a save bar that counts what is unsaved.</p>
+      </div>
+      <div class="card">
+        <h2><a href="search.html">Search</a></h2>
+        <p>Results that narrow as you type, with the matches marked and filters by kind; the twirl takes the magnifier's place while it searches.</p>
+      </div>
+      <div class="card" data-new>
+        <h2><a href="messages.html">Messages</a></h2>
+        <p>Conversations beside the open one, its reservations beside the feed, and a composer pinned under the newest message that never covers it.</p>
+      </div>
+      <div class="card">
+        <h2><a href="not-found.html">Not found</a></h2>
+        <p>A page that does not exist: what happened, and the one way back.</p>
+      </div>
+    </div>
+  </section>
+</main>

@@ -1,0 +1,11 @@
+/* A toolbar control that serves the rail's filters, shown only once the
+ * rail leaves: the Filters button and its Clear filters companion. */
+.cp-rail-toggle {
+  display: none;
+}
+
+@media (width < 60rem) {
+  .cp-rail-toggle {
+    display: inline-flex;
+  }
+}

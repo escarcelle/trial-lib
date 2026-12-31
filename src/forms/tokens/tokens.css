@@ -1,0 +1,177 @@
+/* A field of chosen values (@cplieger/ui/tokens): chips before the text
+ * input in one field box (field.css), wrapping as they grow, a single line
+ * one control tall beside other fields. */
+.cp-tokens {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--cp-space-1);
+  min-block-size: var(--cp-control-h);
+  padding: 0.25rem var(--cp-space-2);
+  cursor: text;
+}
+
+/* A disabled field's chips stay, in its disabled ink; @cplieger/ui/tokens
+ * ignores their Remove. On the box, as an anchor :has() restyles a shared
+ * set in Blink (has.node.test.ts). */
+.cp-tokens:has(> input:disabled) {
+  --cp-token-ink: var(--cp-ink-disabled);
+}
+
+.cp-tokens > .cp-icon {
+  margin-inline: 0.25rem 0.125rem;
+  color: var(--cp-ink-muted);
+}
+
+/* A loader at data-size="ui" stands in for the glass while results load,
+ * in its place, so the words beside it do not move. */
+.cp-tokens > .cp-loader {
+  margin-inline: 0.25rem 0.125rem;
+}
+
+.cp-tokens > input {
+  flex: 1 1 8rem;
+  min-inline-size: 6rem;
+  min-block-size: calc(var(--cp-control-h) - 0.75rem);
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: max(16px, var(--cp-text-ui));
+}
+
+@container style(--cp-pointer: fine) {
+  .cp-tokens > input {
+    font-size: var(--cp-text-ui);
+  }
+}
+
+/* At the coarse sizes each remove button's target (below) is the tier's hit
+ * size square around a 1.5rem button. The rows, the neighbours past a
+ * chip's 2px end and the field's edge sit that far apart, so no target
+ * covers another or leaves the field, and one line stays one control tall. */
+@container style(--cp-targets: coarse) {
+  .cp-tokens {
+    gap: calc(var(--cp-hit-min) - 1.5rem) calc((var(--cp-hit-min) - 1.5rem) / 2 - 2px);
+    padding-block: calc((var(--cp-hit-min) - 1.5rem) / 2);
+  }
+
+  .cp-tokens > input {
+    min-block-size: 1.5rem;
+  }
+}
+
+/* A chip: its words and a remove button inside its end, popping in as it
+ * arrives, shrinking away as it leaves, and shaking when added again (a
+ * still ring under reduced motion). */
+.cp-token {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.125rem;
+  min-block-size: 1.5rem;
+  padding-inline: var(--cp-space-2) 2px;
+  border-radius: var(--cp-radius-round);
+  background: var(--cp-selected);
+  color: var(--cp-token-ink, var(--cp-accent-12));
+  font-size: var(--cp-text-sm);
+  font-weight: var(--cp-weight-medium);
+  animation: cp-token-in 420ms var(--cp-ease-bounce);
+}
+
+/* One long word breaks inside the chip, not out of the field. */
+.cp-token > span {
+  overflow-wrap: anywhere;
+}
+
+.cp-token > button {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: 1.5rem;
+  block-size: 1.5rem;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+.cp-token > button > .cp-icon {
+  --cp-icon-size: var(--cp-icon-sm);
+}
+
+.cp-token > button:focus-visible {
+  outline: var(--cp-focus-w) solid var(--cp-focus-ring);
+  outline-offset: 1px;
+}
+
+.cp-token[data-cp-leaving] {
+  animation: cp-token-out 180ms var(--cp-ease-out) forwards;
+}
+
+.cp-token[data-cp-again] {
+  animation: cp-token-again 380ms var(--cp-ease-out);
+}
+
+@keyframes cp-token-in {
+  from {
+    opacity: 0;
+    scale: 0.4;
+  }
+}
+
+@keyframes cp-token-out {
+  to {
+    opacity: 0;
+    scale: 0.4;
+  }
+}
+
+@keyframes cp-token-again {
+  25% {
+    translate: -3px 0;
+  }
+
+  50% {
+    translate: 3px 0;
+  }
+
+  75% {
+    translate: -2px 0;
+  }
+}
+
+/* An outline, since forced colours keep its width and drop a shadow:
+ * https://www.w3.org/TR/css-color-adjust-1/#forced-colors-properties */
+@keyframes cp-token-ring {
+  0%,
+  100% {
+    outline: 0 solid var(--cp-focus-ring);
+  }
+
+  50% {
+    outline: var(--cp-focus-w) solid var(--cp-focus-ring);
+  }
+}
+
+/* With no animation running, a leaving chip goes at once. */
+@media (prefers-reduced-motion: reduce) {
+  .cp-token,
+  .cp-token[data-cp-leaving] {
+    animation: none;
+  }
+
+  .cp-token[data-cp-again] {
+    outline-offset: 1px;
+    animation: cp-token-ring 380ms var(--cp-ease-out);
+  }
+}
+
+@media (forced-colors: active) {
+  .cp-token {
+    border: var(--cp-line-w) solid CanvasText;
+  }
+}
