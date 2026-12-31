@@ -1,0 +1,274 @@
+<main class="play">
+  <header>
+    <h1>Overlays</h1>
+    <p>Everything that opens over the page: tips and menus next to what opened them, panels, dialogs in the middle, sheets from the side, a full-screen task and the command palette. Each is a native popover or dialog, so focus, Escape and the click outside are the platform's.</p>
+  </header>
+
+  <nav class="g-index" aria-label="On this page">
+    <a href="#inline">Next to their button</a><a href="#dialogs">Dialogs and sheets</a><a href="#palette-sec">Command palette</a>
+  <a href="#grouped">Grouped confirmation</a><a href="#keys-sec">Shortcuts</a></nav>
+
+  <section class="g-section" id="inline">
+    <h2>Next to their button</h2>
+    <div class="g-grid">
+      <div class="card" data-new>
+        <h2>Tooltip</h2>
+        <div class="stage">
+          <button class="cp-button" data-variant="quiet" type="button" aria-label="Refresh" data-cp-tip="Refresh"><span class="cp-icon" data-cp-icon="refresh-cw" aria-hidden="true"></span></button>
+          <button class="cp-button" data-variant="quiet" type="button" aria-label="Settings" data-cp-tip="Settings"><span class="cp-icon" data-cp-icon="settings" aria-hidden="true"></span></button>
+          <span>Seeders<button type="button" class="cp-info" data-cp-tip="People sharing the release right now" data-cp-tip-toggle><span class="cp-visually-hidden">About seeders</span></button></span>
+        </div>
+        <footer>Half a second after a mouse arrives, at once for the keyboard. An info glyph inside the word it explains toggles its tip on a tap, since a finger has no hover.</footer>
+      </div>
+      <div class="card" data-new>
+        <h2>Menu</h2>
+        <div class="stage">
+          <button class="cp-button" type="button" popovertarget="m-actions">Actions<span class="cp-icon" data-cp-icon="chevron-down" aria-hidden="true"></span></button>
+          <div class="cp-popover cp-menu" id="m-actions" popover role="menu" aria-label="Actions" data-wire="menu">
+            <button class="cp-list-row" role="menuitem" type="button" data-say="Search started"><span class="cp-icon" data-cp-icon="search" aria-hidden="true"></span>Search for a release<kbd>S</kbd></button>
+            <button class="cp-list-row" role="menuitem" type="button" data-say="Season refreshed"><span class="cp-icon" data-cp-icon="refresh-cw" aria-hidden="true"></span>Refresh this season</button>
+            <button class="cp-list-row" role="menuitem" type="button" data-say="Opened in Sonarr"><span class="cp-icon" data-cp-icon="external-link" aria-hidden="true"></span>Open in Sonarr</button>
+            <hr>
+            <button class="cp-list-row" role="menuitem" type="button" data-tone="danger" data-say="Removed from the library"><span class="cp-icon" data-cp-icon="trash-2" aria-hidden="true"></span>Remove from the library…</button>
+          </div>
+          <button class="cp-button" data-variant="quiet" type="button" popovertarget="m-sort"><span class="cp-icon" data-cp-icon="arrow-up-down" aria-hidden="true"></span>Sort</button>
+          <div class="cp-popover cp-menu" id="m-sort" popover role="menu" aria-label="Sort by" data-wire="menu">
+            <div class="cp-list-heading" aria-hidden="true">Sort by</div>
+            <button class="cp-list-row" role="menuitemradio" type="button" aria-checked="true">Title</button>
+            <button class="cp-list-row" role="menuitemradio" type="button" aria-checked="false">Last checked</button>
+            <button class="cp-list-row" role="menuitemradio" type="button" aria-checked="false">Size</button>
+          </div>
+        </div>
+        <footer>It grows from the corner nearest its button and flips when the page runs out. Arrows, Home, End and a first letter move through it; Enter runs an item and gives focus back.</footer>
+      </div>
+      <div class="card" data-new>
+        <h2>Menus that check, and menus of links</h2>
+        <div class="stage">
+          <button class="cp-button" data-variant="quiet" type="button" popovertarget="m-cols"><span class="cp-icon" data-cp-icon="columns-3" aria-hidden="true"></span>Columns</button>
+          <div class="cp-popover cp-menu" id="m-cols" popover role="menu" aria-label="Columns" data-wire="menu">
+            <button class="cp-list-row" role="menuitemcheckbox" type="button" aria-checked="true"><span class="cp-checkbox" aria-hidden="true"></span>Verdict</button>
+            <button class="cp-list-row" role="menuitemcheckbox" type="button" aria-checked="true"><span class="cp-checkbox" aria-hidden="true"></span>Size</button>
+            <button class="cp-list-row" role="menuitemcheckbox" type="button" aria-checked="false"><span class="cp-checkbox" aria-hidden="true"></span>Group</button>
+            <button class="cp-list-row" role="menuitemcheckbox" type="button" aria-checked="false"><span class="cp-checkbox" aria-hidden="true"></span>Last checked</button>
+          </div>
+          <button class="cp-button" data-variant="quiet" type="button" popovertarget="m-report">Report a problem<span class="cp-icon" data-cp-icon="chevron-down" aria-hidden="true"></span></button>
+          <div class="cp-popover cp-menu" id="m-report" popover role="menu" aria-label="Report a problem" data-wire="menu">
+            <a class="cp-list-row" role="menuitem" href="#inline">Wrong season mapping<span class="cp-badge" data-variant="quiet">suggested</span></a>
+            <a class="cp-list-row" role="menuitem" href="#inline">Missing entry<span class="cp-icon" data-cp-icon="external-link" aria-hidden="true"></span></a>
+          </div>
+        </div>
+        <footer>A checkbox item toggles and keeps the menu open; a link item goes somewhere and carries its tag or the external icon.</footer>
+      </div>
+      <div class="card" data-new>
+        <h2>Small confirmation and select panel</h2>
+        <div class="stage">
+          <button class="cp-button" type="button" popovertarget="pc-1"><span class="cp-icon" data-cp-icon="trash-2" aria-hidden="true"></span>Remove</button>
+          <div class="cp-popover cp-popconfirm" data-variant="panel" id="pc-1" popover data-say="Removed the label"><form><p>Remove this label from 3 entries?</p><div class="cp-cluster"><button class="cp-button" data-variant="primary" data-tone="danger" data-size="sm">Remove</button><button class="cp-button" data-size="sm" type="button" commandfor="pc-1" command="hide-popover">Keep it</button></div></form></div>
+          <button class="cp-button" type="button" popovertarget="sp-1"><span class="cp-icon" data-cp-icon="tag" aria-hidden="true"></span><span class="cp-icon" data-cp-icon="tag-filled" data-part="on" aria-hidden="true"></span><span data-part="label">Labels</span></button>
+          <div class="cp-popover cp-select-panel" data-variant="panel" id="sp-1" popover role="dialog" aria-label="Labels">
+            <form>
+              <input class="cp-input" aria-label="Filter labels" placeholder="Filter labels">
+              <ul role="listbox" id="sp-1-list" aria-label="Labels">
+                <li class="cp-list-row" role="option" aria-selected="false"><span class="cp-checkbox" aria-hidden="true"></span>Watch next</li>
+                <li class="cp-list-row" role="option" aria-selected="true"><span class="cp-checkbox" aria-hidden="true"></span>Rewatch</li>
+                <li class="cp-list-row" role="option" aria-selected="false"><span class="cp-checkbox" aria-hidden="true"></span>Dub wanted</li>
+                <li class="cp-list-row" role="option" aria-selected="false"><span class="cp-checkbox" aria-hidden="true"></span>Archive</li>
+              </ul>
+              <p class="cp-empty" hidden>No label matches.</p>
+              <div class="cp-cluster"><button class="cp-button" data-variant="primary" data-size="sm">Apply</button></div>
+            </form>
+          </div>
+        </div>
+        <footer>A short, reversible removal asks next to its button instead of in a dialog, with focus on Keep it. A select panel filters a checkable list and applies on Apply; Escape restores the old choice.</footer>
+      </div>
+      <div class="card" data-new>
+        <h2>Context menu</h2>
+        <ul class="cp-list" role="list" data-context>
+          <li data-name="Frieren"><div class="cp-list-row"><span class="cp-avatar" aria-hidden="true" data-harmony="2">FR</span><span class="cp-cell-stack"><span>Frieren: Beyond Journey's End</span><small>Right-click, or hold on touch</small></span><button class="cp-button" data-variant="quiet" data-size="sm" type="button" popovertarget="ctx-menu" aria-label="More for Frieren" data-cp-tip="More for Frieren"><span class="cp-icon" data-cp-icon="ellipsis" aria-hidden="true"></span></button></div></li>
+          <li data-name="Mushishi"><div class="cp-list-row"><span class="cp-avatar" aria-hidden="true" data-harmony="3">MU</span><span class="cp-cell-stack"><span>Mushishi</span><small>Right-click, or hold on touch</small></span><button class="cp-button" data-variant="quiet" data-size="sm" type="button" popovertarget="ctx-menu" aria-label="More for Mushishi" data-cp-tip="More for Mushishi"><span class="cp-icon" data-cp-icon="ellipsis" aria-hidden="true"></span></button></div></li>
+        </ul>
+        <div class="cp-popover cp-menu" id="ctx-menu" popover="manual" role="menu" aria-label="Row actions" data-wire="menu">
+          <button class="cp-list-row" role="menuitem" type="button" data-say="Copied the title"><span class="cp-icon" data-cp-icon="copy" aria-hidden="true"></span>Copy title</button>
+          <button class="cp-list-row" role="menuitem" type="button" data-say="Pinned"><span class="cp-icon" data-cp-icon="pin" aria-hidden="true"></span>Pin to the top</button>
+          <button class="cp-list-row" role="menuitem" type="button" data-tone="danger" data-say="Removed"><span class="cp-icon" data-cp-icon="trash-2" aria-hidden="true"></span>Remove…</button>
+        </div>
+        <footer>The same menu at the pointer: a right click, or a finger held still for half a second, which selects no text and lifts into no browser menu. Near the bottom of the screen it opens above the finger, and it stays clear of an on-screen keyboard. Every row's ⋯ button opens it too, for a keyboard and for anyone who does not know to hold.</footer>
+      </div>
+      <div class="card" data-new>
+        <h2>Panel</h2>
+        <div class="stage">
+          <button class="cp-button" type="button" popovertarget="p-filters"><span class="cp-icon" data-cp-icon="funnel" aria-hidden="true"></span><span class="cp-icon" data-cp-icon="funnel-filled" data-part="on" aria-hidden="true"></span>Filters<span class="cp-badge"><span class="cp-visually-hidden">, </span>2<span class="cp-visually-hidden"> on</span></span></button>
+          <div class="cp-popover" data-variant="panel" id="p-filters" popover aria-label="Filters" data-filter-panel>
+            <fieldset class="cp-choices"><legend class="cp-label">Verdict</legend>
+              <label class="cp-list-row"><input class="cp-checkbox" type="checkbox" checked><span>Not the best</span></label>
+              <label class="cp-list-row"><input class="cp-checkbox" type="checkbox" checked><span>Missing</span></label>
+              <label class="cp-list-row"><input class="cp-checkbox" type="checkbox"><span>On an alt</span></label>
+            </fieldset>
+            <div class="cp-cluster"><button class="cp-button" data-variant="primary" data-size="sm" type="button" popovertarget="p-filters" popovertargetaction="hide" data-panel-show>Show 42</button><button class="cp-button" data-variant="quiet" data-size="sm" type="button" data-panel-clear>Clear</button></div>
+          </div>
+        </div>
+        <footer>A small form next to its button, for a choice that does not need the whole screen. A click outside closes it. While any filter is on, the button takes the accent: its funnel fills and its count turns solid.</footer>
+      </div>
+    </div>
+  </section>
+
+  <section class="g-section" id="dialogs">
+    <h2>Dialogs and sheets</h2>
+    <p>On a phone, the dialogs in the middle rise from the bottom instead.</p>
+    <div class="g-grid">
+      <div class="card" data-new>
+        <h2>Dialog</h2>
+        <div class="stage"><button class="cp-button" type="button" commandfor="d-rename" command="show-modal">Rename the instance…</button></div>
+        <dialog class="cp-dialog" id="d-rename" data-keep-typed data-says="Renamed" aria-labelledby="d-rename-title">
+          <form>
+            <header><h2 id="d-rename-title">Rename the instance</h2><button class="cp-button" data-variant="quiet" type="button" commandfor="d-rename" command="close" aria-label="Close"><span class="cp-icon" data-cp-icon="x" aria-hidden="true"></span></button></header>
+            <div class="cp-dialog-body"><div class="cp-field"><label class="cp-label" for="d-rename-name">Name</label><input class="cp-input" id="d-rename-name" value="Release tracker" autofocus></div></div>
+            <footer><button class="cp-button" type="button" commandfor="d-rename" command="close">Cancel</button><button class="cp-button" data-variant="primary" type="submit">Rename</button></footer>
+          </form>
+        </dialog>
+        <footer>Focus starts in the field it holds and returns to the button on close. A press outside closes it, unless the name was changed: then it shakes and keeps the words.</footer>
+      </div>
+      <div class="card" data-new>
+        <h2>A message, kept until you drop it</h2>
+        <div class="stage"><button class="cp-button" type="button" commandfor="d-message" command="show-modal"><span class="cp-icon" data-cp-icon="pencil" aria-hidden="true"></span>New message…</button></div>
+        <dialog class="cp-dialog" id="d-message" data-keep-typed aria-labelledby="d-message-title">
+          <form data-guard-message>
+            <header><h2 id="d-message-title">New message</h2><button class="cp-button" data-variant="quiet" type="button" commandfor="d-message" command="close" aria-label="Close"><span class="cp-icon" data-cp-icon="x" aria-hidden="true"></span></button></header>
+            <div class="cp-dialog-body cp-stack">
+              <div class="cp-field">
+                <label class="cp-label" for="d-message-to">To</label>
+                <div class="cp-tokens" data-tokens="message-to" data-suggest="d-message-list"><input id="d-message-to" placeholder="Add a recipient"></div>
+                <ul class="cp-popover cp-listbox" id="d-message-list" role="listbox" popover="manual" aria-label="Recipients">
+                  <li class="cp-list-row" role="option" id="dmsg-all">Announcements</li>
+                  <li class="cp-list-row" role="option" id="dmsg-mira">@mira</li>
+                  <li class="cp-list-row" role="option" id="dmsg-otto">@otto<small>Dormant</small></li>
+                </ul>
+              </div>
+              <div class="cp-field"><label class="cp-label" for="d-message-subject">Subject</label><input class="cp-input" id="d-message-subject" name="subject"></div>
+              <div class="cp-field"><label class="cp-label" for="d-message-body">Message</label><textarea class="cp-input" data-wire="textarea" id="d-message-body" name="body" rows="4"></textarea></div>
+            </div>
+            <footer><button class="cp-button" type="button" commandfor="d-message" command="close">Cancel</button><button class="cp-button" data-variant="primary" type="submit">Send</button></footer>
+          </form>
+        </dialog>
+        <footer>Write something, then press Escape, Cancel or Close: it asks "Discard this message?", and Keep writing keeps every word. A press outside shakes instead of asking. Send closes it with no question, and with nothing written it closes at once.</footer>
+      </div>
+      <div class="card" data-new>
+        <h2>Confirmation</h2>
+        <div class="stage"><button class="cp-button" data-variant="primary" data-tone="danger" type="button" commandfor="d-delete" command="show-modal"><span class="cp-icon" data-cp-icon="trash-2" aria-hidden="true"></span>Remove 3 entries…</button></div>
+        <dialog class="cp-dialog" data-variant="confirm" data-tone="danger" id="d-delete" data-says="3 entries removed" role="alertdialog" aria-labelledby="d-delete-title" aria-describedby="d-delete-body">
+          <form method="dialog">
+            <div class="cp-dialog-body"><span class="cp-icon" data-cp-icon="triangle-alert" aria-hidden="true"></span><div><h2 id="d-delete-title">Remove 3 entries?</h2><p id="d-delete-body">They leave the library here; the files and Sonarr stay as they are.</p></div></div>
+            <footer><button class="cp-button" type="button" commandfor="d-delete" command="close" autofocus>Keep them</button><button class="cp-button" data-variant="primary" data-tone="danger" type="submit" value="delete">Remove</button></footer>
+          </form>
+        </dialog>
+        <footer>Its buttons say what they do. Focus starts on the safe one, and only Escape or a button closes it.</footer>
+      </div>
+      <div class="card" data-new>
+        <h2>Questions from script</h2>
+        <div class="stage"><div class="cp-cluster"><button class="cp-button" data-tone="danger" type="button" data-ask="danger">Revoke the key…</button><button class="cp-button" type="button" data-ask="unchecked">Apply anyway…</button><button class="cp-button" type="button" data-ask="value">Rename the passkey…</button></div></div>
+        <footer>Asked by <code>ask()</code>. A danger answer is red and focus starts on declining. An unchecked change is neither: its answer stays the plain primary and focus still starts on declining. A value question focuses its field, and Enter answers.</footer>
+      </div>
+      <div class="card" data-new>
+        <h2>Sheet</h2>
+        <div class="stage"><button class="cp-button" type="button" commandfor="d-sheet" command="show-modal"><span class="cp-icon" data-cp-icon="panel-right" aria-hidden="true"></span>Episode details</button></div>
+        <dialog class="cp-dialog" data-variant="sheet" id="d-sheet" aria-labelledby="d-sheet-title" closedby="any" data-says="Grabbing the best release">
+          <form>
+            <header><h2 id="d-sheet-title" tabindex="-1" autofocus>S01E04, The Land Where Souls Rest</h2><button class="cp-button" data-variant="quiet" type="button" commandfor="d-sheet" command="close" aria-label="Close"><span class="cp-icon" data-cp-icon="x" aria-hidden="true"></span></button></header>
+            <div class="cp-dialog-body">
+              <dl class="cp-facts"><dt>File</dt><dd><code class="cp-mono">Frieren.S01E04.1080p.BluRay.mkv</code></dd><dt>Size</dt><dd>1.4 GB</dd><dt>Audio</dt><dd>Japanese, English</dd><dt>Subtitles</dt><dd>English (signs and songs), English</dd><dt>Checked</dt><dd><time data-ago="3600"></time></dd></dl>
+            </div>
+            <footer><button class="cp-button" type="button" commandfor="d-sheet" command="close">Close</button><button class="cp-button" data-variant="primary" type="submit">Grab the best</button></footer>
+          </form>
+        </dialog>
+        <footer>From the inline end, at full height; across the window on a phone. For detail that keeps the list in view. A press anywhere outside closes it.</footer>
+      </div>
+      <div class="card" data-new>
+        <h2>Filter sheet</h2>
+        <div class="stage g-row-inline"><button class="cp-button" type="button" commandfor="d-filters" command="show-modal" data-filters-open><span class="cp-icon" data-cp-icon="funnel" aria-hidden="true"></span><span class="cp-icon" data-cp-icon="funnel-filled" data-part="on" aria-hidden="true"></span><span data-part="label">Filters, 1</span></button><button class="cp-button" data-variant="quiet" type="button" data-filters-clear>Clear filters</button></div>
+        <dialog class="cp-dialog" data-variant="sheet" id="d-filters" aria-labelledby="d-filters-title" closedby="any" data-filter-sheet data-total="412">
+          <form method="dialog">
+            <header><h2 id="d-filters-title">Filters</h2><button class="cp-button" data-variant="quiet" type="button" commandfor="d-filters" command="close" aria-label="Close"><span class="cp-icon" data-cp-icon="x" aria-hidden="true"></span></button></header>
+            <div class="cp-dialog-body">
+              <fieldset class="cp-choices"><legend class="cp-label">Verdict</legend>
+                <label class="cp-list-row"><input class="cp-checkbox" type="checkbox" name="verdict" value="best"><span>On the best</span></label>
+                <label class="cp-list-row"><input class="cp-checkbox" type="checkbox" name="verdict" value="not" checked><span>Not the best</span></label>
+                <label class="cp-list-row"><input class="cp-checkbox" type="checkbox" name="verdict" value="missing"><span>Missing</span></label>
+              </fieldset>
+              <fieldset class="cp-choices"><legend class="cp-label">Kind</legend>
+                <label class="cp-list-row"><input class="cp-radio" type="radio" name="kind" value="all" checked><span>All</span></label>
+                <label class="cp-list-row"><input class="cp-radio" type="radio" name="kind" value="tv"><span>TV</span></label>
+                <label class="cp-list-row"><input class="cp-radio" type="radio" name="kind" value="film"><span>Films</span></label>
+              </fieldset>
+            </div>
+            <footer><button class="cp-button" type="button" data-sheet-clear>Clear all</button><button class="cp-button" data-variant="primary" type="submit" value="apply" data-sheet-apply>Show 33 results</button></footer>
+          </form>
+        </dialog>
+        <footer>Below 60rem the rail's filters move into this sheet behind a Filters button that carries the count. With two groups it stages: the foot says how many results the choice would show, and a screen reader hears each new count, “Show 33 results” applies it all at once, and Close, Escape or a press outside put back what was there.</footer>
+      </div>
+    </div>
+  </section>
+
+  <section class="g-section" id="keys-sec">
+    <h2>Keyboard shortcuts</h2>
+    <div class="g-grid">
+      <div class="card" data-new>
+        <h2>Shortcut list</h2>
+        <div class="stage"><div class="cp-stack">
+          <button class="cp-button" type="button" commandfor="keys" command="show-modal"><span class="cp-icon" data-cp-icon="keyboard" aria-hidden="true"></span>Shortcuts, or press <kbd>?</kbd></button>
+          <div class="cp-setting"><div><label class="cp-label" for="keys-on">Single-key shortcuts</label></div><input class="cp-switch" id="keys-on" type="checkbox" role="switch" checked data-demo-keys-on></div>
+          <ul class="cp-list" role="list" data-density="compact" aria-label="Library" data-demo-keys-rows><li><div class="cp-list-row"><input class="cp-checkbox" type="checkbox" aria-label="Select Frieren"><span class="cp-cell-stack"><a href="#keys-sec">Frieren</a></span><span data-part="end">2023</span></div></li><li><div class="cp-list-row"><input class="cp-checkbox" type="checkbox" aria-label="Select Mushishi"><span class="cp-cell-stack"><a href="#keys-sec">Mushishi</a></span><span data-part="end">2005</span></div></li><li><div class="cp-list-row"><input class="cp-checkbox" type="checkbox" aria-label="Select Ping Pong the Animation"><span class="cp-cell-stack"><a href="#keys-sec">Ping Pong the Animation</a></span><span data-part="end">2014</span></div></li></ul>
+        </div></div>
+        <dialog class="cp-dialog" id="keys" aria-labelledby="keys-title" closedby="any">
+          <div data-part="frame">
+            <header><h2 id="keys-title">Keyboard shortcuts</h2><button class="cp-button" data-variant="quiet" type="button" commandfor="keys" command="close" aria-label="Close"><span class="cp-icon" data-cp-icon="x" aria-hidden="true"></span></button></header>
+            <div class="cp-dialog-body"><div class="cp-keys"><p>Release tracker 3.0.0</p></div></div>
+          </div>
+        </dialog>
+        <footer>One map holds every key; the list ? opens is drawn from it. G then P goes to the palette, J and K move between the rows, X selects one, and H hands on the task on the next card. No single key fires while typing in a field, and the switch turns them all off, leaving Ctrl K.</footer>
+      </div>
+      <div class="card" data-new>
+        <h2>Cannot use now</h2>
+        <div class="stage"><div class="cp-stack">
+          <div class="cp-setting"><div><label class="cp-label" for="own-task">You own the task</label></div><input class="cp-switch" id="own-task" type="checkbox" role="switch" data-demo-own></div>
+          <div class="cp-stack"><button class="cp-button" type="button" aria-disabled="true" aria-describedby="hand-why" data-demo-hand>Hand on</button><small id="hand-why">Only the task's owner hands it on.</small></div>
+          <div class="cp-group"><button class="cp-button" data-variant="quiet" type="button" aria-label="Delete the task" aria-disabled="true" data-cp-tip="Sign in again to delete the task"><span class="cp-icon" data-cp-icon="trash-2" aria-hidden="true"></span></button></div>
+        </div></div>
+        <footer>A control the person may not use now keeps its focus and says why: Hand on under itself, the icon-only Delete in its tip, which a tap shows too. A click, Enter, Space and the H shortcut do nothing, and the shortcut moves focus to Hand on, where its reason is read. Turn on the switch and Hand on acts.</footer>
+      </div>
+    </div>
+  </section>
+
+  <section class="g-section" id="palette-sec">
+    <h2>Command palette</h2>
+    <div class="g-grid">
+      <div class="card" data-new>
+        <h2>Jump to anything</h2>
+        <div class="stage"><button class="cp-button" type="button" commandfor="palette" command="show-modal"><span class="cp-icon" data-cp-icon="command" aria-hidden="true"></span>Open, or press <kbd>Ctrl</kbd> <kbd>K</kbd></button></div>
+        <dialog class="cp-dialog cp-palette" id="palette" aria-label="Command palette" closedby="any">
+          <div class="cp-palette-field"><span class="cp-icon" data-cp-icon="search" aria-hidden="true"></span><input aria-label="Search actions and pages" placeholder="Search actions and pages"></div>
+          <ul role="listbox" id="palette-list" aria-label="Actions">
+            <li class="cp-list-row" role="option" id="pa-1"><span class="cp-icon" data-cp-icon="library" aria-hidden="true"></span><span>Go to the library</span><kbd>G L</kbd></li>
+            <li class="cp-list-row" role="option" id="pa-2"><span class="cp-icon" data-cp-icon="radio-tower" aria-hidden="true"></span><span>Go to releases</span><kbd>G R</kbd></li>
+            <li class="cp-list-row" role="option" id="pa-3"><span class="cp-icon" data-cp-icon="refresh-cw" aria-hidden="true"></span><span>Run a full check</span></li>
+            <li class="cp-list-row" role="option" id="pa-4"><span class="cp-icon" data-cp-icon="sun-moon" aria-hidden="true"></span><span>Switch the theme</span></li>
+            <li class="cp-list-row" role="option" id="pa-5"><span class="cp-icon" data-cp-icon="settings" aria-hidden="true"></span><span>Open settings</span><kbd>,</kbd></li>
+            <li class="cp-list-row" role="option" id="pa-6"><span class="cp-icon" data-cp-icon="log-out" aria-hidden="true"></span><span>Sign out</span></li>
+          </ul>
+          <p class="cp-empty" hidden>No action matches.</p>
+        </dialog>
+        <footer>For an app with many places and actions. Typing narrows the list; arrows move; Enter runs.</footer>
+      </div>
+    </div>
+  </section>
+
+  <section class="g-section" id="grouped">
+    <h2>Confirmation with groups</h2>
+    <div class="g-grid">
+      <div class="card" data-new>
+        <h2>Delete in groups</h2>
+        <div class="stage"><button class="cp-button" data-variant="primary" data-tone="danger" type="button" data-ask="grouped"><span class="cp-icon" data-cp-icon="trash-2" aria-hidden="true"></span>Delete subtitles…</button></div>
+        <footer>Asked by <code>ask()</code> with <code>choices</code>. No group is chosen for you. The button counts the files the chosen groups hold, and stays disabled until something is chosen. Escape or Keep them deletes nothing.</footer>
+      </div>
+    </div>
+  </section>
+</main>

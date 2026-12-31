@@ -1,0 +1,293 @@
+<main class="play">
+  <header>
+    <h1>Navigation</h1>
+    <p>How a person moves through an app: the header and the rail, content tabs, breadcrumbs, pages of results, and sections that open in place.</p>
+  </header>
+
+  <nav class="g-index" aria-label="On this page"><a href="#frame">Header, rail and status line</a><a href="#status">Header status</a><a href="#tabs">Tabs</a><a href="#paths">Breadcrumbs and pages</a><a href="#sections">Sections</a><a href="#detail">Master and detail</a><a href="#compact">Compact width</a></nav>
+
+  <section class="g-section" id="frame">
+    <h2>Header, rail and status line</h2>
+    <div class="g-grid">
+      <div class="card g-wide" data-new>
+        <h2>Header</h2>
+        <div class="g-mini-header">
+          <a class="cp-skip" href="#hs-next">Skip to Next status</a>
+          <header class="cp-header">
+            <a class="cp-wordmark" href="#frame" data-demo-wordmark><span class="cp-mark" aria-hidden="true">R</span><span class="cp-hidden-narrow">Release tracker</span></a>
+            <nav class="cp-nav" aria-label="Main, Header card">
+              <a class="cp-nav-item" href="#frame"><span class="cp-icon" data-cp-icon="layout-dashboard" aria-hidden="true"></span><span class="cp-nav-label">Overview</span></a>
+              <a class="cp-nav-item" href="#frame" aria-current="page"><span class="cp-icon" data-cp-icon="library" aria-hidden="true"></span><span class="cp-nav-label">Library</span></a>
+              <a class="cp-nav-item" href="#frame"><span class="cp-icon" data-cp-icon="radio-tower" aria-hidden="true"></span><span class="cp-nav-label">Releases</span><span class="cp-badge">12<span class="cp-visually-hidden"> new</span></span></a>
+            </nav>
+            <div class="cp-toolbar">
+              <button class="cp-header-status" type="button" data-state="ok" popovertarget="p-status"><span>All good</span></button>
+              <div class="cp-popover cp-status-panel" data-variant="panel" id="p-status" popover></div>
+              <button class="cp-button cp-toggle" data-variant="quiet" data-kind="theme" type="button" aria-label="Dark theme" aria-pressed="false" data-cp-tip="Switch to dark" data-theme-toggle><span class="cp-icon" data-cp-icon="sun" aria-hidden="true"></span><span class="cp-icon" data-cp-icon="moon" data-part="on" aria-hidden="true"></span></button>
+              <button class="cp-button" data-variant="quiet" type="button" aria-label="Search, Ctrl K" data-cp-tip="Search (Ctrl K)" data-demo-search><span class="cp-icon" data-cp-icon="search" aria-hidden="true"></span></button>
+              <button class="cp-button" data-variant="quiet" type="button" aria-label="Settings" data-cp-tip="Settings" data-demo-cog><span class="cp-icon" data-cp-icon="settings" aria-hidden="true"></span></button>
+              <button class="cp-button cp-account" data-variant="quiet" type="button" aria-label="CP, account" popovertarget="m-account" aria-haspopup="menu"><span class="cp-avatar" data-size="sm">CP</span></button>
+              <div class="cp-popover cp-menu" id="m-account" popover role="menu" aria-label="Account" data-wire="menu">
+                <div class="cp-list-heading" aria-hidden="true">Signed in as cplieger</div>
+                <a class="cp-list-row" role="menuitem" href="#frame" data-say="Account opened"><span class="cp-icon" data-cp-icon="user" aria-hidden="true"></span>Account and security</a>
+                <hr>
+                <button class="cp-list-row" role="menuitem" type="button" data-say="Signed out"><span class="cp-icon" data-cp-icon="log-out" aria-hidden="true"></span>Sign out</button>
+              </div>
+            </div>
+          </header>
+        </div>
+        <div class="g-row-inline g-gap-top"><button class="cp-button" id="hs-next" type="button" data-status-demo>Next status</button></div>
+        <dialog class="cp-dialog" id="nav-keys" aria-labelledby="nav-keys-title" closedby="any">
+          <form method="dialog">
+            <header><h2 id="nav-keys-title">Keyboard shortcuts</h2><button class="cp-button" data-variant="quiet" type="button" commandfor="nav-keys" command="close" aria-label="Close"><span class="cp-icon" data-cp-icon="x" aria-hidden="true"></span></button></header>
+            <div class="cp-dialog-body"><div class="cp-keys"></div></div>
+          </form>
+        </dialog>
+        <footer>The first Tab stop is a skip link, hidden until focused: here Skip to Next status, in an app Skip to the content. The brand colour carries the header. Its status button opens a panel that does not trap focus: Tab past its end closes it. The theme button switches between light and dark in one press, its icon turning to the new one; System stays a choice in Settings. From 40rem to 60rem the destinations keep only their icons, and under 40rem they move to a bar at the window's foot, each an icon over its word. Releases carries a count of what is new in the bar's own ink, so it shows on any brand colour, and sits on its icon's corner in the bar under 40rem. The account button is the avatar alone, ringed so it stands off the bar whatever its colour; its menu holds who is signed in and Sign out. The status is a tone, a glyph and a word: problems, Offline with a dashed edge, a warning, Working and All good, the first that holds winning; Next status steps through them, each step a model handed to the header status module. Only Working breathes, twice as it starts and then still, and not at all under reduced motion. At compact width the detail hides and waits in the panel, the state's words staying. The module says a worse state with its cause, Offline and the return to All good, politely, and never the work. Press the mark five times for its flip and its stars. The settings cog turns one tooth when pressed and rests looking as it started.</footer>
+      </div>
+      <div class="card g-wide" data-new>
+        <h2>Jump to an entry</h2>
+        <div class="cp-field"><label class="cp-label" for="jump-in">Search the library</label>
+          <div class="cp-input-row" data-jump="jump-list"><div class="cp-search" data-wire="search"><input class="cp-input" id="jump-in" role="combobox" aria-expanded="false" aria-controls="jump-options" aria-autocomplete="list" placeholder="Title, year or group"><button class="cp-button" data-variant="quiet" type="button" aria-label="Clear"></button></div><button class="cp-button" type="button" data-jump-go>Search</button></div>
+          <div class="cp-popover cp-listbox" id="jump-list" popover="manual"><ul id="jump-options" role="listbox" aria-label="Entries">
+            <li class="cp-list-row" role="option" id="j-1"><span class="cp-cover" data-harmony="2"><span class="cp-icon" data-cp-icon="tv" aria-hidden="true"></span></span><strong>Frieren: Beyond Journey's End</strong><small>2023 · TV · On the best</small></li>
+            <li class="cp-list-row" role="option" id="j-2"><span class="cp-cover" data-harmony="3"><span class="cp-icon" data-cp-icon="tv" aria-hidden="true"></span></span><strong>Mushishi</strong><small>2005 · TV · On an alt</small></li>
+            <li class="cp-list-row" role="option" id="j-3"><span class="cp-cover" data-harmony="1"><span class="cp-icon" data-cp-icon="film" aria-hidden="true"></span></span><strong>The Boy and the Heron</strong><small>2023 · Film · On the best</small></li>
+          </ul><p class="cp-empty" hidden></p></div>
+        </div>
+        <footer>One value: options with a cover, a title and a line of facts. The first Escape closes the list, the second clears the field; the count, or that nothing matches, is announced once typing stops. Search opens the first match.</footer>
+      </div>
+      <div class="card" data-new>
+        <h2>Rail</h2>
+        <aside class="cp-rail" aria-label="Filters">
+          <div><h3 class="cp-list-heading" id="rail-verdict">Verdict</h3><ul class="cp-list" role="list" aria-labelledby="rail-verdict" data-surface="plain" data-divider="none" data-density="control"><li><label class="cp-list-row"><input class="cp-checkbox" type="checkbox" name="rail-verdict" value="on-the-best" checked><span class="cp-swatch" data-tone="success"></span><span class="cp-cell-stack">On the best</span><span data-part="end"><span class="cp-badge" data-variant="quiet">268</span></span></label></li><li><label class="cp-list-row"><input class="cp-checkbox" type="checkbox" name="rail-verdict" value="older-revision"><span class="cp-swatch" data-tone="warning"></span><span class="cp-cell-stack">Older revision</span><span data-part="end"><span class="cp-badge" data-variant="quiet">17</span></span></label></li><li><label class="cp-list-row"><input class="cp-checkbox" type="checkbox" name="rail-verdict" value="missing"><span class="cp-swatch" data-tone="danger"></span><span class="cp-cell-stack">Missing</span><span data-part="end"><span class="cp-badge" data-variant="quiet">9</span></span></label></li></ul></div>
+          <div><h3 class="cp-list-heading" id="rail-source">Source</h3><ul class="cp-list" role="list" aria-labelledby="rail-source" data-surface="plain" data-divider="none" data-density="control"><li><label class="cp-list-row"><input class="cp-checkbox" type="checkbox" name="rail-source" value="sonarr"><span class="cp-swatch" data-tone="accent"></span><span class="cp-cell-stack">Sonarr</span><span data-part="end"><span class="cp-badge" data-variant="quiet">351</span></span></label></li><li><label class="cp-list-row"><input class="cp-checkbox" type="checkbox" name="rail-source" value="radarr"><span class="cp-swatch" data-tone="neutral"></span><span class="cp-cell-stack">Radarr</span><span data-part="end"><span class="cp-badge" data-variant="quiet">61</span></span></label></li></ul></div>
+          <div><h3 class="cp-list-heading" id="rail-monitored">Monitored</h3><ul class="cp-list" role="list" aria-labelledby="rail-monitored" data-surface="plain" data-divider="none" data-density="control"><li><label class="cp-list-row"><input class="cp-radio" type="radio" name="rail-monitored" value="any" checked><span class="cp-cell-stack">Any</span><span data-part="end"><span class="cp-badge" data-variant="quiet">412</span></span></label></li><li><label class="cp-list-row"><input class="cp-radio" type="radio" name="rail-monitored" value="yes"><span class="cp-cell-stack">Yes</span><span data-part="end"><span class="cp-badge" data-variant="quiet">351</span></span></label></li><li><label class="cp-list-row"><input class="cp-radio" type="radio" name="rail-monitored" value="no"><span class="cp-cell-stack">No</span><span data-part="end"><span class="cp-badge" data-variant="quiet">61</span></span></label></li></ul></div>
+        </aside>
+        <footer>The library's rail, with filters and their counts: under each heading a plain list of control rows, a checkbox row for each filter that is on or off, and for a group whose values exclude each other a radio row each, Any first. A press anywhere on a row checks it, and the arrows move a radio group's choice. Below 60rem the rail leaves for a Filters button that opens it as a sheet, so on a window that narrow this card is empty.</footer>
+      </div>
+      <div class="card g-wide" data-new>
+        <h2>Status line</h2>
+        <div class="cp-status g-statusline"><span>412 entries</span><span>All sources reachable</span><span data-state="late">Late: the 14:00 check has not run</span></div>
+        <footer>The frame's last line: facts about the whole app, and a late state with its glyph and word.</footer>
+      </div>
+    </div>
+  </section>
+
+  <section class="g-section" id="status">
+    <h2>Header status</h2>
+    <div class="g-grid">
+      <div class="card g-wide" data-new>
+        <h2>The pill's words</h2>
+        <div class="g-mini-header">
+          <header class="cp-header">
+            <div class="cp-toolbar" data-hs-states></div>
+          </header>
+        </div>
+        <div class="g-row-inline g-gap-top"><button class="cp-button" data-size="sm" type="button" data-hs-drop>Drop the stream</button></div>
+        <footer>Each pill is kept by the module from a model: an urgent condition by name with the problem count, problems with the work beside them, warnings only, several running, nothing at all, and one item running with its progress. Drop the last pill's stream and it keeps its state while it reads Reconnecting…, turns offline after 10 seconds, and its panel then says what time its rows are from, with Retry. On a phone each pill shows its glyph alone.</footer>
+      </div>
+      <div class="card g-wide" data-new>
+        <h2>An urgent condition</h2>
+        <div class="g-mini-header">
+          <header class="cp-header">
+            <a class="cp-wordmark" href="#status"><span class="cp-mark" aria-hidden="true">G</span><span class="cp-hidden-narrow">Message hub</span></a>
+            <div class="cp-toolbar">
+              <button class="cp-header-status" type="button" popovertarget="hs-urgent-panel" data-hs-urgent><span>All good</span></button>
+              <div class="cp-popover cp-status-panel" data-variant="panel" id="hs-urgent-panel" popover data-hs-urgent-panel></div>
+            </div>
+          </header>
+        </div>
+        <div class="cp-stack g-gap-top" data-gap="tight">
+          <div class="cp-stack" data-gap="tight" hidden data-hs-banner></div>
+          <div class="cp-notice" data-variant="banner" data-tone="neutral"><span class="cp-icon" data-cp-icon="info" aria-hidden="true"></span><span>The hub was updated. Reload to use the new version.</span><button class="cp-button" data-size="sm" type="button">Reload</button></div>
+        </div>
+        <footer>An urgent condition takes the pill's words by name, comes first in the panel and stands as the banner on every screen, which the module writes before the app's own banners. One has its reasons and a link to its docs; the other has its last-seen time and a link to where it is fixed. Urgent is how far a condition reaches, not how bad it is: the pending restart is an urgent warning, so its banner comes after the problems' in the warning tone.</footer>
+      </div>
+      <div class="card g-wide" data-new>
+        <h2>Status panel</h2>
+        <div class="g-mini-header">
+          <header class="cp-header">
+            <a class="cp-wordmark" href="#status"><span class="cp-mark" aria-hidden="true">S</span><span class="cp-hidden-narrow">Release scout</span></a>
+            <div class="cp-toolbar">
+              <button class="cp-header-status" type="button" popovertarget="hs-panel" data-hs-pill><span>All good</span></button>
+              <div class="cp-popover cp-status-panel" data-variant="panel" id="hs-panel" popover data-hs-panel></div>
+            </div>
+          </header>
+        </div>
+        <footer>The pill and its panel follow the app's model: a problem, a warning, one scan running and the recent events. SeaDex's row links to its status block below: pressing it closes the panel, and the block's heading takes focus. Cancel on the scan reads Cancelling… until the scan leaves, and the idle line then shows the next check.</footer>
+      </div>
+      <div class="card g-wide" data-new>
+        <h2>Starts in the panel</h2>
+        <div class="g-mini-header">
+          <header class="cp-header">
+            <a class="cp-wordmark" href="#status"><span class="cp-mark" aria-hidden="true">S</span><span class="cp-hidden-narrow">Release scout</span></a>
+            <div class="cp-toolbar">
+              <button class="cp-header-status" type="button" popovertarget="hs-starts-panel" data-hs-starts><span>All good</span></button>
+              <div class="cp-popover cp-status-panel" data-variant="panel" id="hs-starts-panel" popover data-hs-starts-panel></div>
+            </div>
+          </header>
+        </div>
+        <footer>The work a person can start from the panel comes first in it, one button per start that the module keeps, each with its glyph and its tip. Quick check reads Starting… while the app accepts it, then the check shows under Running, the pill counts it, and its Cancel stands in the button's place until it has ended. Full check turns its glyph while it starts, then is refused, so the reason stands under it and is said. Refresh now cannot start just after a refresh: it stays focusable with its reason under it, the same reason is its tip to a mouse, the keys and a tap, and pressing it starts nothing.</footer>
+      </div>
+      <div class="card g-wide" data-new>
+        <h2>A component's status</h2>
+        <div class="cp-stack">
+          <ul class="cp-list" role="list" aria-labelledby="cs-sonarr">
+            <li><div class="cp-list-row"><span class="cp-icon" data-cp-icon="tv" aria-hidden="true"></span><div class="cp-cell-stack"><h3 id="cs-sonarr" tabindex="-1">Sonarr</h3><small>Answered in 140 ms, checked <time data-ago="60"></time></small></div><span data-part="end"><span class="cp-state" data-tone="success"><span class="cp-icon" data-cp-icon="circle-check" aria-hidden="true"></span>OK</span></span><details><summary>Show details</summary><div class="cp-stack"><dl class="cp-facts"><dt>Version</dt><dd>4.0.15</dd><dt>Checked</dt><dd>Every 5 minutes</dd><dt>Fails after</dt><dd>2 failed checks in a row</dd><dt>Series watched</dt><dd>212</dd></dl><div data-state-history="sssssssssssswsssssssssss" data-name="Sonarr, the last 24 checks"></div></div></details></div></li>
+          </ul>
+          <ul class="cp-list" role="list" aria-labelledby="cs-seadex">
+            <li><div class="cp-list-row"><span class="cp-icon" data-cp-icon="radio-tower" aria-hidden="true"></span><div class="cp-cell-stack"><h3 id="cs-seadex" tabindex="-1">SeaDex</h3><small>Its API answers 503 Service Unavailable</small><small>Since <time data-ago="2700"></time></small></div><span data-part="end"><span class="cp-state" data-tone="danger"><span class="cp-icon" data-cp-icon="circle-x" aria-hidden="true"></span>Failing</span></span><div class="cp-cluster" data-part="actions"><button class="cp-button" data-size="sm" type="button" data-hs-test><span class="cp-icon" data-cp-icon="refresh-cw" aria-hidden="true"></span><span class="cp-icon" data-cp-icon="spinner-arc" data-part="busy" aria-hidden="true"></span><span class="cp-icon" data-cp-icon="check" data-part="done" aria-hidden="true"></span><span class="cp-roll">Test again</span></button><a class="cp-button" data-size="sm" href="#status">Open SeaDex's status page</a></div><details open><summary>Show details</summary><div class="cp-stack"><dl class="cp-facts"><dt>Last answer</dt><dd>503 Service Unavailable</dd><dt>Checked</dt><dd>Every 15 minutes</dd><dt>Fails after</dt><dd>2 unanswered checks in a row</dd><dt>Releases waiting</dt><dd>14</dd></dl><div data-state-history="sssssssssssssssssssswddd" data-name="SeaDex, the last 24 checks"></div><figure class="cp-chart" data-hs-chart><figcaption>SeaDex's answer time, the last 24 hours</figcaption></figure></div></details></div></li>
+          </ul>
+        </div>
+        <footer>One block per component the app depends on, a one-row list. While it is OK it shows its heading row, a line of facts and its state, its details shut. While it is not, its reason and since when stand under its name, its remedies on a line of their own, and its details open on its facts, its last 24 checks and its answer time. Its details say how often it is checked and how many checks in a row turn it Failing. The heading is where a problem's link in the status panel lands, and takes focus there. Test again fails here, as SeaDex still answers 503.</footer>
+      </div>
+      <div class="card" data-new>
+        <h2>Outside the page</h2>
+        <div class="g-buttons">
+          <button class="cp-button" type="button" data-attention-add>Add one</button>
+          <button class="cp-button" type="button" data-attention-clear>Clear</button>
+        </div>
+        <div class="g-row-inline g-gap-top"><label><input class="cp-switch" type="checkbox" role="switch" data-attention-variant> Variant icon</label></div>
+        <footer>The count shows outside the page: Add one puts it first in this tab's title, and on the app's icon badge when the gallery is installed. The switch turns the tab icon to a variant drawn here, a dot, and Clear takes the count away. Leaving the page puts the title and icon back.</footer>
+      </div>
+    </div>
+  </section>
+
+  <section class="g-section" id="tabs">
+    <h2>Content tabs</h2>
+    <div class="g-grid">
+      <div class="card g-wide" data-new>
+        <h2>Tabs that slide</h2>
+        <div class="cp-tabs" role="tablist" aria-label="Item" data-tabs>
+          <button class="cp-tab" role="tab" type="button" aria-selected="true" aria-controls="tp-1" id="t-1">Episodes</button>
+          <button class="cp-tab" role="tab" type="button" aria-selected="false" aria-controls="tp-2" id="t-2" tabindex="-1">Subtitles</button>
+          <button class="cp-tab" role="tab" type="button" aria-selected="false" aria-controls="tp-3" id="t-3" tabindex="-1">Timing</button>
+          <button class="cp-tab" role="tab" type="button" aria-selected="false" aria-controls="tp-4" id="t-4" tabindex="-1">History</button>
+        </div>
+        <div class="cp-panel" role="tabpanel" id="tp-1" aria-labelledby="t-1">Episodes: 28, all on the best release.</div>
+        <div class="cp-panel" role="tabpanel" id="tp-2" aria-labelledby="t-2" hidden>Subtitles: English, French.</div>
+        <div class="cp-panel" role="tabpanel" id="tp-3" aria-labelledby="t-3" hidden>Timing: 0 cues out of sync.</div>
+        <div class="cp-panel" role="tabpanel" id="tp-4" aria-labelledby="t-4" hidden>History: 12 events this month.</div>
+        <p class="g-note g-gap-top">When a panel loads only once it is chosen, the same tabs move focus with the arrows and select on Enter or Space:</p>
+        <div class="cp-tabs" role="tablist" aria-label="Entry" data-tabs="manual">
+          <button class="cp-tab" role="tab" type="button" aria-selected="true" aria-controls="tm-1" id="tm-t1">Overview</button>
+          <button class="cp-tab" role="tab" type="button" aria-selected="false" aria-controls="tm-2" id="tm-t2" tabindex="-1">Releases</button>
+          <button class="cp-tab" role="tab" type="button" aria-selected="false" aria-controls="tm-3" id="tm-t3" tabindex="-1">History</button>
+        </div>
+        <div class="cp-panel" role="tabpanel" id="tm-1" aria-labelledby="tm-t1">Overview: loaded.</div>
+        <div class="cp-panel" role="tabpanel" id="tm-2" aria-labelledby="tm-t2" hidden></div>
+        <div class="cp-panel" role="tabpanel" id="tm-3" aria-labelledby="tm-t3" hidden></div>
+        <footer>One kind of tabs, with the sliding pill. When the panels are already on the page, the arrows move along the tabs and select. When a panel loads only once chosen, the arrows move focus and Enter or Space selects (the WAI-ARIA tabs pattern's manual activation), so arrowing past a tab never starts a load. The pill moves; the panels never animate.</footer>
+      </div>
+      <div class="card g-wide" data-new>
+        <h2>Page header and tabs as links</h2>
+        <div>
+          <nav class="cp-crumbs" aria-label="Breadcrumb"><a href="#tabs">Library</a><span aria-current="page">Frieren</span></nav>
+          <div class="cp-heading-row">
+            <div><h3 class="g-h1">Frieren: Beyond Journey's End</h3><p class="cp-meta">28 episodes, all on the best release.</p></div>
+            <div class="cp-toolbar"><button class="cp-button" type="button">Refresh</button><button class="cp-button" data-variant="primary" type="button">Find subtitles</button></div>
+          </div>
+          <nav class="cp-tabs" aria-label="Frieren" data-tabs-router><a href="#tabs" aria-current="page">Episodes</a><a href="#tabs">Subtitles</a><a href="#tabs">Timing</a><a href="#tabs">History</a></nav>
+        </div>
+        <footer>The crumbs, then the title with its line of facts against the screen's actions. When each tab is its own address, the tabs are links in a nav, the current one aria-current, in the same look as the tabs above: the pill slides when a router moves aria-current, as a press here does. ARIA tabs are for panels on one page.</footer>
+      </div>
+    </div>
+  </section>
+
+  <section class="g-section" id="paths">
+    <h2>Breadcrumbs and pages</h2>
+    <div class="g-grid">
+      <div class="card" data-new>
+        <h2>Breadcrumbs</h2>
+        <nav class="cp-crumbs" aria-label="Breadcrumb, three levels"><a href="#paths">Library</a><a href="#paths">Frieren</a><span aria-current="page">Season 1</span></nav>
+        <footer>For a place two or more levels down.</footer>
+      </div>
+      <div class="card">
+        <h2>Pages</h2>
+        <nav class="cp-pager" aria-label="Pages"><span>21 to 40 of 412</span><a class="cp-button" data-size="sm" href="#paths">Previous</a><a class="cp-button" data-size="sm" href="#paths">Next</a></nav>
+        <footer>Previous and Next with the range, as links, so Back works.</footer>
+      </div>
+      <div class="card" data-new>
+        <h2>Links to related pages</h2>
+        <nav class="cp-cluster" data-gap="tight" aria-label="Frieren elsewhere"><a class="cp-filter-chip" href="#paths">Releases</a><a class="cp-filter-chip" href="#paths">Activity</a><a class="cp-filter-chip" href="#paths" rel="external">Sonarr<span class="cp-visually-hidden">, opens Sonarr</span></a><a class="cp-filter-chip" href="#paths" rel="external">AniList<span class="cp-visually-hidden">, opens AniList</span></a></nav>
+        <footer>The filter chip's pill as a link. Its mark comes from rel: a chevron stays in the app, the external mark leaves it.</footer>
+      </div>
+    </div>
+  </section>
+
+  <section class="g-section" id="sections">
+    <h2>Sections that open in place</h2>
+    <div class="g-grid">
+      <div class="card g-wide" data-new>
+        <h2>Accordion</h2>
+        <div class="cp-segmented" data-wire="pill" role="radiogroup" aria-label="Sections open" data-accordion-mode="acc-seasons"><label>One at a time<input type="radio" name="acc-mode" value="one" checked></label><label>Any number<input type="radio" name="acc-mode" value="any"></label></div>
+        <div class="cp-accordion g-gap-top" id="acc-seasons">
+          <div class="cp-accordion-section"><details name="seasons" open><summary>Season 1<span class="cp-badge" data-variant="quiet">28<span class="cp-visually-hidden"> episodes</span></span><span class="cp-chip" data-tone="success"><span class="cp-icon" data-cp-icon="circle-check" aria-hidden="true"></span>On the best</span></summary><div>28 episodes, BD remux, dual audio.</div></details><button class="cp-button" data-variant="quiet" data-size="sm" type="button" popovertarget="m-season" aria-label="Season 1 actions"><span class="cp-icon" data-cp-icon="ellipsis" aria-hidden="true"></span></button></div>
+          <div class="cp-accordion-section"><details name="seasons"><summary>Season 2<span class="cp-badge" data-variant="quiet">12<span class="cp-visually-hidden"> episodes</span></span><span class="cp-chip" data-tone="warning"><span class="cp-icon" data-cp-icon="triangle-alert" aria-hidden="true"></span>Older revision</span></summary><div>12 episodes; a v2 release fixes the subtitles of episode 7.</div></details><button class="cp-button" data-variant="quiet" data-size="sm" type="button" popovertarget="m-season" aria-label="Season 2 actions"><span class="cp-icon" data-cp-icon="ellipsis" aria-hidden="true"></span></button></div>
+          <div class="cp-accordion-section"><details name="seasons"><summary>Specials<span class="cp-badge" data-variant="quiet">2<span class="cp-visually-hidden"> episodes</span></span></summary><div>2 specials, not in Sonarr.</div></details><button class="cp-button" data-variant="quiet" data-size="sm" type="button" popovertarget="m-season" aria-label="Specials actions"><span class="cp-icon" data-cp-icon="ellipsis" aria-hidden="true"></span></button></div>
+        </div>
+        <div class="cp-popover cp-menu" id="m-season" popover role="menu" aria-label="Season actions" data-wire="menu">
+          <button class="cp-list-row" role="menuitem" type="button" data-say="Finding subtitles for the season"><span class="cp-icon" data-cp-icon="captions" aria-hidden="true"></span>Find subtitles</button>
+          <button class="cp-list-row" role="menuitem" type="button" data-say="Timing check started"><span class="cp-icon" data-cp-icon="clock" aria-hidden="true"></span>Fix timing…</button>
+          <button class="cp-list-row" role="menuitem" type="button" data-say="Season refreshed"><span class="cp-icon" data-cp-icon="refresh-cw" aria-hidden="true"></span>Refresh</button>
+        </div>
+        <footer>The boxed form of the one disclosure look: native details in one box. Each header holds the name, a quiet count and a chip, and the stylesheet draws the chevron, which turns as the section opens and turns back as it shuts. One at a time shares a name, so opening one closes the others; Any number lets each open and close on its own. A section's menu sits beside its summary, not in it, so opening the menu never opens or closes the section, and a long title wraps short of its button. Switching to One at a time writes the shared name, which keeps the first open section and shuts the others.</footer>
+      </div>
+      <div class="card" data-new>
+        <h2>Disclosure</h2>
+        <div class="cp-stack" data-disclosures>
+          <p>Grabbed Arid's BD release.</p>
+          <details><summary>What changed</summary><p>Replaced the web release by Arid's BD remux: 24 episodes, dual audio.</p></details>
+          <details><summary>Show details</summary><dl class="cp-facts"><dt>Last walk</dt><dd>03:00, 412 series</dd><dt>Took</dt><dd>2 min 10 s</dd></dl></details>
+          <details><summary>Server</summary><dl class="cp-facts"><dt>Requests</dt><dd>1,204 an hour</dd><dt>Errors</dt><dd>3</dd><dt>p95 latency</dt><dd>84 ms</dd><dt>Memory</dt><dd>212 MB</dd></dl></details>
+        </div>
+        <footer>The inline form of the one disclosure look: any native details takes it with no class. Its summary reads in the accent with the chevron before its words, pointing where the words run, and turns down as it opens. Its hit area reaches the minimum, and the stylesheet glides it open and shut where the browser can glide a height.</footer>
+      </div>
+    </div>
+  </section>
+
+  <section class="g-section" id="detail">
+    <h2>Master and detail</h2>
+    <p>A list with its selected item's detail docked beside it at wide width, and the same detail in a full-height sheet below it. The address names the open item: a press or a link to it opens it. The open detail is one panel, so a press on another row changes what it shows without adding to history, and Close or Back returns to the list.</p>
+    <div class="card g-wide" data-new>
+      <div class="g-resizable">
+        <div class="cp-list-detail" id="md">
+          <ul class="cp-list" role="list" aria-label="Library">
+            <li><a class="cp-list-row" href="#md/frieren" data-title="Frieren: Beyond Journey's End" data-meta="TV, 2023, 28 episodes, on the best release" data-episodes="28 episodes, all on the best release." data-subtitles="English and French, both in sync."><span class="cp-avatar" aria-hidden="true" data-harmony="2">FR</span><span class="cp-cell-stack"><span>Frieren: Beyond Journey's End</span><small>28 episodes</small></span><span class="cp-icon" data-cp-icon="chevron-right" aria-hidden="true"></span></a></li>
+            <li><a class="cp-list-row" href="#md/mushishi" data-title="Mushishi" data-meta="TV, 2005, 26 episodes, on an alt release" data-episodes="26 episodes, on an alt release." data-subtitles="English, 2 episodes out of sync."><span class="cp-avatar" aria-hidden="true" data-harmony="3">MU</span><span class="cp-cell-stack"><span>Mushishi</span><small>26 episodes</small></span><span class="cp-icon" data-cp-icon="chevron-right" aria-hidden="true"></span></a></li>
+            <li><a class="cp-list-row" href="#md/heron" data-title="The Boy and the Heron" data-meta="Film, 2023, on the best release" data-episodes="A film, on the best release." data-subtitles="English, in sync."><span class="cp-avatar" aria-hidden="true" data-harmony="1">BH</span><span class="cp-cell-stack"><span>The Boy and the Heron</span><small>Film</small></span><span class="cp-icon" data-cp-icon="chevron-right" aria-hidden="true"></span></a></li>
+          </ul>
+          <section class="cp-detail" hidden aria-labelledby="md-title">
+            <header>
+              <h3 id="md-title" tabindex="-1">Frieren: Beyond Journey's End</h3>
+              <button class="cp-button" data-variant="quiet" type="button" data-detail-close aria-label="Close" data-cp-tip="Close"><span class="cp-icon" data-cp-icon="x" aria-hidden="true"></span></button>
+            </header>
+            <div class="cp-detail-body">
+              <p class="cp-meta" id="md-meta">TV, 2023, 28 episodes, on the best release</p>
+              <div class="cp-tabs" role="tablist" aria-label="Detail" id="md-tabs">
+                <button class="cp-tab" role="tab" type="button" id="md-t1" aria-controls="md-p1" aria-selected="true">Episodes</button>
+                <button class="cp-tab" role="tab" type="button" id="md-t2" aria-controls="md-p2" aria-selected="false" tabindex="-1">Subtitles</button>
+              </div>
+              <div class="cp-panel" role="tabpanel" id="md-p1" aria-labelledby="md-t1">28 episodes, all on the best release.</div>
+              <div class="cp-panel" role="tabpanel" id="md-p2" aria-labelledby="md-t2" hidden>English and French, both in sync.</div>
+            </div>
+          </section>
+        </div>
+      </div>
+      <footer>The detail docks beside the list once the frame is 52rem wide; drag the frame's corner narrower to open the same detail in a full-height sheet at the inline end, across the whole window on a phone. Opening focuses the detail's heading; Close, Escape, a press outside the sheet or Back returns focus to the row's link.</footer>
+    </div>
+  </section>
+
+  <section class="g-section" id="compact">
+    <h2>At compact width</h2>
+    <div class="g-grid">
+      <div class="card" id="bottom-nav" data-new>
+        <h2>Bottom navigation</h2>
+        <p class="cp-cluster"><a class="cp-button" href="frame-bottom-nav.html" data-demo>Open an app at a phone's width</a></p>
+        <footer>Below 40rem the header's nav moves to a bar at the window's foot, each destination an icon over its word, up to four of them, and a count sits on its icon's corner. A nav anywhere else, such as in the rail, stays where it is. The demo page opens at a phone's width in a preview tab, and the library's own rules draw the bar under 40rem; in a wider window, narrow it to see the bar.</footer>
+      </div>
+    </div>
+  </section>
+
+</main>

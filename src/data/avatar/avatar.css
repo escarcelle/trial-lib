@@ -1,0 +1,23 @@
+/* An avatar: a person's initials on a harmony fill (harmony.css), so a
+ * list of people tells them apart without a hand-picked hue. */
+.cp-avatar {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  inline-size: 2rem;
+  block-size: 2rem;
+  border-radius: 30%;
+  font-size: var(--cp-text-xs);
+  font-weight: var(--cp-weight-heading);
+}
+
+.cp-avatar[data-size="sm"] {
+  inline-size: 1.75rem;
+  block-size: 1.75rem;
+}
+
+@media (forced-colors: active) {
+  .cp-avatar {
+    border: var(--cp-line-w) solid CanvasText;
+  }
+}

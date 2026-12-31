@@ -1,0 +1,151 @@
+/* Fields: the boundary is the 3:1 step, so a field is findable without its
+ * label. Inputs stay 16px on touch so iOS does not zoom. */
+/* One column no child can widen: a row of a field and a button shrinks
+ * the field instead of pushing past a phone's width. */
+.cp-field {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--cp-space-1);
+}
+
+.cp-label {
+  font-weight: var(--cp-weight-medium);
+}
+
+.cp-help {
+  color: var(--cp-ink-muted);
+  font-size: var(--cp-text-xs);
+}
+
+.cp-required {
+  color: var(--cp-ink-muted);
+  font-weight: var(--cp-weight-body);
+}
+
+.cp-input {
+  --cp-surface: var(--cp-surface-raised);
+
+  min-block-size: var(--cp-control-h);
+  padding-inline: var(--cp-space-3);
+  border: var(--cp-line-w) solid var(--cp-field-edge);
+  border-radius: var(--cp-radius-control);
+  background: var(--cp-surface-raised);
+  color: var(--cp-ink);
+  font: inherit;
+  font-size: max(16px, var(--cp-text-ui));
+}
+
+@container style(--cp-pointer: fine) {
+  .cp-input {
+    font-size: var(--cp-text-ui);
+  }
+}
+
+/* A date or time field is exactly one control tall: its edit fields and
+ * picker button size themselves per engine and platform, so a minimum alone
+ * lets it outgrow the controls beside it. */
+input.cp-input:is([type^="date"], [type="time"]) {
+  block-size: var(--cp-control-h);
+  padding-block: 0;
+}
+
+/* A box that holds a field among its parts: a fixed part, chips, or a
+ * stepper's buttons. Its edge is drawn over the parts, not as its border: a
+ * border would take the parts below the control height, short of a
+ * finger's target, and a part's fill would cover an inset shadow. */
+:is(.cp-affix, .cp-tokens, .cp-stepper) {
+  --cp-surface: var(--cp-surface-raised);
+
+  position: relative;
+  border-radius: var(--cp-radius-control);
+  background: var(--cp-surface-raised);
+  color: var(--cp-ink);
+}
+
+:is(.cp-affix, .cp-tokens, .cp-stepper)::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: var(--cp-line-w) solid var(--cp-field-edge);
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+/* The field's states, the same for a field and for a box by its field. */
+.cp-input,
+:is(.cp-affix, .cp-tokens, .cp-stepper) {
+  --cp-field-edge: var(--cp-border-strong);
+}
+
+.cp-input:is(:user-invalid, [aria-invalid="true"]),
+:is(.cp-affix, .cp-tokens, .cp-stepper):has(> input:user-invalid),
+:is(.cp-affix, .cp-tokens, .cp-stepper):has(> input[aria-invalid="true"]) {
+  --cp-field-edge: var(--cp-danger-8);
+  --cp-field-ring: var(--cp-danger-9);
+}
+
+.cp-input[data-tone="warning"],
+:is(.cp-affix, .cp-tokens, .cp-stepper):has(> input[data-tone="warning"]) {
+  --cp-field-edge: var(--cp-warning-8);
+  --cp-field-ring: var(--cp-warning-9);
+}
+
+/* A focused field reads like a focused button: a ring outside its edge
+ * with a gap, in the accent or its state's colour, and the edge in the
+ * ring's colour. WebKit focuses a date or time field's part, and the field
+ * then never matches :focus-visible, so those ring while focus is within. */
+.cp-input:focus-visible,
+input.cp-input:is([type^="date"], [type="time"]):focus-within,
+:is(.cp-affix, .cp-tokens, .cp-stepper):has(> input:focus-visible) {
+  --cp-field-edge: var(--cp-field-ring, var(--cp-focus-ring));
+
+  outline: var(--cp-focus-w) solid var(--cp-field-edge);
+  outline-offset: var(--cp-focus-offset);
+}
+
+@media (forced-colors: active) {
+  .cp-input:focus-visible,
+  input.cp-input:is([type^="date"], [type="time"]):focus-within,
+  :is(.cp-affix, .cp-tokens, .cp-stepper):has(> input:focus-visible) {
+    outline-color: Highlight;
+  }
+}
+
+/* A field that takes no input reads as such: a sunken fill, a quiet edge
+ * and disabled ink, the same as a disabled segment. */
+.cp-input:disabled,
+:is(.cp-affix, .cp-tokens, .cp-stepper):has(> input:disabled) {
+  --cp-field-edge: var(--cp-line);
+
+  background: var(--cp-fill);
+  color: var(--cp-ink-disabled);
+  cursor: not-allowed;
+}
+
+/* A field's error: text under the field, tied to it by aria-describedby. */
+.cp-field-error {
+  display: flex;
+  gap: var(--cp-space-1);
+  align-items: start;
+  color: var(--cp-danger-11);
+  font-size: var(--cp-text-xs);
+  font-weight: var(--cp-weight-medium);
+}
+
+.cp-field-error > .cp-icon {
+  --cp-icon-size: var(--cp-icon-sm);
+
+  margin-block-start: 0.0625rem;
+}
+
+/* An error written without its icon, as @cplieger/ui/form writes one, draws
+ * the danger glyph itself. */
+.cp-field-error:not(:has(> .cp-icon))::before {
+  content: "";
+  flex: none;
+  inline-size: var(--cp-icon-sm);
+  block-size: var(--cp-icon-sm);
+  margin-block-start: 0.0625rem;
+  background: currentcolor;
+  mask: url("../icons/svg/circle-x.svg") center / contain no-repeat;
+}

@@ -1,0 +1,41 @@
+/* Machine text to copy, such as a key shown once: the text in a box with
+ * Copy attached as one element, one control tall. */
+.cp-code {
+  --cp-surface: var(--cp-surface-page);
+
+  display: flex;
+  align-items: stretch;
+  gap: var(--cp-space-2);
+  block-size: var(--cp-control-h);
+  padding-inline-start: var(--cp-space-3);
+  border: var(--cp-line-w) solid var(--cp-line);
+  border-radius: var(--cp-radius-control);
+  background: var(--cp-surface-page);
+}
+
+.cp-code > code {
+  flex: 1;
+  align-self: center;
+  min-inline-size: 0;
+  overflow-x: auto;
+  font-family: var(--cp-font-mono);
+  font-size: 0.92em;
+  white-space: nowrap;
+  scrollbar-width: thin;
+}
+
+.cp-code > .cp-copy {
+  position: relative;
+  flex: none;
+  min-block-size: 0;
+  border: 0;
+  border-inline-start: var(--cp-line-w) solid var(--cp-line);
+  border-radius: 0;
+  border-start-end-radius: calc(var(--cp-radius-control) - var(--cp-line-w));
+  border-end-end-radius: calc(var(--cp-radius-control) - var(--cp-line-w));
+}
+
+/* The check marked data-part="done" stands in for the drawing while done. */
+:where(.cp-copy) > .cp-icon[data-part] {
+  display: none;
+}

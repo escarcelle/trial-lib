@@ -1,0 +1,27 @@
+/* A field with a fixed part of its value beside it, such as https:// or a
+ * unit: one box (field.css), one control tall, the fixed part outside what
+ * is typed. */
+.cp-affix {
+  display: flex;
+  align-items: stretch;
+  block-size: var(--cp-control-h);
+  overflow: hidden;
+}
+
+.cp-affix > .cp-input {
+  flex: 1;
+  min-inline-size: 0;
+  border: 0;
+  border-radius: 0;
+  outline: none;
+}
+
+.cp-affix > span {
+  display: grid;
+  place-items: center;
+  padding-inline: var(--cp-space-3);
+  background: var(--cp-fill);
+  color: var(--cp-ink-muted);
+  font-size: var(--cp-text-sm);
+  white-space: nowrap;
+}

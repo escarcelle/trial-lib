@@ -1,0 +1,162 @@
+/* A job's progress through named steps: an <ol> whose steps each carry
+ * data-state ("done", "current" or "todo"), a bar above each name. The
+ * current step's bar is the native <progress> it holds, which fills from
+ * the line's start and says its value to a screen reader. */
+.cp-track {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  gap: var(--cp-space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--cp-text-xs);
+}
+
+.cp-track > li {
+  --cp-track-todo: var(--cp-fill);
+  --cp-track-done: var(--cp-accent);
+  --cp-track-rest: var(--cp-track-todo);
+  --cp-track-now: var(--cp-ink);
+
+  display: grid;
+  gap: var(--cp-space-1);
+  color: var(--cp-ink-muted);
+  overflow-wrap: anywhere;
+}
+
+.cp-track > li::before {
+  content: "";
+  block-size: var(--cp-bar-h);
+  border-radius: var(--cp-radius-bar);
+  background: var(--cp-track-todo);
+}
+
+.cp-track > li[data-state="done"]::before {
+  background: var(--cp-track-done);
+}
+
+.cp-track > li:has(> progress)::before {
+  content: none;
+}
+
+/* First in its step's grid, where the drawn bar stands in the others. */
+.cp-track > li > progress {
+  order: -1;
+  inline-size: 100%;
+  block-size: var(--cp-bar-h);
+  margin: 0;
+  appearance: none;
+  border: 0;
+  border-radius: var(--cp-radius-bar);
+  background: var(--cp-track-rest);
+  color: var(--cp-track-done);
+  overflow: hidden;
+}
+
+.cp-track > li > progress::-webkit-progress-bar {
+  background: var(--cp-track-rest);
+}
+
+.cp-track > li > progress::-webkit-progress-value {
+  background: currentcolor;
+}
+
+.cp-track > li > progress::-moz-progress-bar {
+  background: currentcolor;
+}
+
+.cp-track > li[data-state="current"] {
+  color: var(--cp-track-now);
+  font-weight: var(--cp-weight-medium);
+}
+
+/* A kept track, the last known state of a job no longer reporting, goes
+ * grey, its current step solid; a .cp-kept line under it says when it was
+ * true. A track in a kept list or table row is kept with its row. */
+.cp-track:is([data-kept], :where(.cp-list-row, .cp-table tr)[data-kept] *) > li {
+  --cp-track-todo: var(--cp-neutral-5);
+  --cp-track-done: var(--cp-neutral-8);
+  --cp-track-rest: var(--cp-neutral-8);
+  --cp-track-now: var(--cp-ink-muted);
+}
+
+.cp-kept {
+  display: flex;
+  align-items: center;
+  gap: var(--cp-space-1);
+  min-inline-size: 0;
+  margin: 0;
+  color: var(--cp-ink-muted);
+  font-size: var(--cp-text-xs);
+  /* Its date's spaces do not break, so a narrow tile breaks inside it. */
+  overflow-wrap: anywhere;
+}
+
+/* After any block markKept kept: a track, facts, a meter or a group. */
+[data-kept] + .cp-kept {
+  margin-block-start: var(--cp-space-2);
+}
+
+.cp-kept::before {
+  content: "";
+  flex: none;
+  inline-size: var(--cp-icon-sm);
+  block-size: var(--cp-icon-sm);
+  background: currentcolor;
+  mask: url("../icons/svg/clock.svg") center / contain no-repeat;
+}
+
+/* The compact form in a table row: the current step's glyph and name, its
+ * data-cp-tip naming every step. */
+.cp-track-compact {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--cp-space-1);
+  min-block-size: var(--cp-hit-min);
+  padding: 0 var(--cp-space-1);
+  border: 0;
+  border-radius: var(--cp-radius-control);
+  background: none;
+  color: var(--cp-accent-11);
+  font-size: var(--cp-text-sm);
+  font-variant-numeric: tabular-nums;
+  font-weight: var(--cp-weight-medium);
+}
+
+.cp-track-compact:is([data-kept], :where(.cp-list-row, .cp-table tr)[data-kept] *) {
+  color: var(--cp-ink-muted);
+}
+
+@media (forced-colors: active) {
+  .cp-track > li {
+    --cp-track-todo: Canvas;
+    --cp-track-done: Highlight;
+    --cp-track-rest: Canvas;
+  }
+
+  .cp-track:is([data-kept], :where(.cp-list-row, .cp-table tr)[data-kept] *) > li {
+    --cp-track-todo: Canvas;
+    --cp-track-done: GrayText;
+    --cp-track-rest: Canvas;
+  }
+
+  .cp-track > li::before,
+  .cp-track > li > progress {
+    forced-color-adjust: none;
+    border: 1px solid CanvasText;
+  }
+
+  .cp-kept::before {
+    background: CanvasText;
+  }
+
+  /* Forced colours drop the accent ink that marks it a control. */
+  .cp-track-compact {
+    border: var(--cp-line-w) solid ButtonBorder;
+  }
+
+  .cp-track-compact:is([data-kept], :where(.cp-list-row, .cp-table tr)[data-kept] *) {
+    color: GrayText;
+  }
+}

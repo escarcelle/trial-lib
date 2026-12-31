@@ -1,0 +1,42 @@
+/* Every in-flow surface is one line and no fill (design.md), so a chart in
+ * one takes the surface around it. */
+.cp-panel,
+.cp-figure,
+.cp-accordion,
+.cp-list-detail > .cp-detail,
+.cp-table-scroll,
+.cp-list-scroll,
+.cp-list {
+  border: var(--cp-line-w) solid var(--cp-line);
+  border-radius: var(--cp-radius-surface);
+}
+
+/* A flush panel scrolls a wide table inside itself so the page never
+ * scrolls sideways. */
+.cp-panel {
+  padding: var(--cp-space-4);
+}
+
+.cp-panel[data-flush] {
+  position: relative;
+  padding: 0;
+  overflow-x: auto;
+}
+
+/* Stretched taller than its children, as a grid or flex item is, a stack
+ * keeps them at their own heights from its start: a grid's rows would
+ * otherwise share the extra height. Before .cp-toolbar and .cp-heading-row,
+ * so an element that is also one of those keeps its own layout. */
+.cp-stack {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: var(--cp-space-4);
+}
+
+.cp-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--cp-space-2);
+}
