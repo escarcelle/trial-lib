@@ -1,0 +1,89 @@
+/* A file field is a button and a filename, not a text input: no field box,
+ * just the styled Browse button with its label beside it, vertically centred. */
+.cp-input[type="file"] {
+  display: flex;
+  align-items: center;
+  min-block-size: var(--cp-control-h);
+  padding-inline: 0;
+  border: 0;
+  background: transparent;
+}
+
+.cp-input[type="file"]::file-selector-button {
+  min-block-size: calc(var(--cp-control-h) - 0.25rem);
+  margin: 0 var(--cp-space-3) 0 0;
+  padding: 0 var(--cp-space-3);
+  border: 0;
+  border-radius: calc(var(--cp-radius-control) - 0.125rem);
+  background: var(--cp-fill);
+  color: var(--cp-ink);
+  font: inherit;
+  font-weight: var(--cp-weight-medium);
+  cursor: pointer;
+}
+
+/* A drop zone: a file field's label as a dashed area, so a press anywhere
+ * opens the picker and files dropped on it are taken
+ * (@escarcelle/ui/file). A drag over it lifts its icon. */
+.cp-drop {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: var(--cp-space-2);
+  padding: var(--cp-space-6) var(--cp-space-4);
+  border: 2px dashed var(--cp-border-strong);
+  border-radius: var(--cp-radius-surface);
+  color: var(--cp-ink-muted);
+  text-align: center;
+  cursor: pointer;
+  transition:
+    border-color var(--cp-dur-micro) var(--cp-ease-out),
+    background-color var(--cp-dur-micro) var(--cp-ease-out);
+}
+
+.cp-drop > .cp-icon {
+  --cp-icon-size: var(--cp-icon-lg);
+
+  color: var(--cp-accent);
+  transition: translate var(--cp-dur-medium) var(--cp-ease-spring);
+}
+
+.cp-drop[data-cp-over] {
+  border-color: var(--cp-accent);
+  background: var(--cp-selected);
+}
+
+.cp-drop[data-cp-over] > .cp-icon {
+  translate: 0 -0.25rem;
+}
+
+/* Under reduced motion the edge and the fill show the drag alone. */
+@media (prefers-reduced-motion: reduce) {
+  .cp-drop[data-cp-over] > .cp-icon {
+    translate: none;
+  }
+}
+
+/* The field stays in the page, so it keeps focus and its form, but out of
+ * sight: the zone draws its ring. */
+.cp-drop > input[type="file"] {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  opacity: 0;
+}
+
+.cp-drop:has(> input:focus-visible) {
+  outline: var(--cp-focus-w) solid var(--cp-focus-ring);
+  outline-offset: var(--cp-focus-offset);
+}
+
+@media (forced-colors: active) {
+  .cp-drop {
+    border-color: CanvasText;
+  }
+
+  .cp-drop:has(> input:focus-visible) {
+    outline-color: Highlight;
+  }
+}

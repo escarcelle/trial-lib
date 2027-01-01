@@ -1,0 +1,173 @@
+/* A button group: buttons joined into one control, a thin line between them,
+ * the outer corners rounded. It presses as one, because a part that scaled
+ * alone would open a gap at its seam. It stays as wide as its parts in a grid
+ * or a flex column too, such as a form, where it would otherwise stretch. */
+:is(.cp-group, .cp-split) {
+  display: inline-flex;
+  inline-size: fit-content;
+  max-inline-size: 100%;
+  transition: transform var(--cp-dur-press) var(--cp-ease-out);
+}
+
+:is(.cp-group, .cp-split) > .cp-button {
+  --cp-press-scale: 1;
+
+  position: relative;
+  overflow: hidden;
+  border-radius: 0;
+}
+
+:is(.cp-group, .cp-split) > .cp-button:first-child {
+  border-start-start-radius: var(--cp-radius-control);
+  border-end-start-radius: var(--cp-radius-control);
+}
+
+:is(.cp-group, .cp-split) > .cp-button:last-child {
+  border-start-end-radius: var(--cp-radius-control);
+  border-end-end-radius: var(--cp-radius-control);
+}
+
+:is(.cp-group, .cp-split) > .cp-button + .cp-button {
+  border-inline-start: 1px solid oklch(from currentcolor l c h / 25%);
+}
+
+/* @escarcelle/ui/press never marks a disabled control, and a disabled button
+ * is never :active. */
+.cp-group:has(> [data-cp-pressed]),
+.cp-split:has(> [data-cp-pressed]),
+.cp-group:has(> :active:not([aria-disabled="true"])),
+.cp-split:has(> :active:not([aria-disabled="true"])) {
+  transform: scale(var(--cp-press-scale));
+}
+
+/* A split button: a primary action and a caret that opens its other
+ * choices. It is one shape: the split paints the fill, its corners and its
+ * state's colour, and its parts paint nothing at rest, so its edges are drawn
+ * once and cannot disagree between the parts at a fractional offset. A part
+ * paints only its own hover or press, inside the shape. */
+.cp-split {
+  --cp-caret-w: max(2.25rem, var(--cp-hit-min));
+  --cp-done-paint: transparent;
+
+  border-radius: var(--cp-radius-control);
+  background: var(--cp-tone-9);
+  transition:
+    background-color 600ms var(--cp-ease-out),
+    transform var(--cp-dur-press) var(--cp-ease-out);
+}
+
+.cp-split:has(> [data-async-status="success"]) {
+  background: var(--cp-done-fill);
+  transition:
+    background-color 160ms var(--cp-ease-out),
+    transform var(--cp-dur-press) var(--cp-ease-out);
+}
+
+/* A part's hover or press fill stops inside its transparent 1px border, so
+ * it never paints over the shape's own anti-aliased edge, which would make
+ * the hovered part's edge heavier than its neighbour's. It steps along the
+ * tone, so it drops the wash a button lays under a mouse or a press. */
+.cp-split > .cp-button {
+  background-color: transparent;
+  background-clip: padding-box;
+  color: var(--cp-tone-on);
+}
+
+@media (any-hover: hover) {
+  @container style(--cp-pointer: fine) {
+    .cp-split > .cp-button:hover:not(:disabled, [aria-disabled="true"], [data-async-status]) {
+      background-color: var(--cp-tone-10);
+      background-image: none;
+    }
+  }
+}
+
+.cp-split > .cp-button[data-cp-pressed]:not([data-async-status]),
+.cp-split > .cp-button:active:not(:disabled, [data-async-status]) {
+  background-color: var(--cp-tone-10);
+  background-image: none;
+}
+
+.cp-split > .cp-button:last-child {
+  inline-size: var(--cp-caret-w);
+  min-inline-size: 0;
+  padding-inline: 0;
+  transition:
+    visibility 0s,
+    border-color 120ms var(--cp-ease-out) 120ms,
+    background-color var(--cp-dur-micro) var(--cp-ease-out);
+}
+
+/* While the main action works it grows over its caret: its end slides
+ * across the caret, its rounded corners travel at that end over the same
+ * colour, and the split keeps one width. Once done it slides back and
+ * squares its corners when its end reaches the seam. The covered caret
+ * leaves the tab order, and its line and chevron fade so the parts read as
+ * one button. A caret that holds focus, or runs work of its own, stays in
+ * view and uncovered. */
+.cp-split > .cp-button:first-child {
+  z-index: 1;
+  transition:
+    background-color 600ms var(--cp-ease-out),
+    color 600ms var(--cp-ease-out),
+    transform var(--cp-dur-press) var(--cp-ease-out),
+    margin-inline-end var(--cp-dur-medium) var(--cp-ease-out),
+    padding-inline-end var(--cp-dur-medium) var(--cp-ease-out),
+    border-radius 0s var(--cp-dur-medium);
+}
+
+/* stylelint-disable-next-line selector-max-pseudo-class, selector-max-specificity -- the working main action, unless its caret holds focus or works */
+.cp-split
+  > .cp-button[data-async-status]:first-child:not(:has(~ :is(:focus, [data-async-status]))) {
+  margin-inline-end: calc(-1 * var(--cp-caret-w));
+  padding-inline-end: calc(var(--cp-control-pad-x) + var(--cp-caret-w));
+  border-start-end-radius: var(--cp-radius-control);
+  border-end-end-radius: var(--cp-radius-control);
+  transition:
+    background-color 600ms var(--cp-ease-out),
+    color 600ms var(--cp-ease-out),
+    transform var(--cp-dur-press) var(--cp-ease-out),
+    margin-inline-end var(--cp-dur-medium) var(--cp-ease-out),
+    padding-inline-end var(--cp-dur-medium) var(--cp-ease-out),
+    border-radius 0s;
+}
+
+/* stylelint-disable-next-line selector-max-specificity -- the caret beside a working action, unless it holds focus or works */
+.cp-split > [data-async-status] ~ .cp-button:last-child:not(:focus, [data-async-status]) {
+  visibility: hidden;
+  border-inline-start-color: transparent;
+  transition:
+    visibility 0s var(--cp-dur-medium),
+    border-color 160ms var(--cp-ease-out);
+}
+
+/* The chevron fades ahead of the sliding edge, so half a chevron never
+ * shows, and returns once the edge has passed back over it. */
+.cp-split > .cp-button:last-child > .cp-icon {
+  transition: opacity 120ms var(--cp-ease-out) 120ms;
+}
+
+/* stylelint-disable-next-line selector-max-specificity -- the chevron of that caret */
+.cp-split > [data-async-status] ~ :last-child:not(:focus, [data-async-status]) > .cp-icon {
+  opacity: 0;
+  transition: opacity 90ms var(--cp-ease-out);
+}
+
+/* A part's own ring would cross the seam onto the other part, where it is
+ * the split's fill, so focus rings the whole split outside its shape and
+ * marks the focused part inside it in the split's ink. */
+.cp-split:has(> :focus-visible) {
+  outline: var(--cp-focus-w) solid var(--cp-focus-ring);
+  outline-offset: var(--cp-focus-offset);
+}
+
+.cp-split > .cp-button:focus-visible {
+  outline-color: var(--cp-tone-on);
+  outline-offset: calc(-2 * var(--cp-focus-w));
+}
+
+@media (forced-colors: active) {
+  .cp-split > .cp-button:focus-visible {
+    outline-color: Highlight;
+  }
+}

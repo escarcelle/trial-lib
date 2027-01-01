@@ -1,0 +1,69 @@
+/* One choice of a few, such as a theme: native radios in labels, so the
+ * arrow keys move the choice with no script. Its look is the switcher's
+ * (navigation/tabs), so this file follows tabs.css in the cascade. */
+.cp-segmented {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  /* A wrapped line's radios reach the track's padding above and below their
+   * labels, so two lines sit twice that apart and their targets meet. */
+  row-gap: calc(2 * var(--cp-space-1));
+}
+
+.cp-segmented > label {
+  position: relative;
+  min-inline-size: var(--cp-hit-min);
+}
+
+/* The radio reaches over the track's padding above and below its label, so
+ * a segment's target is the control's whole height, a finger's at the
+ * coarse tier. */
+.cp-segmented > label > input {
+  position: absolute;
+  inset: calc(-1 * var(--cp-space-1)) 0;
+  /* WebKit keeps a radio at its own size under inset. */
+  inline-size: 100%;
+  block-size: calc(100% + 2 * var(--cp-space-1));
+  margin: 0;
+  opacity: 0;
+  cursor: inherit;
+}
+
+/* An icon-only choice, such as a List, Grid or Table view: square
+ * segments, never narrower than the tier's hit size, each named by its
+ * radio's aria-label or by visually hidden words in its label. */
+.cp-segmented[data-variant="icons"] > label {
+  inline-size: max(calc(var(--cp-control-h) - 2 * var(--cp-space-1)), var(--cp-hit-min));
+  min-inline-size: 0;
+  padding-inline: 0;
+}
+
+/* A colour choice, such as an accent: each segment's swatch at an icon's
+ * size, keeping its colour in forced colours, where it is the choice. */
+.cp-segmented[data-variant="icons"] > label > .cp-swatch {
+  inline-size: var(--cp-icon-ui);
+  block-size: var(--cp-icon-ui);
+  forced-color-adjust: none;
+  background: var(--cp-tone-9);
+}
+
+/* [data-cp-focus-ring] is @escarcelle/ui/radio-focus's mark for a radio the
+ * arrow keys reached where WebKit drops :focus-visible. */
+.cp-segmented > label:has(:focus-visible, [data-cp-focus-ring]:focus) {
+  outline: var(--cp-focus-w) solid var(--cp-focus-ring);
+  outline-offset: var(--cp-focus-offset);
+}
+
+.cp-segmented > label:has(:disabled) {
+  cursor: not-allowed;
+  color: var(--cp-ink-disabled);
+}
+
+@media (any-hover: hover) {
+  @container style(--cp-pointer: fine) {
+    /* A scoped rule outranks an unscoped one of the same specificity. */
+    .cp-segmented > label:has(:disabled):hover {
+      color: var(--cp-ink-disabled);
+    }
+  }
+}

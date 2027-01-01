@@ -1,0 +1,24 @@
+/* The rows a list holds back while the reader is in it, or those it put
+ * in away from the reader: their count and the Show button, drawn as the
+ * batch bar (table.css). */
+.cp-list-pending > :first-child {
+  margin-inline-end: auto;
+}
+
+/* Inserting at the start edge, the line stays at the scroller's top while
+ * the rows it counts are above the reader, under a batch bar showing in
+ * the same holder, which writes its height in --cp-batch-h. */
+.cp-list-pending[data-edge="start"] {
+  position: sticky;
+  inset-block-start: calc(var(--cp-sticky-top, 0px) + var(--cp-batch-h, 0px));
+  z-index: var(--cp-z-sticky);
+}
+
+/* At the end edge the line follows the list, pinned to its scroller's end
+ * while the rows it counts are below the reader; the script lifts it above
+ * the scroller's end padding. */
+.cp-list-pending[data-edge="end"] {
+  position: sticky;
+  inset-block-end: 0;
+  z-index: var(--cp-z-sticky);
+}

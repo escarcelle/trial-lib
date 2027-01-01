@@ -1,0 +1,99 @@
+/* Empty state: what belongs here and the one action that fills it. */
+.cp-empty {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: start;
+  gap: var(--cp-space-3);
+  padding: var(--cp-space-8) var(--cp-space-6);
+  color: var(--cp-ink-muted);
+}
+
+/* Each part keeps its own width, held to the column so a long word wraps. */
+.cp-empty > * {
+  max-inline-size: 100%;
+}
+
+/* Its lead glyph, in the accent or the tone it names, such as danger for
+ * a load that failed. */
+.cp-empty > .cp-icon:first-child {
+  --cp-icon-size: var(--cp-icon-hero);
+
+  color: var(--cp-tone-9);
+}
+
+/* The page for an address that matches no route. Its heading is the page's
+ * h1, so it takes the ink back from the box's muted colour, which it would
+ * inherit. */
+.cp-empty[data-variant="page"] {
+  justify-items: center;
+  padding: 12vh 0;
+  text-align: center;
+
+  & > h1 {
+    color: var(--cp-ink);
+  }
+
+  & > p {
+    font-size: var(--cp-text-xs);
+    line-height: var(--cp-leading-body);
+  }
+}
+
+/* A heading with a loader, for work that runs before there is data. */
+.cp-empty > :has(> .cp-loader:first-child) {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--cp-space-2);
+}
+
+/* An empty list or a search that finds nothing may float its glyph over a
+ * shadow that shrinks as it rises: <span class="cp-float" aria-hidden="true">
+ * holding the .cp-icon. It rises and settles once, within the 5 seconds a
+ * moving part may run without a pause control (WCAG 2.2.2), then rests. */
+.cp-empty > .cp-float {
+  display: grid;
+  justify-items: center;
+  gap: 0.375rem;
+
+  & > .cp-icon {
+    --cp-icon-size: var(--cp-icon-hero);
+
+    color: var(--cp-accent);
+    animation: cp-float 2.4s ease-in-out 2 alternate;
+  }
+
+  &::after {
+    content: "";
+    inline-size: 2.25rem;
+    block-size: 0.375rem;
+    border-radius: 50%;
+    background: oklch(from var(--cp-neutral-12) l c h / 14%);
+    animation: cp-float-shadow 2.4s ease-in-out 2 alternate;
+  }
+}
+
+@keyframes cp-float {
+  to {
+    translate: 0 -7px;
+  }
+}
+
+@keyframes cp-float-shadow {
+  to {
+    scale: 0.7;
+    opacity: 0.6;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cp-empty > .cp-float > .cp-icon,
+  .cp-empty > .cp-float::after {
+    animation: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .cp-empty > .cp-float::after {
+    background: GrayText;
+  }
+}
