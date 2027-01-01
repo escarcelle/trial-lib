@@ -1,0 +1,39 @@
+{
+  "name": "published-package-note",
+  "description": "An application with a package that no other package imports and that is neither a command nor internal. No build links the package, so its unused declarations are reported at the reachability class possible, its file is reported as in any application, and the report carries a note naming the package, because outside programs may import it and only the user can say so.",
+  "languages": [
+    "go"
+  ],
+  "target_kind": "application",
+  "min_confidence": "possible",
+  "notes": [
+    {
+      "kind": "published-package",
+      "path": "client"
+    }
+  ],
+  "expect": [
+    {
+      "symbol": "Run",
+      "report": "none"
+    },
+    {
+      "symbol": "ClientFile",
+      "report": "PT1602",
+      "confidence": "possible",
+      "reachability_class": "certain",
+      "symbol_kind": "file"
+    },
+    {
+      "symbol": "Fetch",
+      "report": "PT1001",
+      "confidence": "possible",
+      "reachability_class": "possible",
+      "symbol_kind": "function",
+      "liveness_relation": "reference-counting"
+    }
+  ],
+  "witnesses": [
+    { "live": "Run", "dead": "Fetch", "reason": { "root_class": "main" } }
+  ]
+}

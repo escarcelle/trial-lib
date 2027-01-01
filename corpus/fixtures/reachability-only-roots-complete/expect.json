@@ -1,0 +1,32 @@
+{
+  "name": "reachability-only-roots-complete",
+  "description": "Where the configuration declares the roots complete, a TypeScript declaration only dead declarations reference is certain, as a declaration nothing references is.",
+  "rules": [
+    "confidence.25"
+  ],
+  "languages": [
+    "js"
+  ],
+  "target_kind": "application",
+  "closed_world": [
+    "roots"
+  ],
+  "expect": [
+    {
+      "symbol": "deadCaller",
+      "report": "PT1002",
+      "confidence": "certain",
+      "reachability_class": "certain",
+      "symbol_kind": "function",
+      "liveness_relation": "reference-counting"
+    },
+    {
+      "symbol": "calledOnlyByDead",
+      "report": "PT1002",
+      "confidence": "certain",
+      "reachability_class": "certain",
+      "symbol_kind": "function",
+      "liveness_relation": "reachability"
+    }
+  ]
+}

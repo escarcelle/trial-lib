@@ -1,0 +1,11 @@
+{
+  "description": "One row naming the default export alias of the virtual:theme block.",
+  "baseline": [
+    {
+      "code": "PT1001",
+      "symbol": "js://@example/target/shims.d.ts#'virtual:theme'.default:alias",
+      "path": "shims.d.ts",
+      "reason": "recorded by potence-js 1.0.0"
+    }
+  ]
+}

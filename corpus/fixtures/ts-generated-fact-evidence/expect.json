@@ -1,0 +1,18 @@
+{
+  "name": "ts-generated-fact-evidence",
+  "description": "A TypeScript file the analysis recognises as generated under any evidence, the Go header form, an @generated tag, a do-not-edit notice written over two lines, a convention row's generated directory or a minified JavaScript file's name, holds its declarations by the generated-file exemption: graph.json pins a generated-file root on each. The fixture assumes the analyzer carries a row named nuxt for the package nuxt, holding the installed version in its range, which names .nuxt as a generated directory.",
+  "languages": [
+    "js"
+  ],
+  "target_kind": "application",
+  "min_confidence": "possible",
+  "conventions_applied": [
+    {
+      "name": "nuxt",
+      "package": "nuxt",
+      "version": "4.999.0",
+      "manifest": "package.json"
+    }
+  ],
+  "expect": []
+}

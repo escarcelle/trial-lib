@@ -1,0 +1,569 @@
+import { readFileSync, rmSync } from "node:fs";
+import { join } from "node:path";
+import { describe, expect, it } from "vitest";
+import { fixture } from "../../__test-helpers__/fixtures.ts";
+import { writeProject } from "../../__test-helpers__/projects.ts";
+import { detected, type Detected } from "../../__test-helpers__/detected.ts";
+import { isolatedDocument } from "../../__test-helpers__/isolated.ts";
+
+const TARGET = fixture("projects", "interface-satisfaction");
+
+/** The fixture swept for production under its own configuration, with the shipped detectors. */
+function sweepFixture(): Detected {
+  const document = join(TARGET, "potence.json");
+  return detected(TARGET, { document: isolatedDocument(readFileSync(document, "utf8")) });
+}
+
+/** What one swept application holds back by this class, and the members it reports dead. */
+interface Swept {
+  /** Each record as `<member> <detail> <line>`. */
+  readonly retained: readonly string[];
+  readonly dead: readonly string[];
+}
+
+/**
+ * One application written from `files` and entered at `main.ts`, swept for production
+ * with the shipped detectors, the tree removed afterwards.
+ */
+function sweepWritten(files: Readonly<Record<string, string>>): Swept {
+  const root = writeProject({
+    "package.json": JSON.stringify({ name: "@example/written", private: true, type: "module" }),
+    ...files,
+  });
+  try {
+    const swept = detected(root, {
+      document: isolatedDocument(
+        JSON.stringify({
+          target: { kind: "application" },
+          js: { entry_files: ["main.ts"] },
+        }),
+      ),
+    });
+    const names = retainedNames(swept);
+    return {
+      retained: swept.retained.flatMap((held, index) =>
+        held.class === "interface-satisfaction"
+          ? [`${names[index] ?? held.id} ${held.detail} ${String(held.site.line)}`]
+          : [],
+      ),
+      dead: deadMembers(swept),
+    };
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+}
+
+/** The display name of each retained record's declaration. */
+function retainedNames(swept: Detected): string[] {
+  return swept.retained.map(
+    (held) => swept.matrix.union.symbols.find((symbol) => symbol.id === held.id)?.name ?? held.id,
+  );
+}
+
+/** The display names of the members the sweep reports dead. */
+function deadMembers(swept: Detected): string[] {
+  return swept.dead
+    .map(
+      (candidate) =>
+        swept.matrix.union.symbols.find((symbol) => symbol.id === candidate.id)?.name ?? "",
+    )
+    .filter((name) => name.includes("."));
+}
+
+describe("interface satisfaction", () => {
+  it("retains the members an interface requires of each class whose value reaches it, by every flow", () => {
+    expect(retainedNames(sweepFixture())).toEqual([
+      "Assigned.area",
+      "Passed.label",
+      "Returned.label",
+      "Returned.size",
+      "Stored.area",
+      "Pushed.label",
+      "Base.label",
+      "Boxed.label",
+      "Declared.label",
+    ]);
+  });
+
+  it("reports every member no reached interface requires, and the members of a class whose values reach none", () => {
+    expect(deadMembers(sweepFixture())).toEqual([
+      "Assigned.spare",
+      "Passed.spare",
+      "Returned.spare",
+      "Stored.spare",
+      "Pushed.spare",
+      "Derived.spare",
+      "Declared.spare",
+      "Unconverted.area",
+      "Unconverted.label",
+    ]);
+  });
+
+  it("records each member at the place the value flows, the clause for a declared one", () => {
+    const sites = sweepFixture().retained.map(
+      (held) => `${held.detail} ${held.site.path}:${String(held.site.line)}`,
+    );
+
+    expect(sites).toEqual([
+      "satisfies Shape src/main.ts:27",
+      "satisfies Named src/main.ts:37",
+      "satisfies Sized src/main.ts:23",
+      "satisfies Sized src/main.ts:23",
+      "satisfies Shape src/main.ts:28",
+      "satisfies Named src/main.ts:30",
+      "satisfies Named src/main.ts:38",
+      "satisfies Named src/main.ts:39",
+      "satisfies Named src/classes.ts:84",
+    ]);
+  });
+});
+
+/** The interface, and a call reading it, that the written cases below share. */
+const NAMED = [
+  "export interface Named {",
+  "  label(): string;",
+  "}",
+  "",
+  "export function describe(named: Named): string {",
+  "  return named.label();",
+  "}",
+  "",
+].join("\n");
+
+/** One written case: `main.ts` importing {@link NAMED} from `named.ts`, then `lines`. */
+function written(lines: readonly string[]): Readonly<Record<string, string>> {
+  return {
+    "named.ts": NAMED,
+    "main.ts": ['import { describe, type Named } from "./named.ts";', "", ...lines, ""].join("\n"),
+  };
+}
+
+describe("a class whose own `this` reaches an interface", () => {
+  it.each([
+    ["as an argument", "return describe(this);"],
+    ["as an object property", "return keep({ named: this });"],
+  ])(
+    "retains what the interface requires of it, where an instance method hands it on %s",
+    (_, body) => {
+      expect(
+        sweepWritten(
+          written([
+            "function keep(holder: { readonly named: Named }): string {",
+            "  return holder.named.label();",
+            "}",
+            "",
+            "class Self {",
+            "  label(): string {",
+            '    return "self";',
+            "  }",
+            "",
+            "  spare(): number {",
+            "    return 0;",
+            "  }",
+            "",
+            "  run(): string {",
+            `    ${body}`,
+            "  }",
+            "}",
+            "",
+            "console.log(new Self().run());",
+          ]),
+        ),
+      ).toEqual({ retained: ["Self.label satisfies Named 17"], dead: ["Self.spare"] });
+    },
+  );
+
+  it.each([
+    [
+      "a function declaration",
+      [
+        "run(): string {",
+        "  function nested(this: Named): string {",
+        "    return describe(this);",
+        "  }",
+        '  return nested.call({ label: () => "other" });',
+        "}",
+      ],
+      "new Plain().run()",
+    ],
+    [
+      "a function expression",
+      [
+        "run(): string {",
+        "  const nested = function (this: Named): string {",
+        "    return describe(this);",
+        "  };",
+        '  return nested.call({ label: () => "other" });',
+        "}",
+      ],
+      "new Plain().run()",
+    ],
+    [
+      "an object literal's method",
+      [
+        "run(): string {",
+        '  return { label: (): string => "other", read(): string { return describe(this); } }.read();',
+        "}",
+      ],
+      "new Plain().run()",
+    ],
+    [
+      "a static method",
+      [
+        "static label(): string {",
+        '  return "static";',
+        "}",
+        "",
+        "static run(): string {",
+        "  return describe(this);",
+        "}",
+      ],
+      "Plain.run()",
+    ],
+    [
+      "a static block",
+      [
+        "static label(): string {",
+        '  return "static";',
+        "}",
+        "",
+        "static {",
+        "  describe(this);",
+        "}",
+      ],
+      "Plain",
+    ],
+  ])(
+    "holds back nothing of an instance where `this` in %s stands for another value",
+    (_, members, use) => {
+      const swept = sweepWritten(
+        written([
+          "class Plain {",
+          "  label(): string {",
+          '    return "plain";',
+          "  }",
+          "",
+          ...members.map((line) => (line === "" ? "" : `  ${line}`)),
+          "}",
+          "",
+          `console.log(${use});`,
+        ]),
+      );
+
+      // The class itself has a `label` of its own there, which the call runs.
+      const itself = members.some((line) => line.startsWith("static label"));
+      expect(swept.retained.map((record) => record.replace(/ \d+$/u, ""))).toEqual(
+        itself ? ["Plain.label satisfies Named"] : [],
+      );
+      expect(swept.dead).toContain("Plain.label");
+    },
+  );
+});
+
+describe("a class value reaching an interface through a typed position", () => {
+  it("retains what the interface requires of a generic class's instantiation", () => {
+    expect(
+      sweepWritten(
+        written([
+          "class Boxed<T> {",
+          "  constructor(readonly value: T) {}",
+          "",
+          "  label(): string {",
+          '    return "boxed";',
+          "  }",
+          "",
+          "  spare(): number {",
+          "    return 0;",
+          "  }",
+          "}",
+          "",
+          "console.log(describe(new Boxed(1)).length);",
+        ]),
+      ),
+    ).toEqual({ retained: ["Boxed.label satisfies Named 15"], dead: ["Boxed.spare"] });
+  });
+
+  it("reaches each interface of a union and of an intersection, and none it is not assignable to", () => {
+    expect(
+      sweepWritten(
+        written([
+          "interface Sized {",
+          "  size(): number;",
+          "}",
+          "",
+          "interface Measured {",
+          "  size(): number;",
+          "  readonly unit: string;",
+          "}",
+          "",
+          "function optional(named?: Named): string {",
+          '  return named?.label() ?? "";',
+          "}",
+          "",
+          "function both(value: Named & Sized): number {",
+          "  return value.size() + value.label().length;",
+          "}",
+          "",
+          "function either(value: Named | Measured): string {",
+          '  return "label" in value ? value.label() : value.unit + String(value.size());',
+          "}",
+          "",
+          "class Optional {",
+          "  label(): string {",
+          '    return "optional";',
+          "  }",
+          "",
+          "  size(): number {",
+          "    return 0;",
+          "  }",
+          "}",
+          "",
+          "class Both {",
+          "  label(): string {",
+          '    return "both";',
+          "  }",
+          "",
+          "  size(): number {",
+          "    return 1;",
+          "  }",
+          "}",
+          "",
+          "class Either {",
+          "  label(): string {",
+          '    return "either";',
+          "  }",
+          "",
+          "  size(): number {",
+          "    return 2;",
+          "  }",
+          "}",
+          "",
+          "console.log(optional(new Optional()), both(new Both()), either(new Either()));",
+        ]),
+      ),
+    ).toEqual({
+      retained: [
+        "Optional.label satisfies Named 54",
+        "Both.label satisfies Named 54",
+        "Both.size satisfies Sized 54",
+        "Either.label satisfies Named 54",
+      ],
+      dead: ["Optional.size", "Either.size"],
+    });
+  });
+
+  it("reaches an object type a type alias names, and an intersection of one with an interface, and a mapped type by the members it has", () => {
+    expect(
+      sweepWritten({
+        "main.ts": [
+          "type Shape = { kind: string; area(): number };",
+          "interface Tagged { tag(): string }",
+          "type TaggedShape = Tagged & { name: string };",
+          "class Square implements Shape {",
+          '  kind = "square";',
+          "  area(): number { return 1; }",
+          "  spare(): number { return 0; }",
+          "}",
+          "class Label {",
+          '  tag(): string { return "t"; }',
+          '  name = "n";',
+          "  idle(): number { return 0; }",
+          "}",
+          "const shapes = (): Shape[] => [new Square()];",
+          "const frozen: Readonly<Square> = new Square();",
+          "const tagged: TaggedShape = new Label();",
+          "console.log(shapes().map((s) => s.kind), tagged.tag(), [frozen].length);",
+          "",
+        ].join("\n"),
+      }),
+    ).toEqual({
+      retained: [
+        "Square.kind satisfies Shape 4",
+        "Square.area satisfies Shape 4",
+        "Label.tag satisfies Tagged 16",
+        "Label.name satisfies { name: string; } 16",
+      ],
+      dead: ["Shape.area", "TaggedShape.name", "Square.spare", "Label.idle"],
+    });
+  });
+
+  it("reaches a class an implements entry names as an interface, and not a class the value extends", () => {
+    expect(
+      sweepWritten({
+        "main.ts": [
+          "class Repo {",
+          "  get(): number { return 1; }",
+          "}",
+          "class R2 implements Repo {",
+          "  get(): number { return 2; }",
+          "  spare(): number { return 0; }",
+          "}",
+          "class R3 extends Repo {",
+          "  get(): number { return 3; }",
+          "  spare(): number { return 0; }",
+          "}",
+          "const r: Repo = new R2();",
+          "const s: Repo = new R3();",
+          "console.log(r.get(), s.get());",
+          "",
+        ].join("\n"),
+      }),
+    ).toEqual({
+      retained: ["R2.get satisfies Repo 4"],
+      dead: ["R2.spare", "R3.spare"],
+    });
+  });
+
+  it("retains what a constraint requires of a class a generic function reads through its type parameter", () => {
+    expect(
+      sweepWritten({
+        "main.ts": [
+          "interface Sizer { size(): number }",
+          "class Box {",
+          "  size(): number { return 2; }",
+          "  spare(): number { return 0; }",
+          "}",
+          "function total<S extends Sizer>(...values: S[]): number {",
+          "  return values.reduce((sum, value) => sum + value.size(), 0);",
+          "}",
+          "console.log(total(new Box()));",
+          "",
+        ].join("\n"),
+      }),
+    ).toEqual({ retained: ["Box.size satisfies Sizer 9"], dead: ["Box.spare"] });
+  });
+
+  it("reaches the constraint of a generic call's parameter at the argument's own place", () => {
+    expect(
+      sweepWritten(
+        written([
+          "function pair<A, T extends Named>(first: A, second: T): string {",
+          "  return String(first) + second.label();",
+          "}",
+          "",
+          "class Second {",
+          "  label(): string {",
+          '    return "second";',
+          "  }",
+          "",
+          "  spare(): number {",
+          "    return 0;",
+          "  }",
+          "}",
+          "",
+          "console.log(pair(1, new Second()));",
+        ]),
+      ),
+    ).toEqual({ retained: ["Second.label satisfies Named 17"], dead: ["Second.spare"] });
+  });
+
+  it("records a member at every place a class's value reaches an interface, a test file's first", () => {
+    expect(
+      sweepWritten({
+        "named.ts": NAMED,
+        "plain.ts": [
+          "export class Plain {",
+          "  label(): string {",
+          '    return "plain";',
+          "  }",
+          "}",
+          "",
+        ].join("\n"),
+        "a.test.ts": [
+          'import { describe } from "./named.ts";',
+          'import { Plain } from "./plain.ts";',
+          "",
+          "describe(new Plain());",
+          "",
+        ].join("\n"),
+        "main.ts": [
+          'import { describe } from "./named.ts";',
+          'import { Plain } from "./plain.ts";',
+          "",
+          "const plain = new Plain();",
+          "console.log(describe(plain));",
+          "",
+        ].join("\n"),
+      }).retained,
+    ).toEqual(["Plain.label satisfies Named 5"]);
+  });
+
+  it("holds back nothing for a class entry of an extends clause", () => {
+    expect(
+      sweepWritten({
+        "main.ts": [
+          "interface Base {",
+          "  extra(): string;",
+          "}",
+          "",
+          "class Base {",
+          "  label(): string {",
+          '    return "base";',
+          "  }",
+          "}",
+          "",
+          "class Derived extends Base {",
+          "  extra(): string {",
+          '    return "extra";',
+          "  }",
+          "}",
+          "",
+          "function use(base: Base): string {",
+          "  return base.extra();",
+          "}",
+          "",
+          "console.log(use(new Base()), new Derived().label());",
+          "",
+        ].join("\n"),
+      }),
+    ).toEqual({ retained: [], dead: ["Derived.extra"] });
+  });
+});
+
+describe("a class reaching an interface whose members nothing calls", () => {
+  it("keeps a member implementing an interface property, which is read rather than called", () => {
+    expect(
+      sweepWritten({
+        "main.ts": [
+          "interface Labelled {",
+          "  readonly label: string;",
+          "}",
+          "",
+          "class Stored {",
+          '  readonly label = "stored";',
+          "  readonly spare = 0;",
+          "}",
+          "",
+          "const labelled: Labelled = new Stored();",
+          "console.log(labelled === undefined);",
+          "",
+        ].join("\n"),
+      }),
+    ).toEqual({
+      retained: ["Stored.label satisfies Labelled 10"],
+      dead: ["Labelled.label", "Stored.spare"],
+    });
+  });
+
+  it("keeps a member implementing an interface the program's libraries declare", () => {
+    expect(
+      sweepWritten({
+        "main.ts": [
+          "class Handler {",
+          "  handleEvent(): void {}",
+          "",
+          "  spare(): number {",
+          "    return 0;",
+          "  }",
+          "}",
+          "",
+          'addEventListener("message", new Handler());',
+          "",
+        ].join("\n"),
+      }),
+    ).toEqual({
+      retained: ["Handler.handleEvent satisfies EventListenerObject 9"],
+      dead: ["Handler.spare"],
+    });
+  });
+});

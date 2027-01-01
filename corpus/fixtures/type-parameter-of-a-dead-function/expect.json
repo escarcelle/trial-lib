@@ -1,0 +1,28 @@
+{
+  "name": "type-parameter-of-a-dead-function",
+  "description": "A type parameter a live function never names is reported, and one a dead function never names falls with the function and is reported under no code of its own: only the function is reported.",
+  "languages": ["go", "js"],
+  "target_kind": "application",
+  "expect": [
+    { "symbol": "keep", "report": "none" },
+    {
+      "symbol": "keep.T",
+      "report": "PT1006",
+      "confidence": "certain",
+      "reachability_class": "certain",
+      "symbol_kind": "type-parameter"
+    },
+    {
+      "symbol": "pick",
+      "report": "PT1002",
+      "confidence": "certain",
+      "reachability_class": "certain",
+      "symbol_kind": "function"
+    },
+    { "symbol": "pick.U", "report": "none" }
+  ],
+  "witnesses": [
+    { "live": "keep", "dead": "pick", "reason": { "root_class": "main" }, "languages": ["go"] },
+    { "live": "keep", "dead": "pick", "reason": { "root_class": "manifest-entry" }, "languages": ["js"] }
+  ]
+}

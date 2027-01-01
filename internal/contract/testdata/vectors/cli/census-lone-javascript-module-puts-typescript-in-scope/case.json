@@ -1,0 +1,21 @@
+{
+  "description": "The print-languages verb prints the plan analyze makes: a tree holding one JavaScript module and no manifest or compiler configuration puts TypeScript alone in scope by the extension of the TypeScript row of languages.json, so the census names ts as detected.",
+  "products": [
+    "potence"
+  ],
+  "argv": [
+    "print-languages",
+    "--target=@TARGET@"
+  ],
+  "expect": {
+    "exit": 0,
+    "stdout_json": {
+      "languages": [
+        {
+          "language": "js",
+          "provenance": "detected"
+        }
+      ]
+    }
+  }
+}

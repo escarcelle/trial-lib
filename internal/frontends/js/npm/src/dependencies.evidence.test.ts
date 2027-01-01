@@ -1,0 +1,63 @@
+import { describe, expect, it } from "vitest";
+import { dependenciesOf } from "./dependencies.ts";
+import type { Host } from "./host.ts";
+import { readWorkflows } from "./entries/workflow-steps.ts";
+
+/** A host holding the given files and nothing else. */
+function hostWith(files: Readonly<Record<string, string>>): Host {
+  return {
+    workingDirectory: () => "/",
+    readFile: (path) => {
+      const text = files[path];
+      if (text === undefined) {
+        throw new Error(`${path}: absent`);
+      }
+      return text;
+    },
+    readDirectory: () => [],
+    kindOf: () => "absent",
+    realPath: (path) => path,
+    temporaryDirectory: () => {
+      throw new Error("no temporary directory");
+    },
+    componentMapperCommand: () => [],
+    writeDocument: (path) => {
+      throw new Error(`${path}: this host writes nothing`);
+    },
+  };
+}
+
+describe("the manifests a run reads", () => {
+  it("reads past a value nesting objects and arrays to the sections after it", () => {
+    const manifest = [
+      "{",
+      '  "config": { "outer": { "inner": [[1], { "deep": true }] }, "after": 1 },',
+      '  "dependencies": { "a": "1" }',
+      "}",
+    ].join("\n");
+    const host = hostWith({ "/repo/package.json": manifest });
+
+    expect(
+      dependenciesOf(host, "/repo", readWorkflows(host, "/repo"), []).declared.map(
+        (one) => `${one.name} ${String(one.position.line)}:${String(one.position.column)}`,
+      ),
+    ).toEqual(["a 3:21"]);
+  });
+
+  it("reads no member directory outside the target root, and the root's manifest once as the root's", () => {
+    const host = hostWith({
+      "/repo/pkg/package.json": '{ "dependencies": { "own": "1" } }',
+      "/repo/other/package.json": '{ "dependencies": { "outside": "1" } }',
+    });
+
+    expect(
+      dependenciesOf(
+        host,
+        "/repo/pkg",
+        readWorkflows(host, "/repo/pkg"),
+        [],
+        ["/repo/other", "/repo/pkg"],
+      ).declared.map((one) => `${one.position.path} ${one.name}`),
+    ).toEqual(["package.json own"]);
+  });
+});

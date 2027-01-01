@@ -1,0 +1,21 @@
+{
+  "description": "A compiler configuration under a testdata directory puts TypeScript in scope, because only the Go row of languages.json skips testdata.",
+  "products": [
+    "potence"
+  ],
+  "argv": [
+    "print-languages",
+    "--target=@TARGET@"
+  ],
+  "expect": {
+    "exit": 0,
+    "stdout_json": {
+      "languages": [
+        {
+          "language": "js",
+          "provenance": "detected"
+        }
+      ]
+    }
+  }
+}

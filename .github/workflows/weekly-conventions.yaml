@@ -1,0 +1,164 @@
+name: Weekly conventions
+
+on:
+  schedule:
+    - cron: "0 4 * * 1"
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - "internal/frontends/js/npm/starters/**"
+      - "internal/frontends/js/npm/src/entries/**"
+      - "internal/frontends/js/npm/package.json"
+      - "internal/frontends/js/npm/package-lock.json"
+      - "cmd/potence/**"
+      - "internal/**/*.go"
+      - ".github/workflows/weekly-conventions.yaml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: weekly-conventions-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+defaults:
+  run:
+    working-directory: internal/frontends/js/npm
+
+jobs:
+  pinned:
+    name: Starters at the pinned versions
+    runs-on: ubuntu-26.04
+    timeout-minutes: 60
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "26"
+          cache: npm
+          cache-dependency-path: internal/frontends/js/npm/package-lock.json
+
+      - name: Install deps
+        run: npm ci
+
+      # The starter test runs the host's analysis, which starts the worker packed
+      # from this checkout: the two name one build.
+      - name: Setup Go
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: false
+
+      - name: Install the host and the worker
+        working-directory: .
+        run: |
+          go build -o "$RUNNER_TEMP/bin/potence" ./cmd/potence
+          (cd internal/frontends/js/npm && npm pack --silent --pack-destination "$RUNNER_TEMP") > "$RUNNER_TEMP/packed"
+          npm install --global --prefix "$RUNNER_TEMP/js" --ignore-scripts --no-audit --no-fund "$RUNNER_TEMP/$(cat "$RUNNER_TEMP/packed")"
+          echo "$RUNNER_TEMP/js/bin" >> "$GITHUB_PATH"
+          echo "POTENCE=$RUNNER_TEMP/bin/potence" >> "$GITHUB_ENV"
+
+      - name: Run the starter test
+        env:
+          POTENCE_STARTERS: pinned
+        run: npm run test:starters
+
+  latest:
+    name: Starters at each row's latest release
+    # A new upstream release fails this whatever a pull request changed, so it runs unwatched only.
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-26.04
+    timeout-minutes: 60
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "26"
+          cache: npm
+          cache-dependency-path: internal/frontends/js/npm/package-lock.json
+
+      - name: Install deps
+        run: npm ci
+
+      # The starter test runs the host's analysis, which starts the worker packed
+      # from this checkout: the two name one build.
+      - name: Setup Go
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: false
+
+      - name: Install the host and the worker
+        working-directory: .
+        run: |
+          go build -o "$RUNNER_TEMP/bin/potence" ./cmd/potence
+          (cd internal/frontends/js/npm && npm pack --silent --pack-destination "$RUNNER_TEMP") > "$RUNNER_TEMP/packed"
+          npm install --global --prefix "$RUNNER_TEMP/js" --ignore-scripts --no-audit --no-fund "$RUNNER_TEMP/$(cat "$RUNNER_TEMP/packed")"
+          echo "$RUNNER_TEMP/js/bin" >> "$GITHUB_PATH"
+          echo "POTENCE=$RUNNER_TEMP/bin/potence" >> "$GITHUB_ENV"
+
+      - name: Run the starter test
+        env:
+          POTENCE_STARTERS: latest
+        run: npm run test:starters
+
+  oracle:
+    name: Conversion methods against the runtime at a larger count
+    # On a pull request this is a check nothing requires: a dependency bump, a compiler
+    # nightly above all, is read here at the weekly count before it merges.
+    runs-on: ubuntu-26.04
+    timeout-minutes: 120
+    outputs:
+      details: ${{ steps.counterexample.outputs.details }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "26"
+          cache: npm
+          cache-dependency-path: internal/frontends/js/npm/package-lock.json
+
+      - name: Install deps
+        run: npm ci
+
+      # Its own bound, under the job's, leaves the report step time to run after a timeout.
+      - name: Run the runtime oracle
+        id: oracle
+        timeout-minutes: 100
+        env:
+          POTENCE_ORACLE_RUNS: "2000"
+          POTENCE_ORACLE_SEED: ${{ github.run_number }}
+        run: |
+          set -o pipefail
+          npx vitest --run src/exemptions/conversions.property.test.ts 2>&1 | tee "$RUNNER_TEMP/oracle.log"
+
+      # The tracker issue carries the shrunk input, so the failure can be replayed from it.
+      - name: Report the counterexample
+        id: counterexample
+        if: always() && steps.oracle.outcome != 'success' && steps.oracle.outcome != 'skipped'
+        env:
+          SEED: ${{ github.run_number }}
+        run: |
+          line=$(grep -m1 '^Counterexample: ' < <(sed 's/\x1b\[[0-9;]*m//g' "$RUNNER_TEMP/oracle.log") || true)
+          delimiter="details_$(openssl rand -hex 8)"
+          {
+            echo "details<<$delimiter"
+            printf -- '- Run the runtime oracle: POTENCE_ORACLE_SEED=%s POTENCE_ORACLE_RUNS=2000, %s\n' \
+              "$SEED" "${line:-no Counterexample line in the log}"
+            echo "$delimiter"
+          } >>"$GITHUB_OUTPUT"

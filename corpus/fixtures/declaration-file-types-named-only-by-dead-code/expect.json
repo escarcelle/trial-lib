@@ -1,0 +1,88 @@
+{
+  "name": "declaration-file-types-named-only-by-dead-code",
+  "description": "A declaration file beside a source module is judged as any other file while every finding on the source module is withheld, so what the declaration file's declarations name stays as the analysis finds it. The options interface named only by the declaration file's unused function, and the shape interface named only by the declaration file of a source module nothing imports, are reported with their files and with those declarations; the source modules themselves get no finding.",
+  "languages": [
+    "js"
+  ],
+  "target_kind": "application",
+  "entry_files": [
+    "main.ts"
+  ],
+  "rules": [
+    "references-js.45"
+  ],
+  "expect": [
+    {
+      "symbol": "view",
+      "report": "none"
+    },
+    {
+      "symbol": "spare",
+      "report": "none"
+    },
+    {
+      "symbol": "optionsFile",
+      "report": "PT1602",
+      "confidence": "probable",
+      "reachability_class": "certain",
+      "symbol_kind": "file"
+    },
+    {
+      "symbol": "Options",
+      "report": "PT1201",
+      "confidence": "probable",
+      "reachability_class": "certain",
+      "symbol_kind": "interface"
+    },
+    {
+      "symbol": "shapeFile",
+      "report": "PT1602",
+      "confidence": "probable",
+      "reachability_class": "certain",
+      "symbol_kind": "file"
+    },
+    {
+      "symbol": "Shape",
+      "report": "PT1201",
+      "confidence": "probable",
+      "reachability_class": "certain",
+      "symbol_kind": "interface"
+    },
+    {
+      "symbol": "lonely",
+      "report": "none"
+    },
+    {
+      "symbol": "area",
+      "report": "none"
+    },
+    {
+      "symbol": "declaredSpare",
+      "report": "PT1001",
+      "confidence": "certain",
+      "reachability_class": "certain",
+      "symbol_kind": "function"
+    },
+    {
+      "symbol": "lonelyDeclarations",
+      "report": "PT1602",
+      "confidence": "certain",
+      "reachability_class": "certain",
+      "symbol_kind": "file"
+    },
+    {
+      "symbol": "declaredArea",
+      "report": "PT1001",
+      "confidence": "certain",
+      "reachability_class": "certain",
+      "symbol_kind": "function"
+    },
+    {
+      "symbol": "declaredView",
+      "report": "none"
+    }
+  ],
+  "witnesses": [
+    { "live": "declaredView", "dead": "Options", "reason": { "root_class": "entry-file" } }
+  ]
+}

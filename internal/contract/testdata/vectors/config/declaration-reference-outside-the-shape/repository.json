@@ -1,0 +1,4 @@
+{
+  "target": { "kind": "application" },
+  "js": { "serializers": [{ "symbol": "js://./src/my file.ts#Ser" }] }
+}
