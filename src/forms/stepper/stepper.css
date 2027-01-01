@@ -1,0 +1,93 @@
+/* A stepper: one bar holding a value between its minus and its plus, or
+ * between steps of several sizes, one control tall, as wide as what it holds.
+ * The value is a field, or for a value the buttons alone set, such as a zoom,
+ * a button that resets it. */
+.cp-stepper {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  inline-size: fit-content;
+  max-inline-size: 100%;
+}
+
+.cp-field > .cp-stepper {
+  justify-self: start;
+}
+
+/* Each part is one control tall. A bar too wide for its column, at 320px or
+ * under large text, wraps its parts onto a second row inside its edge
+ * rather than scroll the page sideways. */
+.cp-stepper > :is(.cp-button, input) {
+  position: relative;
+  flex: none;
+  min-block-size: var(--cp-control-h);
+}
+
+.cp-stepper > input {
+  inline-size: 4ch;
+  min-inline-size: var(--cp-hit-min);
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: var(--cp-weight-medium);
+  /* 16px on touch, so iOS does not zoom, as a field does. */
+  font-size: max(16px, var(--cp-text-ui));
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  appearance: textfield;
+}
+
+/* A signed value such as "−60.00" fits, so the bar keeps one width. */
+.cp-stepper > input:not([type="number"]) {
+  inline-size: 7ch;
+}
+
+.cp-stepper > input::-webkit-inner-spin-button {
+  appearance: none;
+}
+
+/* Wide enough for "100%": three tabular digits and a percent sign, which is
+ * up to two digits wide in the fallback fonts. A shorter value sits centred
+ * and the plus never moves. It reads in the ink and size a field's value
+ * takes, over a quiet button's. */
+.cp-stepper > .cp-button.cp-stepper-value {
+  justify-content: center;
+  min-inline-size: calc(5ch + 2 * var(--cp-control-pad-x));
+  color: var(--cp-ink);
+  font-size: max(16px, var(--cp-text-ui));
+  font-variant-numeric: tabular-nums;
+}
+
+/* After the two rules above and as specific as the value's, so it wins over both. */
+@container style(--cp-pointer: fine) {
+  .cp-stepper > :is(input, .cp-button.cp-stepper-value) {
+    font-size: var(--cp-text-ui);
+  }
+}
+
+/* A disabled number's buttons read as unavailable, in the ink they
+ * inherit; @escarcelle/ui/stepper ignores their press. On the box, as an
+ * anchor :has() restyles a shared set in Blink (has.node.test.ts). */
+.cp-stepper:has(> input:disabled) {
+  --cp-ink-muted: var(--cp-ink-disabled);
+}
+
+/* While a press rolls the number, the field's own text hides behind the
+ * roll that @escarcelle/ui/stepper lays over it. */
+.cp-stepper-show {
+  position: absolute;
+  display: none;
+  place-items: center;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+
+.cp-stepper[data-cp-rolling] > .cp-stepper-show {
+  display: grid;
+}
+
+.cp-stepper[data-cp-rolling] > input {
+  color: transparent;
+}

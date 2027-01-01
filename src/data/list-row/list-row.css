@@ -1,0 +1,1886 @@
+/* A list: rows in one outlined box with no fill of its own, a line between
+ * them, so a chart in a row takes the surface the list sits on. */
+/* Rows keep their height in a list stretched taller than them, such as
+ * beside a taller detail. */
+.cp-list {
+  display: grid;
+  align-content: start;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow: hidden;
+}
+
+.cp-list > li + li {
+  border-block-start: var(--cp-line-w) solid var(--cp-line);
+}
+
+/* A list a script has not filled yet, such as a file field's before a
+ * choice, draws no empty box, whitespace between its tags or not. */
+.cp-list:not(:has(> *)) {
+  display: none;
+}
+
+/* A list in a rail, a popover, a dialog or a panel, and a list of cards:
+ * no box. */
+.cp-list:is([data-surface="plain"], [data-surface="card"]) {
+  border: 0;
+  border-radius: 0;
+  overflow: visible;
+}
+
+/* A boxed list on a ground of its own, where the app's look has one. */
+.cp-list:not([data-surface="plain"], [data-surface="card"]) {
+  --cp-surface: var(--cp-look-list-surface, inherit);
+
+  background: var(--cp-look-list-surface, transparent);
+}
+
+/* The :where keeps a grid's own gap. */
+.cp-list[data-surface="card"]:where(:not([data-layout="grid"])) {
+  gap: var(--cp-space-2);
+}
+
+.cp-list[data-surface="card"] > li + li {
+  border-block-start: 0;
+}
+
+/* Rows with no line between them: each row's fill takes the control's
+ * corners, a hairline apart so two filled rows still read as two, and a
+ * boxed list holds the fills off its edge. */
+/* A grid's tiles have no divider, so it keeps grid.css's gap; the :where
+ * keeps the specificity a layout's own gap on the list outranks. */
+.cp-list[data-divider="none"]:where(:not([data-layout="grid"])) {
+  gap: var(--cp-line-w);
+}
+
+/* stylelint-disable-next-line selector-max-attribute -- a boxed list that is not a grid */
+.cp-list[data-divider="none"]:not([data-surface="plain"]):where(:not([data-layout="grid"])) {
+  padding: var(--cp-space-1);
+}
+
+.cp-list[data-divider="none"] > li + li {
+  border-block-start: 0;
+}
+
+.cp-list[data-divider="none"] .cp-list-row {
+  border-radius: var(--cp-radius-control);
+}
+
+/* What a list's attributes set, read by its rows: every list and popup
+ * shell sets all of them, so a list nested in a row takes its own values,
+ * and the root sets them for a row outside a list. */
+:where(:root, .cp-list, .cp-menu, .cp-listbox, .cp-select-panel, .cp-palette, .cp-choices) {
+  --cp-list-row-min: max(var(--cp-look-row, 3.25rem), var(--cp-hit-min));
+  --cp-list-pad-block: var(--cp-look-row-pad, var(--cp-space-2));
+  --cp-list-inset: var(--cp-look-row-inset, var(--cp-space-4));
+  --cp-list-gap: var(--cp-space-3);
+  --cp-list-avatar: 2rem;
+  --cp-list-cover-w: var(--cp-cover-row-w);
+  --cp-list-cover-icon: 1rem;
+  --cp-list-two-lines: calc(2lh + 0.125rem);
+  --cp-list-lone-line: auto;
+  --cp-list-end: grid;
+  --cp-list-end-gap: 0.125rem;
+  --cp-list-foot-h: var(--cp-control-h);
+  --cp-list-align: center;
+  --cp-list-text: 1em;
+  --cp-list-container: none;
+  --cp-list-hover: var(--cp-wash-hover);
+}
+
+/* Compact rows are the row height, a line alone as tall as two; control
+ * rows are a small control tall, as a rail's filters and a popup's options
+ * are, both lifted to a finger's 44px; tall rows hold a poster. Two lines
+ * in either short density take the height that leaves each line's press
+ * areas 24px, WCAG 2.5.8's minimum, between the gap's middle and the row's
+ * edge: 25px each side, as the second line's glyph target starts a pixel
+ * past that middle. */
+.cp-list:is([data-density="compact"], [data-density="control"]),
+:where(.cp-menu, .cp-listbox, .cp-select-panel, .cp-palette) {
+  --cp-list-pad-block: 0px;
+  --cp-list-inset: var(--cp-space-2);
+  --cp-list-gap: var(--cp-space-2);
+  --cp-list-avatar: 1.5rem;
+  --cp-list-cover-w: 1.375rem;
+  --cp-list-cover-icon: 0.6875rem;
+  --cp-list-two-lines: max(2lh + 0.125rem, 50px);
+  --cp-list-end: flex;
+  --cp-list-end-gap: var(--cp-space-2);
+  --cp-list-foot-h: var(--cp-control-h-sm);
+}
+
+.cp-list[data-density="compact"] {
+  --cp-list-row-min: var(--cp-row-h);
+  --cp-list-lone-line: max(2lh + 0.125rem, 50px);
+}
+
+.cp-list[data-density="control"],
+:where(.cp-menu, .cp-listbox, .cp-select-panel, .cp-palette) {
+  --cp-list-row-min: var(--cp-control-h-sm);
+}
+
+/* Under a finger a control row is a control tall, whatever a page sets
+ * its small control to. */
+@container style(--cp-targets: coarse) {
+  .cp-list[data-density="control"],
+  :where(.cp-menu, .cp-listbox, .cp-select-panel, .cp-palette) {
+    --cp-list-row-min: var(--cp-control-h);
+  }
+}
+
+.cp-list[data-density="tall"] {
+  --cp-list-row-min: 4.5rem;
+  --cp-list-pad-block: var(--cp-space-3);
+  --cp-list-avatar: 2.5rem;
+  --cp-list-cover-w: 2.5rem;
+  --cp-list-cover-icon: 1.25rem;
+}
+
+/* A list that runs to sentences: each row's lead and end at the top, and
+ * the row the container its time reads, so its width comes from its list,
+ * never from its words. After the densities, whose inset it keeps. */
+.cp-list[data-lines="wrap"] {
+  --cp-list-pad-block: var(--cp-space-3);
+  --cp-list-align: start;
+  --cp-list-text: var(--cp-text-sm);
+  --cp-list-container: cp-row / inline-size;
+}
+
+/* A group's heading over its own list, such as a day or a rail's section. */
+.cp-list-heading {
+  margin: var(--cp-space-4) 0 var(--cp-space-2);
+  color: var(--cp-ink);
+  font-size: var(--cp-text-xs);
+  font-weight: var(--cp-weight-heading);
+}
+
+.cp-list-heading:first-child {
+  margin-block-start: 0;
+}
+
+/* Over a list with no box, the heading lines up with its rows' content. */
+.cp-list-heading:has(+ .cp-list[data-surface="plain"]) {
+  padding-inline: var(--cp-look-row-inset, var(--cp-space-4));
+}
+
+.cp-list-heading:has(+ .cp-list[data-surface="plain"][data-density="compact"]),
+.cp-list-heading:has(+ .cp-list[data-surface="plain"][data-density="control"]) {
+  padding-inline: var(--cp-space-2);
+}
+
+/* A heading that is an item of one list, as a keyed list draws its days:
+ * no line above it, and lined up with the rows' content. */
+.cp-list > li:has(> .cp-list-heading) {
+  border-block-start: 0;
+}
+
+.cp-list > li:not(:first-child) > .cp-list-heading {
+  margin-block-start: var(--cp-space-4);
+}
+
+.cp-list > li > .cp-list-heading {
+  padding-inline: var(--cp-list-inset);
+}
+
+.cp-list:not([data-surface="plain"], [data-surface="card"]) > li:first-child > .cp-list-heading {
+  padding-block-start: var(--cp-space-3);
+}
+
+/* A row: a link or a button when the whole row is one action, else a div;
+ * installRowActions decides whether the div is a target. */
+.cp-list-row {
+  display: flex;
+  align-items: var(--cp-list-align);
+  gap: var(--cp-list-gap);
+  box-sizing: border-box;
+  inline-size: 100%;
+  min-block-size: var(--cp-list-row-min);
+  padding: var(--cp-list-pad-block) var(--cp-list-inset);
+  border: 0;
+  background: transparent;
+  color: var(--cp-ink);
+  font: inherit;
+  font-size: var(--cp-list-text);
+  text-align: start;
+  text-decoration: none;
+  cursor: default;
+  transition: background-color var(--cp-dur-micro) var(--cp-ease-out);
+  container: var(--cp-list-container);
+}
+
+/* stylelint-disable-next-line selector-max-attribute -- each attribute names a control's role */
+:is(a[href], button, label, [role="option"], [role^="menuitem"]).cp-list-row {
+  cursor: pointer;
+}
+
+/* A card's fill: the list's part is in :where(), so a row's hover, press
+ * and selected fills still win. */
+:where(.cp-list[data-surface="card"] > li) > .cp-list-row {
+  --cp-surface: var(--cp-surface-raised);
+
+  border-radius: var(--cp-radius-surface);
+  background: var(--cp-surface-raised);
+}
+
+:where(.cp-list[data-surface="card"] > li) > .cp-list-row[data-own] {
+  --cp-surface: var(--cp-accent-wash);
+
+  background: var(--cp-accent-wash);
+}
+
+/* On a raised surface, such as an app's own raised region, the raised fill
+ * would vanish, so a card takes the page's step the other way. */
+@container style(--cp-surface: var(--cp-surface-raised)) {
+  :where(.cp-list[data-surface="card"] > li) > .cp-list-row {
+    --cp-surface: var(--cp-surface-page);
+
+    background: var(--cp-surface-page);
+  }
+}
+
+/* Forced colours drop the fills, so a line draws each card and a wider one
+ * the reader's own; the :not leaves the focus ring alone. */
+@media (forced-colors: active) {
+  :where(.cp-list[data-surface="card"] > li) > .cp-list-row:not(:focus-visible) {
+    outline: var(--cp-line-w) solid CanvasText;
+    outline-offset: calc(-1 * var(--cp-line-w));
+  }
+
+  :where(.cp-list[data-surface="card"] > li) > .cp-list-row[data-own]:not(:focus-visible) {
+    outline-width: calc(2 * var(--cp-line-w));
+    outline-offset: calc(-2 * var(--cp-line-w));
+  }
+}
+
+/* An event among messages, such as a task taken: one short line between
+ * the cards, in no card of its own, its words at the card's inset. */
+.cp-list-row[data-variant="event"] {
+  align-items: center;
+  min-block-size: 0;
+  padding-block: var(--cp-space-1);
+  background: transparent;
+  color: var(--cp-ink-muted);
+  font-size: var(--cp-text-xs);
+}
+
+@media (forced-colors: active) {
+  .cp-list-row[data-variant="event"]:not(:focus-visible) {
+    outline: none;
+  }
+}
+
+/* The lead takes its list's size, in a table's title cell too. */
+.cp-list-row > .cp-cover {
+  flex: none;
+  inline-size: var(--cp-list-cover-w);
+}
+
+.cp-list-row > .cp-cover > .cp-icon {
+  --cp-icon-size: var(--cp-list-cover-icon);
+}
+
+/* A row led by a cover sits 6px above and below it, as a table's title cell
+ * does, so a list's covers and a table's share one size and one inset
+ * (--cp-cover-row-w, --cp-cover-inset); the cover sets the row's height
+ * where its lines leave room. A tile's own padding wins. */
+.cp-list-row:has(> .cp-cover) {
+  --cp-list-pad-block: var(--cp-cover-inset);
+}
+
+/* A row's box for a bulk action, in a list or a table: a label from the
+ * row's start edge to its next part and as tall as the row, at least the
+ * tier's minimum, so a press beside the box checks it. Its holder sets the
+ * space before and after the box and the row's least height. */
+.cp-list-row > label[data-part="select"],
+.cp-table [data-col="select"] > label {
+  display: flex;
+  flex: none;
+  align-items: center;
+  min-inline-size: var(--cp-hit-min);
+  min-block-size: max(var(--cp-hit-min), var(--cp-select-h));
+  padding-inline: var(--cp-select-before) var(--cp-select-after);
+  cursor: pointer;
+}
+
+/* In a list the label takes back the row's padding and the gap after it. */
+.cp-list-row > label[data-part="select"] {
+  --cp-select-before: var(--cp-list-inset);
+  --cp-select-after: var(--cp-list-gap);
+  --cp-select-h: var(--cp-list-row-min);
+
+  align-self: stretch;
+  margin-block: calc(-1 * var(--cp-list-pad-block));
+  margin-inline: calc(-1 * var(--cp-list-inset)) calc(-1 * var(--cp-list-gap));
+}
+
+.cp-list-row > .cp-avatar,
+.cp-title-cell > .cp-avatar {
+  inline-size: var(--cp-list-avatar);
+  block-size: var(--cp-list-avatar);
+}
+
+.cp-list-row > .cp-icon,
+.cp-title-cell > .cp-icon {
+  color: var(--cp-ink-muted);
+}
+
+/* A colour's square: a row's lead, or a chip's or a legend's mark. */
+.cp-swatch {
+  flex: none;
+  inline-size: 0.625rem;
+  block-size: 0.625rem;
+  border-radius: 0.1875rem;
+  background: var(--cp-tone-9);
+}
+
+/* A round mark in its tone holding the item's glyph, as a timeline's
+ * events have. Positioned, so it paints over the line joining the marks. */
+.cp-list-row > [data-part="mark"] {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: 2rem;
+  block-size: 2rem;
+  border-radius: 50%;
+  background: var(--cp-tone-3);
+  color: var(--cp-tone-11);
+}
+
+/* In the end, as a read receipt's "all", the mark is its glyph alone at
+ * the end's icon size, in its tone's ink. */
+.cp-list-row > [data-part="end"] [data-part="mark"] {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  color: var(--cp-tone-11);
+}
+
+/* Registered, so 1lh and 1cap resolve in a stack line's font rather than
+ * in the font of the mark inside it that reads them. */
+@property --cp-stack-line {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 0;
+}
+
+@property --cp-cap-lift {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 0;
+}
+
+/* Each line of a stack a loading row stands for is at least the stack's
+ * line tall, whatever its font, so a row's height follows its line count
+ * and a loading row knows it before the data. Two lines and a tile set
+ * their own lines below. */
+:where(.cp-list-row, .cp-title-cell, .cp-table :is(td, th)) > .cp-cell-stack {
+  grid-auto-rows: minmax(1lh, auto);
+
+  /* A line shorter than its track sits in its middle, as its loading bar
+   * does, so a flex line is its own line tall and its marks centre in it. */
+  & > * {
+    --cp-stack-line: 1lh;
+
+    align-self: center;
+  }
+
+  /* A mark in a line, at any depth, is drawn inside the line's box, so no
+   * mark raises a line: at most --cp-stack-line tall, the cap a mark's own
+   * parts read as --cp-mark-max, top-aligned, which never grows a line
+   * box, then moved to its middle. A middle alignment would grow it: an
+   * x-height's middle is not the line's. A control in a line draws its own
+   * marks. A cluster that wraps onto a second flex line grows the row. */
+  /* stylelint-disable-next-line selector-max-universal, selector-max-compound-selectors, selector-max-combinators, selector-max-pseudo-class -- a mark at any depth of a line, not one inside another mark or a control in the line */
+  &
+    > *
+    :is(
+      .cp-chip,
+      .cp-badge,
+      .cp-state,
+      .cp-icon,
+      .cp-dot,
+      .cp-loader,
+      .cp-sparkline,
+      kbd,
+      .cp-info
+    ):not(
+      :is(.cp-chip, .cp-badge, .cp-state, .cp-loader, .cp-sparkline) *,
+      .cp-cell-stack > * :is(button, .cp-button) *
+    ) {
+    --cp-mark-max: var(--cp-stack-line);
+
+    max-block-size: var(--cp-stack-line);
+
+    /* A key cap is text, so it takes a box to be held to its line. */
+    &:where(kbd) {
+      display: inline-flex;
+      align-items: center;
+      box-sizing: border-box;
+    }
+
+    /* An info glyph sits on its words' cap band by its own rule. */
+    &:where(:not(.cp-info)) {
+      vertical-align: var(--cp-mark-align, top);
+      align-self: start;
+      translate: 0 var(--cp-mark-shift, calc((var(--cp-stack-line) - 100%) / 2));
+    }
+  }
+}
+
+.cp-cell-stack > .cp-skeleton {
+  align-self: center;
+}
+
+/* A name with no break point, such as a file's or a path, wraps inside the
+ * row rather than widening it. */
+/* A thing's name, in the font the app's look has for it. */
+:where(.cp-list > li > .cp-list-row > .cp-cell-stack > :first-child),
+:where(.cp-title-cell > .cp-cell-stack > :first-child) {
+  font-family: var(--cp-look-title-font, inherit);
+}
+
+.cp-list-row > .cp-cell-stack {
+  --cp-two-lines: var(--cp-list-two-lines);
+
+  flex: 1;
+  justify-items: stretch;
+  min-inline-size: 0;
+  padding-block: 0;
+  overflow-wrap: anywhere;
+}
+
+/* A compact row of one line keeps the height of two, its line centred. A
+ * tile draws its lines its own way. */
+:where(.cp-list:not([data-layout="grid"]) > li) > .cp-list-row > .cp-cell-stack {
+  align-content: center;
+  min-block-size: var(--cp-list-lone-line);
+}
+
+/* Two lines, in a list row or a table's title cell, loaded or loading, sit
+ * tight: each trimmed to its cap height and baseline, the smallest space
+ * apart, and centred. A list row's stack keeps its two lines' height, so
+ * the freed room is shared above and below; a title cell's cover sets its
+ * row's height. A stack showing a message's prose is left out, so the line
+ * over the prose keeps the stack's spacing. */
+/* stylelint-disable-next-line selector-max-pseudo-class, selector-max-attribute, selector-max-combinators, selector-max-compound-selectors -- two shown lines, outside a tile, which draws its lines its own way */
+:is(:where(.cp-list:not([data-layout="grid"]) > li) > .cp-list-row, .cp-title-cell)
+  > .cp-cell-stack:where(
+    :has(> :nth-child(2 of :not([hidden]))):not(
+      [data-cp-untrimmed],
+      :has(> :nth-child(3 of :not([hidden]))),
+      :has(> .cp-prose:not([hidden]))
+    )
+  ) {
+  align-content: center;
+  gap: var(--cp-space-1);
+  grid-auto-rows: auto;
+  min-block-size: var(--cp-two-lines, auto);
+
+  /* Its lines' lift below stays inside it. A whole-row action's parts rise
+   * over the action's box in the row's own stacking context instead. */
+  &:not([data-cp-row-action] *) {
+    isolation: isolate;
+  }
+
+  /* In a list row the stack keeps the room two lines of its own font
+   * leave above and below, so a short line beside one wrapped onto several
+   * keeps its press area's minimum, and the wrapped line sits where a
+   * title of one line does. A smaller line beside a title is still centred
+   * by the free room around them. */
+  &:where(.cp-list-row > *) {
+    box-sizing: border-box;
+    padding-block: max(0px, (var(--cp-two-lines) - var(--cp-space-1)) / 2 - 1cap);
+  }
+}
+
+/* The same stack's lines, matched from their own side: a `:has()` left of
+ * `> *` makes Chromium restyle the page on every insertion, and a sibling
+ * `:has()` on a line makes WebKit re-test each inserted element's siblings,
+ * so a line beside a shown prose is left out by a second count of the
+ * shown lines that are not prose. Both counts sit in the `:is()`: in the
+ * `:not()` beside it, that count or a `~` after a prose made WebKit
+ * restyle each insertion's later siblings anywhere in the page, which took
+ * a chart drawing 20,000 marks from 3s to 90s. The parent test leads,
+ * as WebKit checks a compound in order and each count of shown siblings
+ * walks them. Each line's padding, taken back by its margin, gives its box
+ * its line's height before the trim, the band a cut line holds its press
+ * boxes in (text.css). A loading bar holds no text to trim. */
+/* stylelint-disable-next-line selector-max-pseudo-class, selector-max-attribute, selector-max-combinators, selector-max-compound-selectors -- the lines of the stack above, a line beside a message's prose left out */
+:is(
+    :where(.cp-list:not([data-layout="grid"]) > li) > .cp-list-row:not([data-skeleton]),
+    .cp-title-cell
+  )
+  > .cp-cell-stack
+  > :where(
+    :is(.cp-cell-stack > *):not(:only-child, .cp-skeleton, .cp-prose):is(
+        :nth-child(1 of :not([hidden])):nth-last-child(2 of :not([hidden])):nth-last-child(
+            2 of :not([hidden], .cp-prose)
+          ),
+        :nth-child(2 of :not([hidden])):nth-last-child(1 of :not([hidden])):nth-child(
+            2 of :not([hidden], .cp-prose)
+          )
+      )
+  ) {
+  /* A trimmed line's mark takes the line's cap band and half the gap on
+   * each side, so it never reaches the other line, centred on the band
+   * from the x-height's middle; WebKit aligns a top mark to the trimmed
+   * edge instead. */
+  --cp-stack-line: calc(1cap + var(--cp-space-1));
+  --cp-cap-lift: calc((1ex - 1cap) / 2);
+  --cp-mark-align: middle;
+  --cp-mark-shift: var(--cp-cap-lift);
+  --cp-trim-over: max(0.3em, 0.5lh + 0.5ex - 1cap);
+  --cp-trim-under: max(0.3em, 0.5lh - 0.5ex);
+
+  margin-block: calc(-1 * var(--cp-trim-over)) calc(-1 * var(--cp-trim-under));
+  padding-block: var(--cp-trim-over) var(--cp-trim-under);
+  /* With no text-box (Firefox before 154) the lines stay untrimmed: a list
+   * row runs under 1px taller, a title cell with no cover up to 19px taller
+   * loaded than loading, and a glyph's press area under 24px, still usable. */
+  text-box: trim-both cap alphabetic;
+
+  /* A flex container is not trimmed, so a line led by a glyph flows as
+   * text with the glyph inline. */
+  &:is(.cp-kept, :has(> .cp-icon)) {
+    display: block;
+  }
+
+  & > :where(.cp-icon),
+  &:where(.cp-kept)::before {
+    display: inline-block;
+    margin-inline-end: var(--cp-space-1);
+    vertical-align: middle;
+  }
+
+  /* The kept line's clock is drawn as its marks are. */
+  &:where(.cp-kept)::before {
+    inline-size: min(0.875rem, var(--cp-stack-line));
+    block-size: min(0.875rem, var(--cp-stack-line));
+    translate: 0 var(--cp-cap-lift);
+  }
+
+  /* The first line paints over the second, whose words' ascent reaches
+   * past the gap into the first line's text; the first line's descent
+   * stays in the gap. Its padding on the gap side is at most the gap, so
+   * its box ends where the second line's text starts and the second keeps
+   * every word's press. A grid item takes a z-index unpositioned, so the
+   * line is no containing block for the press boxes a list row holds. */
+  /* stylelint-disable-next-line selector-max-pseudo-class -- the first shown line, outside a whole-row action */
+  &:where(:nth-child(1 of :not([hidden]))):not([data-cp-row-action] *) {
+    --cp-trim-under: min(max(0.3em, 0.5lh - 0.5ex), var(--cp-space-1));
+
+    z-index: 1;
+  }
+
+  /* Chromium hit-tests the first line's text on whole pixels, rounding its
+   * end up, which can reach under a pixel into the second line's text, so
+   * the second line takes the gap's half on its side and its text's first
+   * pixel above the first line. A link inside it loses that pixel to it. */
+  /* stylelint-disable-next-line selector-max-pseudo-class -- a second line that is not a muted line or a link, outside a whole-row action */
+  &:where(:nth-child(2 of :not([hidden]))):not(small, .cp-meta, a, button, [data-cp-row-action] *) {
+    position: relative;
+
+    &::after {
+      content: "";
+      position: absolute;
+      inset-block-start: calc(var(--cp-trim-over) - var(--cp-space-1) / 2);
+      inset-inline: 0;
+      z-index: 2;
+      block-size: calc(var(--cp-space-1) / 2 + 1px);
+    }
+  }
+
+  /* A link or a button that is a line, such as a cut line's tip toggle,
+   * takes a press only through a box on its side of the gap's middle, over
+   * the other line: its words' own boxes, an ascent and a descent, reach
+   * across the gap into the other line. The stack's isolation keeps the
+   * box under anything outside the stack. */
+  &:where(a:not([data-cp-stretch]), button) {
+    position: relative;
+    z-index: 1;
+    pointer-events: none;
+
+    &::after {
+      content: "";
+      position: absolute;
+      inset: 0 0 calc(var(--cp-trim-under) - var(--cp-space-1) / 2);
+      pointer-events: auto;
+    }
+
+    &:where(:nth-child(2 of :not([hidden])))::after {
+      inset-block: calc(var(--cp-trim-over) - var(--cp-space-1) / 2) 0;
+    }
+  }
+
+  /* The line under a title link is one space down, so a base link's
+   * underline would run into that line's capitals. */
+  &:where(a:nth-child(1 of :not([hidden]))) {
+    text-decoration-thickness: 0.0625rem;
+    text-underline-offset: 0.0625rem;
+  }
+}
+
+/* In a list row the press boxes above stop at the row's edge, so a tap on
+ * a neighbouring row is never theirs. The row is their containing block:
+ * nothing between is positioned, and each box reads where its control sits
+ * from its implicit anchor, the control (css-anchor-position-1 section 2).
+ * A cut line holds its own inside it (text.css), as the row would not.
+ * Each two-line place is an argument of its own: an `:is()` list of them
+ * inside `:has()` makes WebKit re-test it on every element inserted
+ * anywhere in the page. */
+/* stylelint-disable-next-line selector-max-pseudo-class, selector-max-attribute, selector-max-combinators, selector-max-compound-selectors, selector-max-universal -- a list row holding a press box of the stack below */
+:where(.cp-list:not([data-layout="grid"]) > li)
+  > .cp-list-row:not([data-skeleton]):where(
+    :has(
+      > .cp-cell-stack > * .cp-info:not(.cp-truncate *),
+      > .cp-cell-stack > small:not(.cp-truncate) > a:not([data-cp-stretch]),
+      > .cp-cell-stack
+        > a:not([data-cp-stretch]):nth-child(1 of :not([hidden])):nth-last-child(
+          2 of :not([hidden])
+        ),
+      > .cp-cell-stack
+        > a:not([data-cp-stretch]):nth-child(2 of :not([hidden])):nth-last-child(
+          1 of :not([hidden])
+        ),
+      > .cp-cell-stack > button:nth-child(1 of :not([hidden])):nth-last-child(2 of :not([hidden])),
+      > .cp-cell-stack > button:nth-child(2 of :not([hidden])):nth-last-child(1 of :not([hidden]))
+    )
+  ) {
+  --cp-press-edge: 0px;
+
+  position: relative;
+  isolation: isolate;
+  anchor-scope: --cp-first-line;
+}
+
+/* The stack holding those boxes sits under the row's other parts, such as
+ * its actions line, so they keep their presses; it is matched from its own
+ * side (see above). A flex item takes a z-index unpositioned. A whole-row
+ * action's stack stays in the row's context, its glyph over the action. */
+/* stylelint-disable-next-line selector-max-pseudo-class, selector-max-attribute, selector-max-combinators, selector-max-compound-selectors, selector-max-universal -- the stack of the row above */
+:where(.cp-list:not([data-layout="grid"]) > li)
+  > .cp-list-row:not([data-skeleton], [data-cp-row-action])
+  > .cp-cell-stack:where(
+    :has(
+      > * .cp-info:not(.cp-truncate *),
+      > small:not(.cp-truncate) > a:not([data-cp-stretch]),
+      > a:not([data-cp-stretch]):nth-child(1 of :not([hidden])):nth-last-child(2 of :not([hidden])),
+      > a:not([data-cp-stretch]):nth-child(2 of :not([hidden])):nth-last-child(1 of :not([hidden])),
+      > button:nth-child(1 of :not([hidden])):nth-last-child(2 of :not([hidden])),
+      > button:nth-child(2 of :not([hidden])):nth-last-child(1 of :not([hidden]))
+    )
+  ) {
+  z-index: -1;
+}
+
+/* stylelint-disable-next-line selector-max-pseudo-class, selector-max-attribute, selector-max-combinators, selector-max-compound-selectors -- the lines of a two-line list row's stack */
+:where(.cp-list:not([data-layout="grid"]) > li)
+  > .cp-list-row:not([data-skeleton])
+  > .cp-cell-stack
+  > :where(
+    :is(.cp-cell-stack > *):not(:only-child, .cp-skeleton):is(
+        :nth-child(1 of :not([hidden])):nth-last-child(2 of :not([hidden])),
+        :nth-child(2 of :not([hidden])):nth-last-child(1 of :not([hidden]))
+      )
+  ) {
+  /* The first line's box ends where the second line's text starts, so the
+   * gap's middle is half a gap above its end. */
+  &:where(:nth-child(1 of :not([hidden]))) {
+    anchor-name: --cp-first-line;
+  }
+
+  /* A link's box reaches from the gap's middle away from the other line,
+   * over the second line's strip in the second line. */
+  &:where(small:not(.cp-truncate)) > a:not([data-cp-stretch]) {
+    position: static;
+
+    &::after,
+    &:where(.cp-info + a:not([data-cut]))::before {
+      position-anchor: auto;
+      inset-inline: var(--cp-press-x);
+      inline-size: auto;
+      block-size: auto;
+      translate: none;
+    }
+  }
+
+  /* A link beside another has no box and stays positioned (text.css). */
+  /* stylelint-disable-next-line selector-max-pseudo-class -- a muted line's link beside another */
+  &:where(small:not(.cp-truncate)) > a:not([data-cp-stretch], :only-of-type) {
+    position: relative;
+  }
+
+  /* Each line's side of the gap's middle: its control's whole box, words
+   * wrapped over several lines included, and the tier's minimum where the
+   * row allows. */
+  &:where(:nth-child(1 of :not([hidden]))) {
+    --cp-line-side: max(
+        0px,
+        min(anchor(start), anchor(--cp-first-line end) - var(--cp-space-1) / 2 - var(--cp-hit-min))
+      )
+      calc(anchor(--cp-first-line end) + var(--cp-space-1) / 2);
+  }
+
+  &:where(:nth-child(2 of :not([hidden]))) {
+    --cp-line-side: calc(anchor(--cp-first-line end) - var(--cp-space-1) / 2)
+      max(
+        0px,
+        min(anchor(end), anchor(--cp-first-line end) + var(--cp-space-1) / 2 - var(--cp-hit-min))
+      );
+  }
+
+  /* A link or a button that is a line takes the row's width on its side. */
+  &:where(a:not([data-cp-stretch]), button) {
+    position: static;
+
+    &::after {
+      position-anchor: auto;
+      inset-block: var(--cp-line-side);
+      inset-inline: anchor(start) anchor(end);
+    }
+  }
+
+  &:where(small:not(.cp-truncate)) > a:not([data-cp-stretch])::after,
+  /* stylelint-disable-next-line selector-max-pseudo-class -- a muted link's press box, its ::before after a glyph (text.css) */
+  &:where(small:not(.cp-truncate))
+    > a:not([data-cp-stretch]):where(.cp-info + a:not([data-cut]))::before {
+    inset-block: var(--cp-line-side);
+  }
+
+  /* stylelint-disable-next-line selector-max-pseudo-class -- a second-line muted link's press box */
+  &:where(small:nth-child(2 of :not([hidden])):not(.cp-truncate)) > a:not([data-cp-stretch])::after,
+  /* stylelint-disable-next-line selector-max-pseudo-class, selector-max-attribute -- the same box, its ::before after a glyph (text.css) */
+  &:where(small:nth-child(2 of :not([hidden])):not(.cp-truncate))
+    > a:not([data-cp-stretch]):where(.cp-info + a:not([data-cut]))::before {
+    z-index: 2;
+  }
+
+  /* The glyph is drawn in its own box rather than placed in it. Its target
+   * stays over a whole-row action's box, as the glyph does elsewhere, and
+   * over a second line's strip, since the glyph is that line's. */
+  & .cp-info:where(:not(.cp-truncate *)) {
+    position: static;
+
+    &::before {
+      position: static;
+      display: block;
+      inline-size: 100%;
+      block-size: 100%;
+    }
+
+    &::after {
+      position-anchor: auto;
+      inset-inline: var(--cp-press-x);
+      inset-block: max(0px, anchor(start) + var(--cp-info-size) - var(--cp-hit-min)) anchor(end);
+      z-index: 3;
+    }
+  }
+
+  /* Chromium and WebKit hit-test the second line's target from about a
+   * pixel above its box, so it starts a pixel past the gap's middle. */
+  /* stylelint-disable-next-line selector-max-pseudo-class -- an info glyph's target in the second shown line, outside a cut line */
+  &:where(:nth-child(2 of :not([hidden]))) .cp-info:where(:not(.cp-truncate *))::after {
+    inset-block: max(anchor(start), anchor(--cp-first-line end) - var(--cp-space-1) / 2 + 1px)
+      max(0px, anchor(end) + var(--cp-info-size) - var(--cp-hit-min) - var(--cp-space-1) / 2);
+  }
+
+  /* A second line holding a glyph is unpositioned too, so its strip over
+   * the first line is placed from the line itself. */
+  /* stylelint-disable-next-line selector-max-pseudo-class, selector-max-universal -- a plain second line holding an info glyph, outside a whole-row action */
+  &:where(:nth-child(2 of :not([hidden]))):not(
+      small,
+      .cp-meta,
+      a,
+      button,
+      [data-cp-row-action] *
+    ):where(:has(.cp-info:not(.cp-truncate *))) {
+    position: static;
+
+    &::after {
+      position-anchor: auto;
+      inset-block-start: calc(anchor(start) + var(--cp-trim-over) - var(--cp-space-1) / 2);
+      inset-inline: anchor(start) anchor(end);
+    }
+  }
+}
+
+/* In a list row's other stacks, one line or three, the same boxes keep
+ * the tier's minimum, centred on their control, moved inside the row where
+ * they would reach past an edge. Two lines holding a control one after the
+ * other split the room between them at their gap's middle, moved so each
+ * keeps the minimum where the row allows. A line holding one is named by
+ * its place, the first three, and later ones share a name; a box with no
+ * neighbour named finds --cp-line-0, which none takes. */
+:where(.cp-list:not([data-layout="grid"]) > li)
+  > .cp-list-row:not([data-skeleton])
+  > .cp-cell-stack {
+  anchor-scope: --cp-line-1, --cp-line-2, --cp-line-3, --cp-line-9;
+}
+
+/* A compact or a control row has no padding, so a glyph's line next to
+ * another line holding a control is spaced as a muted line holding a link
+ * is (text.css), to WCAG 2.5.8's 24px, and each takes 24px of the split. */
+/* stylelint-disable-next-line selector-max-pseudo-class, selector-max-attribute, selector-max-combinators, selector-max-compound-selectors, selector-max-universal -- a glyph's line beside a control's line in a compact list row's stack outside the two trimmed lines */
+:where(.cp-list:is([data-density="compact"], [data-density="control"]) > li)
+  > .cp-list-row:not([data-skeleton])
+  > .cp-cell-stack
+  > :where(
+    :is(.cp-cell-stack > *):not(
+      :nth-child(1 of :not([hidden])):nth-last-child(2 of :not([hidden])),
+      :nth-child(2 of :not([hidden])):nth-last-child(1 of :not([hidden]))
+    )
+  ):where(:has(.cp-info:not(.cp-truncate *))):where(
+    :has(+ * .cp-info, + small:not(.cp-truncate) > a),
+    :is(:has(.cp-info), small:has(> a)) + *
+  ) {
+  margin-block: max(0px, (24px - 1lh) / 2 - 0.0625rem);
+}
+
+/* stylelint-disable-next-line selector-max-pseudo-class, selector-max-attribute, selector-max-combinators, selector-max-compound-selectors -- the lines of a list row's stack outside the two trimmed lines */
+:where(.cp-list:not([data-layout="grid"]) > li)
+  > .cp-list-row:not([data-skeleton])
+  > .cp-cell-stack
+  > :where(
+    :is(.cp-cell-stack > *):not(
+      :nth-child(1 of :not([hidden])):nth-last-child(2 of :not([hidden])),
+      :nth-child(2 of :not([hidden])):nth-last-child(1 of :not([hidden]))
+    )
+  ) {
+  --cp-line-prev: --cp-line-0;
+  --cp-line-self: --cp-line-9;
+  --cp-line-next: --cp-line-0;
+
+  /* stylelint-disable-next-line selector-max-pseudo-class -- a muted line holding a link, or a line holding a glyph, outside a cut line */
+  &:where(small:not(.cp-truncate)):has(> a:not([data-cp-stretch])),
+  &:where(:has(.cp-info:not(.cp-truncate *))) {
+    anchor-name: var(--cp-line-self);
+  }
+
+  & .cp-info:where(:not(.cp-truncate *)),
+  &:where(small:not(.cp-truncate)) > a:not([data-cp-stretch]) {
+    position: static;
+
+    &::after,
+    &:where(.cp-info + a:not([data-cut]))::before {
+      position-anchor: auto;
+      inset-block: max(
+          0px,
+          min(
+            clamp(
+              anchor(var(--cp-line-prev) end, calc(-1px * infinity)),
+              clamp(
+                var(--cp-hit-min),
+                (anchor(var(--cp-line-prev) end, 0px) + anchor(var(--cp-line-self) start)) / 2,
+                100% - var(--cp-hit-min)
+              ),
+              anchor(var(--cp-line-self) start)
+            ),
+            anchor(var(--cp-line-prev) end, calc(-1px * infinity)) + 100000px
+          ),
+          min(
+            anchor(center) - var(--cp-hit-min) / 2,
+            min(
+                100%,
+                max(
+                  clamp(
+                    anchor(var(--cp-line-self) end),
+                    clamp(
+                      var(--cp-hit-min),
+                      (anchor(var(--cp-line-self) end) + anchor(var(--cp-line-next) start, 0px)) / 2,
+                      100% - var(--cp-hit-min)
+                    ),
+                    anchor(var(--cp-line-next) start, calc(1px * infinity))
+                  ),
+                  anchor(var(--cp-line-next) start, calc(1px * infinity)) - 100000px
+                )
+              ) -
+              var(--cp-hit-min)
+          )
+        )
+        max(
+          0px,
+          min(
+            clamp(
+              anchor(var(--cp-line-next) start, calc(-1px * infinity)),
+              clamp(
+                var(--cp-hit-min),
+                (anchor(var(--cp-line-next) start, 0px) + anchor(var(--cp-line-self) end)) / 2,
+                100% - var(--cp-hit-min)
+              ),
+              anchor(var(--cp-line-self) end)
+            ),
+            anchor(var(--cp-line-next) start, calc(-1px * infinity)) + 100000px
+          ),
+          min(
+            anchor(center) - var(--cp-hit-min) / 2,
+            min(
+                100%,
+                max(
+                  clamp(
+                    anchor(var(--cp-line-self) start),
+                    clamp(
+                      var(--cp-hit-min),
+                      (anchor(var(--cp-line-self) start) + anchor(var(--cp-line-prev) end, 0px)) / 2,
+                      100% - var(--cp-hit-min)
+                    ),
+                    anchor(var(--cp-line-prev) end, calc(1px * infinity))
+                  ),
+                  anchor(var(--cp-line-prev) end, calc(1px * infinity)) - 100000px
+                )
+              ) -
+              var(--cp-hit-min)
+          )
+        );
+      block-size: auto;
+      translate: none;
+    }
+  }
+
+  & .cp-info:where(:not(.cp-truncate *)) {
+    &::before {
+      position: static;
+      display: block;
+      inline-size: 100%;
+      block-size: 100%;
+    }
+
+    &::after {
+      inset-inline: var(--cp-press-x);
+    }
+
+    /* Over a whole-row action's box, as the glyph is elsewhere. */
+    &:where([data-cp-row-action] *)::after {
+      z-index: 2;
+    }
+  }
+
+  &:where(small:not(.cp-truncate)) > a:not([data-cp-stretch])::after,
+  /* stylelint-disable-next-line selector-max-pseudo-class -- a muted link's press box, its ::before after a glyph (text.css) */
+  &:where(small:not(.cp-truncate))
+    > a:not([data-cp-stretch]):where(.cp-info + a:not([data-cut]))::before {
+    inset-inline: var(--cp-press-x);
+    inline-size: auto;
+  }
+}
+
+/* Each of its first three lines takes its name. Each is a rule of its own:
+ * nested under the rule above, WebKit re-tests the place count on every
+ * element inserted anywhere in the page, 20,000 chart markers taking over
+ * 20 s against under 2 s. */
+/* stylelint-disable-next-line selector-max-pseudo-class, selector-max-attribute, selector-max-combinators, selector-max-compound-selectors -- the first line of the stack above */
+:where(.cp-list:not([data-layout="grid"]) > li)
+  > .cp-list-row:not([data-skeleton])
+  > .cp-cell-stack
+  > :where(
+    :is(.cp-cell-stack > *):nth-child(1 of :not([hidden])):not(
+        :nth-child(1 of :not([hidden])):nth-last-child(2 of :not([hidden])),
+        :nth-child(2 of :not([hidden])):nth-last-child(1 of :not([hidden]))
+      )
+  ) {
+  --cp-line-self: --cp-line-1;
+  --cp-line-next: --cp-line-2;
+}
+
+/* stylelint-disable-next-line selector-max-pseudo-class, selector-max-attribute, selector-max-combinators, selector-max-compound-selectors -- the second line of the stack above */
+:where(.cp-list:not([data-layout="grid"]) > li)
+  > .cp-list-row:not([data-skeleton])
+  > .cp-cell-stack
+  > :where(
+    :is(.cp-cell-stack > *):nth-child(2 of :not([hidden])):not(
+        :nth-child(1 of :not([hidden])):nth-last-child(2 of :not([hidden])),
+        :nth-child(2 of :not([hidden])):nth-last-child(1 of :not([hidden]))
+      )
+  ) {
+  --cp-line-prev: --cp-line-1;
+  --cp-line-self: --cp-line-2;
+  --cp-line-next: --cp-line-3;
+}
+
+/* stylelint-disable-next-line selector-max-pseudo-class, selector-max-attribute, selector-max-combinators, selector-max-compound-selectors -- the third line of the stack above */
+:where(.cp-list:not([data-layout="grid"]) > li)
+  > .cp-list-row:not([data-skeleton])
+  > .cp-cell-stack
+  > :where(
+    :is(.cp-cell-stack > *):nth-child(3 of :not([hidden])):not(
+        :nth-child(1 of :not([hidden])):nth-last-child(2 of :not([hidden])),
+        :nth-child(2 of :not([hidden])):nth-last-child(1 of :not([hidden]))
+      )
+  ) {
+  --cp-line-prev: --cp-line-2;
+  --cp-line-self: --cp-line-3;
+}
+
+/* Under a finger a stack's first line that is a link or a button, over
+ * lines that hold no control, answers across the row's height, so it
+ * meets 44px; over a line that holds one each keeps its side of the gap.
+ * The row says which, as a sibling :has() on the line costs WebKit a
+ * re-test of every sibling of each element inserted in the page. Each
+ * rule leads with a tag, so WebKit tests it on that tag alone. */
+@container style(--cp-targets: coarse) {
+  /* stylelint-disable selector-max-pseudo-class, selector-max-attribute, selector-max-combinators, selector-max-compound-selectors -- a row whose later lines hold a control */
+  :where(.cp-list:not([data-layout="grid"]) > li)
+    > :where(.cp-list-row:not([data-skeleton])):where(
+      :has(
+        > .cp-cell-stack > a:not([hidden], :first-child),
+        > .cp-cell-stack > button:not([hidden], :first-child),
+        > .cp-cell-stack > :not([hidden], :first-child) a,
+        > .cp-cell-stack > :not([hidden], :first-child) button,
+        > .cp-cell-stack > :not([hidden], :first-child) [tabindex]
+      )
+    ) {
+    --cp-stack-controls: many;
+  }
+  /* stylelint-enable selector-max-pseudo-class, selector-max-attribute, selector-max-combinators, selector-max-compound-selectors */
+}
+
+@container style(--cp-targets: coarse) and (not style(--cp-stack-controls: many)) {
+  /* stylelint-disable selector-max-pseudo-class, selector-max-attribute, selector-max-combinators, selector-max-compound-selectors, selector-max-specificity -- the row of one control's line, its first line and that line's box */
+  :where(.cp-list:not([data-layout="grid"]) > li)
+    > :where(.cp-list-row:not([data-skeleton])):where(
+      :has(
+        > .cp-cell-stack
+          > a:not([data-cp-stretch]):nth-child(1 of :not([hidden])):nth-last-child(
+            1 of :not([hidden])
+          ),
+        > .cp-cell-stack > button:nth-child(1 of :not([hidden])):nth-last-child(1 of :not([hidden]))
+      )
+    ) {
+    position: relative;
+  }
+
+  :where(.cp-list:not([data-layout="grid"]) > li)
+    > :where(.cp-list-row:not([data-skeleton]))
+    > .cp-cell-stack
+    > a:not([data-cp-stretch]):nth-child(1 of :not([hidden])),
+  :where(.cp-list:not([data-layout="grid"]) > li)
+    > :where(.cp-list-row:not([data-skeleton]))
+    > .cp-cell-stack
+    > button:nth-child(1 of :not([hidden])) {
+    --cp-line-side: 0px;
+  }
+
+  :where(.cp-list:not([data-layout="grid"]) > li)
+    > :where(.cp-list-row:not([data-skeleton]))
+    > .cp-cell-stack
+    > a:not([data-cp-stretch]):nth-child(1 of :not([hidden])):nth-last-child(1 of :not([hidden])),
+  :where(.cp-list:not([data-layout="grid"]) > li)
+    > :where(.cp-list-row:not([data-skeleton]))
+    > .cp-cell-stack
+    > button:nth-child(1 of :not([hidden])):nth-last-child(1 of :not([hidden])) {
+    position: static;
+  }
+
+  :where(.cp-list:not([data-layout="grid"]) > li)
+    > :where(.cp-list-row:not([data-skeleton]))
+    > .cp-cell-stack
+    > a:not([data-cp-stretch]):nth-child(1 of :not([hidden])):nth-last-child(
+      1 of :not([hidden])
+    )::after,
+  :where(.cp-list:not([data-layout="grid"]) > li)
+    > :where(.cp-list-row:not([data-skeleton]))
+    > .cp-cell-stack
+    > button:nth-child(1 of :not([hidden])):nth-last-child(1 of :not([hidden]))::after {
+    content: "";
+    position: absolute;
+    inset-block: 0;
+    inset-inline: anchor(start) anchor(end);
+  }
+  /* stylelint-enable selector-max-pseudo-class, selector-max-attribute, selector-max-combinators, selector-max-compound-selectors, selector-max-specificity */
+}
+
+/* A loading bar in the same stack stands for a trimmed line, so it is a
+ * cap tall. */
+/* stylelint-disable-next-line selector-max-pseudo-class -- the bars of the two-line stack above */
+:is(:where(.cp-list:not([data-layout="grid"]) > li) > .cp-list-row, .cp-title-cell)
+  > .cp-cell-stack:not([data-cp-untrimmed])
+  > .cp-skeleton:where(:first-child:nth-last-child(2), :nth-child(2):last-child) {
+  block-size: 1cap;
+}
+
+/* A row's title is its main text, so a cut title ends at the row's edge,
+ * not at the 14rem a table cell's does. */
+.cp-list-row .cp-cell-stack > .cp-truncate {
+  max-inline-size: none;
+}
+
+/* The row's own time, never one inside a message's prose. */
+.cp-list-row time:where(:not(.cp-prose *)) {
+  color: var(--cp-ink-muted);
+  font-size: var(--cp-text-xs);
+}
+
+/* A line that says why, after its glyph, such as a reason a row was kept. */
+.cp-list-row :is(small, .cp-meta):has(> .cp-icon) {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--cp-space-1);
+}
+
+.cp-list-row :is(small, .cp-meta) > .cp-icon {
+  --cp-icon-size: var(--cp-icon-sm);
+}
+
+/* A row holding its own action, such as a failed upload's Retry: when its
+ * end and action would leave the words under 4rem, they wrap under the
+ * words, the action at the row's end, and the action never shrinks under
+ * its words. */
+.cp-list-row:has(> :is(.cp-button, [data-part="primary"])) {
+  flex-wrap: wrap;
+}
+
+.cp-list-row > .cp-cell-stack:has(~ :is(.cp-button, [data-part="primary"])),
+.cp-list-row > :is(.cp-button, [data-part="primary"]) ~ .cp-cell-stack {
+  flex: 1 1 4rem;
+}
+
+.cp-list-row > :nth-child(1 of :is(.cp-button, [data-part="primary"])) {
+  margin-inline-start: auto;
+}
+
+.cp-list-row > :is(.cp-button, [data-part="primary"]) {
+  flex-shrink: 0;
+}
+
+/* A list whose rows hold a primary beside their ⋯ is the box that hides it:
+ * under 18rem the ⋯ menu draws it (enhanceMenu), and a primary away from
+ * rest (its data-async-status) shows, as its run draws there. Containment sizes the list
+ * as if empty, so a shrink-to-fit host, such as a popover, gets 24rem from
+ * it, or the window less 2rem. */
+.cp-list:has(> li > .cp-list-row > [data-part="primary"]) {
+  container: cp-actions / inline-size;
+  contain-intrinsic-inline-size: min(24rem, calc(100vw - 2rem));
+}
+
+@container cp-actions (width < 18rem) {
+  /* stylelint-disable-next-line selector-max-attribute -- the part and its run's state, on it or a button in it, are each an attribute */
+  .cp-list-row > [data-part="primary"]:where(:not([data-async-status], :has([data-async-status]))) {
+    display: none;
+  }
+}
+
+/* The trailing column: the time on the title's line, then the counts,
+ * along the line in a compact or a control row. */
+.cp-list-row > [data-part="end"] {
+  display: var(--cp-list-end);
+  flex: none;
+  place-items: center end;
+  gap: var(--cp-list-end-gap);
+  color: var(--cp-ink-muted);
+  font-size: var(--cp-text-xs);
+  font-weight: var(--cp-weight-body);
+  font-variant-numeric: tabular-nums;
+}
+
+.cp-list-row > [data-part="end"] > .cp-cluster {
+  gap: var(--cp-space-2);
+}
+
+/* A link in the text column names what the row is about, in ink until it
+ * is pointed at, wherever it sits in the column, as a sentence row's
+ * author leading its title line does. */
+.cp-list-row > .cp-cell-stack > a {
+  color: var(--cp-ink);
+  font-weight: var(--cp-weight-medium);
+  text-decoration-color: transparent;
+}
+
+/* stylelint-disable-next-line selector-max-combinators, selector-max-compound-selectors -- a sentence row's title line, its first link the author */
+:where(.cp-list[data-lines="wrap"] > li > .cp-list-row > .cp-cell-stack)
+  > p:first-child
+  > a:first-child {
+  color: var(--cp-ink);
+  font-weight: var(--cp-weight-medium);
+  text-decoration-color: transparent;
+}
+
+.cp-list-row > .cp-cell-stack > a:focus-visible {
+  color: var(--cp-accent-ink);
+  text-decoration-color: currentcolor;
+}
+
+/* stylelint-disable-next-line selector-max-combinators, selector-max-compound-selectors, selector-max-pseudo-class -- a sentence row's title line, its first link the author */
+:where(.cp-list[data-lines="wrap"] > li > .cp-list-row > .cp-cell-stack)
+  > p:first-child
+  > a:first-child:focus-visible {
+  color: var(--cp-accent-ink);
+  text-decoration-color: currentcolor;
+}
+
+/* A stack's lines reach into each other by their trim, so a focused line's
+ * ring would cross the other line's words: the stack takes the ring. */
+/* stylelint-disable-next-line selector-max-pseudo-class -- a stack holding a focused line, which is not a whole-row action */
+:where(.cp-list-row, .cp-title-cell) > .cp-cell-stack:has(> :focus-visible:not([data-cp-stretch])) {
+  outline: var(--cp-focus-w) solid var(--cp-focus-ring);
+  outline-offset: var(--cp-focus-offset);
+
+  @media (forced-colors: active) {
+    outline-color: Highlight;
+  }
+}
+
+:where(.cp-list-row, .cp-title-cell) > .cp-cell-stack > :focus-visible:not([data-cp-stretch]) {
+  outline: none;
+}
+
+.cp-list-row > .cp-icon[data-tone] {
+  color: var(--cp-tone-9);
+}
+
+.cp-list-row > small {
+  color: var(--cp-ink-muted);
+  font-size: var(--cp-text-xs);
+}
+
+/* A part under the row's text, such as a running job's bar, a capacity
+ * meter, a strip of past states or a status row's remedies, takes a line of
+ * its own across the row, and what follows it lines up under it. Its lead,
+ * end and action sit at the top at their own height. Several under parts
+ * stack in source order 8px apart, as a host card's meters, state strip and
+ * details do. */
+.cp-list-row:has(
+  > :is(
+    progress,
+    .cp-meter,
+    .cp-track,
+    .cp-state-history,
+    details,
+    [data-part="actions"],
+    [data-part="under"]
+  )
+) {
+  --cp-list-pad-block: var(--cp-space-3);
+
+  flex-wrap: wrap;
+  align-content: start;
+  align-items: start;
+  gap: var(--cp-space-2) var(--cp-space-4);
+}
+
+.cp-list-row
+  > :is(
+    progress,
+    .cp-meter,
+    .cp-track,
+    .cp-state-history,
+    details,
+    [data-part="actions"],
+    [data-part="under"]
+  ),
+.cp-list-row
+  > :is(
+    progress,
+    .cp-meter,
+    .cp-track,
+    .cp-state-history,
+    details,
+    [data-part="actions"],
+    [data-part="under"]
+  )
+  ~ * {
+  flex-basis: 100%;
+}
+
+/* A row that stands alone, such as a component's status, may be titled by
+ * a heading a link lands on; it keeps a row title's size and font, in the
+ * medium weight a title link has. A tile's title rule outranks this. */
+.cp-list-row > .cp-cell-stack > :is(h2, h3, h4) {
+  font-family: inherit;
+  font-size: inherit;
+  font-weight: var(--cp-weight-medium);
+  line-height: inherit;
+  letter-spacing: inherit;
+}
+
+/* A sentence row's words take the room its lead and end leave. Its own
+ * parts only: the scope stops at a list nested in the row, at a details,
+ * whose opened words keep the disclosure's spacing, and at a message's
+ * prose, whose paragraphs keep the prose's spacing. */
+@scope (.cp-list[data-lines="wrap"] > li > .cp-list-row) to (.cp-list, details, .cp-prose) {
+  :scope > :has(> p) {
+    flex: 1;
+    min-inline-size: 0;
+  }
+
+  /* A message's code block or table scrolls in its own box, so it never
+   * widens the column past the row. */
+  :scope > .cp-cell-stack {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  p {
+    margin: 0;
+  }
+
+  /* From 40rem the exact time shows beside the words. It is read from the
+   * time's tooltip (relative-time sets both), and its text is hidden from
+   * a screen reader, which already hears the exact time once. */
+  @container cp-row (width >= 40rem) {
+    time[data-cp-tip]::after {
+      content: " (" attr(data-cp-tip) ")" / "";
+    }
+  }
+
+  /* Under 30rem the end's counts stack, such as a root's comment count
+   * over its Follow, so the words keep the room beside them. */
+  @container cp-row (width < 30rem) {
+    :scope > [data-part="end"] > .cp-cluster {
+      flex-direction: column;
+      align-items: end;
+    }
+  }
+}
+
+/* A timeline: each row's mark joined to the next row's by a line, and no
+ * line between the rows. Its rows keep one inset whatever the density, so
+ * the line meets the marks' centres; with no box, the marks sit at its
+ * edge and the rows take no fill under a mouse. After the wrap rule, whose
+ * block padding it narrows. */
+.cp-list[data-divider="timeline"] {
+  --cp-list-pad-block: var(--cp-space-2);
+  --cp-list-inset: var(--cp-space-4);
+  --cp-list-align: start;
+}
+
+.cp-list[data-divider="timeline"][data-surface="plain"] {
+  --cp-list-inset: 0px;
+}
+
+.cp-list[data-divider="timeline"][data-surface="plain"] > li:not(.cp-list-foot) {
+  --cp-list-hover: transparent;
+}
+
+.cp-list[data-divider="timeline"] > li {
+  position: relative;
+}
+
+.cp-list[data-divider="timeline"] > li + li:not(.cp-list-foot) {
+  border-block-start: 0;
+}
+
+/* The words and the time start with their first line's cap band centred
+ * on the 2rem mark, whether the entry runs one line or several: the line
+ * is trimmed to its cap height and pushed down by half the mark less half
+ * a cap. The end is a grid or a flex box, which text-box does not trim,
+ * so its items are trimmed instead. With no text-box (Firefox before 154)
+ * the line stays untrimmed and its glyph sits about 5px off the cap band. */
+:where(.cp-list[data-divider="timeline"] > li) > .cp-list-row > [data-part="mark"] ~ * {
+  padding-block-start: calc(1rem - 0.5cap);
+  text-box: trim-start cap alphabetic;
+}
+
+:where(.cp-list[data-divider="timeline"] > li) > .cp-list-row > [data-part="end"] > * {
+  text-box: trim-start cap alphabetic;
+}
+
+.cp-list[data-divider="timeline"] > li:not(:last-child)::before {
+  content: "";
+  position: absolute;
+  inset-block: 2.25rem 0;
+  inset-inline-start: calc(var(--cp-list-inset) + 1rem - 1px);
+  border-inline-start: 2px solid var(--cp-line);
+}
+
+.cp-list[data-divider="timeline"] time {
+  white-space: nowrap;
+}
+
+/* What an event's details opens reads under its words, muted. */
+.cp-list[data-divider="timeline"] details > :not(summary) {
+  color: var(--cp-ink-muted);
+}
+
+.cp-list-heading:has(+ .cp-list[data-divider="timeline"][data-surface="plain"]) {
+  padding-inline: 0;
+}
+
+/* The line joins one day's marks, and stops above the foot. */
+.cp-list[data-divider="timeline"] > li:has(> .cp-list-heading)::before,
+/* The doubled class holds each stop at its (0,4,x). */
+.cp-list.cp-list[data-divider="timeline"] > li:has(+ li > .cp-list-heading, + .cp-list-foot)::before {
+  content: none;
+}
+
+.cp-list-row[data-unread] > .cp-cell-stack {
+  font-weight: var(--cp-weight-heading);
+}
+
+.cp-list-row[data-unread] > .cp-cell-stack > small {
+  font-weight: var(--cp-weight-body);
+}
+
+/* A row the app could not refresh, kept beside its reason, or a job that
+ * ended, kept beside its outcome: muted ink, which still passes AA where
+ * opacity would not. */
+.cp-list-row:is([data-kept], [data-ended]) {
+  color: var(--cp-ink-muted);
+}
+
+.cp-list-row:focus-visible {
+  outline: var(--cp-focus-w) solid var(--cp-focus-ring);
+  outline-offset: -2px;
+}
+
+/* One look for the row that is open or checked: the selected wash in the
+ * accent's darkest ink. Its muted lines keep their ink and weight,
+ * which still pass AA on the wash, and a quiet count turns solid in the
+ * accent. */
+.cp-list-row[aria-current]:not([aria-current="false"]),
+/* stylelint-disable-next-line selector-max-pseudo-class -- the checked input names the row's state, :where keeps a list item's row at the press rule's specificity */
+:where(li) > label.cp-list-row:has(> :is(.cp-checkbox, .cp-radio):checked) {
+  background: var(--cp-selected);
+  color: var(--cp-accent-12);
+  font-weight: var(--cp-weight-medium);
+}
+
+.cp-list-row[aria-current]:not([aria-current="false"]) :is(small, .cp-meta, time),
+/* stylelint-disable-next-line selector-max-pseudo-class -- the checked input names the row's state, :where keeps a list item's row at the press rule's specificity */
+:where(li) > label.cp-list-row > :is(.cp-checkbox, .cp-radio):checked ~ * :is(small, .cp-meta, time) {
+  font-weight: var(--cp-weight-body);
+}
+
+.cp-list-row:where([aria-current]:not([aria-current="false"])) > .cp-cell-stack > a {
+  color: inherit;
+}
+
+.cp-list-row[aria-current]:not([aria-current="false"]) .cp-badge,
+:where(li) > label.cp-list-row > :is(.cp-checkbox, .cp-radio):checked ~ * .cp-badge {
+  background: var(--cp-accent);
+  color: var(--cp-on-accent);
+}
+
+/* A row picked for a bulk action takes the selected wash, as a table's
+ * picked row does. */
+.cp-list-row:has(> label[data-part="select"] > input:checked) {
+  background: var(--cp-selected);
+}
+
+/* A checkbox or radio row's wash turns the whole row on or off, so it fades
+ * slower than a colour change, and its count with it; under reduced motion
+ * it lands at once. */
+:where(li) > label.cp-list-row:has(> :is(.cp-checkbox, .cp-radio)),
+:where(li) > label.cp-list-row > :is(.cp-checkbox, .cp-radio) ~ * .cp-badge {
+  transition:
+    background-color var(--cp-dur-medium) var(--cp-ease-out),
+    color var(--cp-dur-medium) var(--cp-ease-out);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :where(li) > label.cp-list-row:has(> :is(.cp-checkbox, .cp-radio)),
+  :where(li) > label.cp-list-row > :is(.cp-checkbox, .cp-radio) ~ * .cp-badge {
+    transition: none;
+  }
+}
+
+/* A row that is a control hovers and presses in the quiet button's wash,
+ * the ink over whatever it sits on, so the step holds on every surface; a
+ * disabled choice is no target. */
+/* stylelint-disable-next-line selector-max-attribute, selector-max-pseudo-class -- each attribute names a control's role, and a disabled choice is none */
+:is(
+    a[href],
+    button,
+    label:not(:has(> :disabled)),
+    [role="option"],
+    [role^="menuitem"]
+  ).cp-list-row:is(:active, [data-cp-pressed]) {
+  background: var(--cp-wash-active);
+}
+
+/* A row whose one action is a link or a button (installRowActions marks
+ * it) is that action, whole: the action's box covers the row, over the
+ * row's positioned parts, so a press anywhere follows it, and the action's
+ * focus ring is drawn round the row. The row is its own stacking context,
+ * so its lifted parts below do not rise over a sticky bar. */
+:is(.cp-list-row, .cp-table tbody tr)[data-cp-row-action] {
+  position: relative;
+  isolation: isolate;
+}
+
+:is(.cp-list-row, .cp-table tbody tr)[data-cp-row-action] [data-cp-stretch]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border-radius: inherit;
+}
+
+/* The row's own focusable parts, such as a step track or an info glyph,
+ * sit over the action's box, so they keep their hover, press and tap. */
+/* stylelint-disable-next-line selector-max-attribute, selector-max-pseudo-class -- a focusable part is a tabindex or a tip toggle, and the action itself stays under */
+:is(.cp-list-row, .cp-table tbody tr)[data-cp-row-action]
+  :where([tabindex]:not([tabindex="-1"]), [data-cp-tip-toggle]):not(
+    [data-cp-stretch],
+    :has([data-cp-stretch])
+  ) {
+  position: relative;
+  z-index: 2;
+}
+
+/* A positioned or transformed action, such as a confirming button or a
+ * pressed one, would be the box its ::after is placed in, shrinking the
+ * hit area to the action and losing a release on the row mid-press. */
+:is(.cp-list-row, .cp-table tbody tr)[data-cp-row-action] [data-cp-stretch] {
+  position: static;
+}
+
+/* stylelint-disable-next-line selector-max-attribute, selector-max-specificity -- it must outrank the button's own press scale */
+:is(.cp-list-row, .cp-table tbody tr)[data-cp-row-action]
+  .cp-button[data-cp-stretch]:is(:active, [data-cp-pressed]) {
+  transform: none;
+}
+
+:is(.cp-list-row, .cp-table tbody tr)[data-cp-row-action] [data-cp-stretch]:focus-visible {
+  outline: none;
+}
+
+:is(.cp-list-row, .cp-table tbody tr)[data-cp-row-action] [data-cp-stretch]:focus-visible::after {
+  outline: var(--cp-focus-w) solid var(--cp-focus-ring);
+  outline-offset: -2px;
+}
+
+/* The row's fills key on its action, not the row: a press or a rest on a
+ * lifted part is that part's own and follows nothing. */
+/* stylelint-disable-next-line selector-max-attribute, selector-max-pseudo-class -- a mouse's :active and a finger's data-cp-pressed on the action */
+.cp-list-row[data-cp-row-action]:has(
+    :where([data-cp-stretch]):active,
+    :where([data-cp-stretch][data-cp-pressed])
+  ) {
+  background: var(--cp-wash-active);
+}
+
+@media (any-hover: hover) {
+  @container style(--cp-pointer: fine) {
+    /* Only a row that is one action takes a fill under the mouse; a row
+     * of two actions or none leaves the mouse to its controls. */
+    /* stylelint-disable-next-line selector-max-pseudo-class -- the fill keys on the stretched action, :where keeps the row rule's specificity */
+    .cp-list-row:where([data-cp-row-action]):has(:where([data-cp-stretch]):hover),
+    /* stylelint-disable-next-line selector-max-attribute, selector-max-pseudo-class -- each attribute names a control's role, and a disabled choice is none */
+    .cp-list-row:where(a[href], button, label:not(:has(> :disabled)), [role="option"], [role^="menuitem"]):hover {
+      background: var(--cp-list-hover);
+    }
+
+    /* A selected row keeps its fill under the mouse. The hover fill above
+     * outranks the selected rules, on specificity or on scope proximity;
+     * these tie it on specificity and come later, so the more specific
+     * pressed fill still wins over both. */
+    .cp-list-row:where([aria-current]):not([aria-current="false"]):hover,
+    /* stylelint-disable-next-line selector-max-pseudo-class -- the checked input names the row's state */
+    :where(li) > label.cp-list-row:has(> :is(.cp-checkbox, .cp-radio):checked):hover {
+      background: var(--cp-selected);
+    }
+
+    .cp-list-row > .cp-cell-stack > a:hover {
+      color: var(--cp-accent-ink);
+    }
+
+    /* stylelint-disable-next-line selector-max-combinators, selector-max-compound-selectors, selector-max-pseudo-class -- a sentence row's title line, its first link the author */
+    :where(.cp-list[data-lines="wrap"] > li > .cp-list-row > .cp-cell-stack)
+      > p:first-child
+      > a:first-child:hover {
+      color: var(--cp-accent-ink);
+    }
+
+    /* A title link beside other actions is a link like any other. */
+    .cp-list-row:not([data-cp-row-action]) > .cp-cell-stack > a:hover {
+      text-decoration-color: currentcolor;
+    }
+
+    /* A plain button's fill is about the grey of the row's wash and would
+     * vanish in it; lift it to the raised surface, unless it is done and
+     * shows its done fill. */
+    /* stylelint-disable-next-line selector-max-attribute, selector-max-specificity, selector-max-pseudo-class -- the one-action row and the plain button outside its done state are each attributes */
+    .cp-list-row[data-cp-row-action]:has(:where([data-cp-stretch]):hover)
+      .cp-button:not([data-variant], [data-async-status="success"]) {
+      --cp-surface: var(--cp-surface-raised);
+
+      background: var(--cp-surface-raised);
+    }
+  }
+}
+
+/* Tiles: each row a cover over its title and facts, in grid.css's columns
+ * of --cp-grid-min, and its end under them. The focus ring goes round the
+ * whole tile at the cover's radius, and the cover grows a little under a
+ * mouse, so a tile has no fill. The
+ * row rule ties the press fill above on specificity and comes after it,
+ * and the parts' rules tie the row's and the density's and come after. */
+.cp-list[data-layout="grid"] {
+  --cp-grid-min: 9.5rem;
+
+  border: 0;
+  border-radius: 0;
+  overflow: visible;
+}
+
+.cp-list[data-layout="grid"] > li + li {
+  border-block-start: 0;
+}
+
+.cp-list[data-layout="grid"] > li > .cp-list-row {
+  display: grid;
+  align-content: start;
+  gap: var(--cp-space-2);
+  min-block-size: 0;
+  padding: 0;
+  border-radius: var(--cp-radius-control);
+  background: none;
+}
+
+.cp-list[data-layout="grid"] > li > .cp-list-row:focus-visible {
+  outline-offset: var(--cp-focus-offset);
+}
+
+:where(.cp-list[data-layout="grid"] > li) > .cp-list-row > .cp-cover {
+  inline-size: auto;
+  transition:
+    scale var(--cp-dur-medium) var(--cp-ease-spring),
+    box-shadow var(--cp-dur-medium) var(--cp-ease-out);
+}
+
+:where(.cp-list[data-layout="grid"] > li) > .cp-list-row > .cp-cover > .cp-icon {
+  --cp-icon-size: 2rem;
+}
+
+:where(.cp-list[data-layout="grid"] > li) > .cp-list-row > .cp-cell-stack {
+  grid-auto-rows: auto;
+  gap: var(--cp-space-2);
+  font-size: var(--cp-text-sm);
+}
+
+:where(.cp-list[data-layout="grid"] > li) > .cp-list-row > .cp-cell-stack > :first-child {
+  font-weight: var(--cp-weight-heading);
+  line-height: 1.3;
+}
+
+/* A tile's lines keep their own heights, so a loading bar takes its line's
+ * box, the title's line first, then a small line of facts for each after,
+ * and paints the bar inside it. Margins round apart from the line box. */
+:where(.cp-list[data-layout="grid"] > li)
+  > .cp-list-row[data-skeleton]
+  > .cp-cell-stack
+  > .cp-skeleton {
+  block-size: 1lh;
+  clip-path: inset(calc((1lh - 0.75em) / 2) 0 round var(--cp-radius-control));
+
+  &:where(:not(:first-child)) {
+    font-size: var(--cp-text-xs);
+  }
+}
+
+:where(.cp-list[data-layout="grid"] > li) > .cp-list-row > [data-part="end"] {
+  justify-items: start;
+}
+
+@media (any-hover: hover) {
+  @container style(--cp-pointer: fine) {
+    :where(.cp-list[data-layout="grid"] > li) > :is(a[href], button).cp-list-row:hover > .cp-cover {
+      scale: 1.03;
+      box-shadow: var(--cp-shadow-overlay);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      :where(.cp-list[data-layout="grid"] > li)
+        > :is(a[href], button).cp-list-row:hover
+        > .cp-cover {
+        scale: none;
+      }
+    }
+  }
+}
+
+/* A list's foot is a row of its own that is one action for the whole
+ * list, such as Show older: the button fills the row, one control tall for
+ * the tier, its words centred, with a row's fill under a mouse and a row's
+ * press. A foot after a list's groups is divided from them as a row is;
+ * after a table or its panel, their edge divides. */
+.cp-list-foot {
+  display: grid;
+  padding: 0;
+}
+
+div.cp-list-foot {
+  border-block-start: var(--cp-line-w) solid var(--cp-line);
+}
+
+:is(.cp-table, .cp-panel) + div.cp-list-foot {
+  border-block-start: 0;
+}
+
+/* Twice the class: a button whose work it confirms is as wide as its words
+ * (confirm.css), and here it is the row. */
+.cp-list-foot > .cp-button.cp-button {
+  --cp-press-scale: 1;
+
+  inline-size: 100%;
+  min-block-size: var(--cp-list-foot-h);
+  padding-inline: var(--cp-list-inset);
+  border-radius: 0;
+  background: transparent;
+  font-size: var(--cp-text-ui);
+  outline-offset: calc(-1 * var(--cp-focus-w));
+}
+
+.cp-list-foot > .cp-button:not(:disabled, [aria-disabled="true"]) {
+  color: var(--cp-ink);
+}
+
+/* Under the same hover gate as press.css's hovers and after them, so
+ * the row's fill wins theirs; the press rule's scope wins over the hover. */
+@media (any-hover: hover) {
+  @container style(--cp-pointer: fine) {
+    .cp-list-foot > .cp-button:hover:not(:disabled, [aria-disabled="true"]) {
+      background: var(--cp-list-hover);
+    }
+  }
+}
+
+@scope (:root) {
+  .cp-list-foot > .cp-button:active:not(:disabled, [aria-disabled="true"]),
+  .cp-list-foot > .cp-button[data-cp-pressed]:not(:disabled, [aria-disabled="true"]) {
+    background: var(--cp-wash-active);
+  }
+}
+
+/* What is new since the last visit, in a list: its words at the
+ * start, in ink and a heavier weight than a day's, then a strong line to
+ * the end, so it differs from a day by place, weight and words as well as
+ * colour. */
+.cp-since {
+  display: flex;
+  align-items: center;
+  gap: var(--cp-space-3);
+  padding-block: var(--cp-space-2);
+  color: var(--cp-ink);
+  font-size: var(--cp-text-sm);
+  font-weight: var(--cp-weight-medium);
+}
+
+.cp-since::after {
+  flex: 1;
+  border-block-start: var(--cp-line-w) solid var(--cp-border-strong);
+  content: "";
+}
+
+/* In a list it lines up with the rows' content, and its own line stands in
+ * for the lines on either side of it. */
+.cp-list > .cp-since {
+  padding-inline: var(--cp-list-inset);
+}
+
+.cp-list > li.cp-since,
+.cp-list > li.cp-since + li {
+  border-block-start: 0;
+}
+
+/* The joining line stops at the marker, which stands between two runs. */
+.cp-list[data-divider="timeline"] > li.cp-since::before,
+.cp-list.cp-list[data-divider="timeline"] > li:has(+ .cp-since)::before {
+  content: none;
+}
+
+/* A loading row drawn at its loaded row's height keeps its bars inside it. */
+.cp-list-row[data-skeleton] {
+  overflow: clip;
+}
+
+.cp-list-row[data-skeleton] > .cp-skeleton {
+  flex: none;
+  inline-size: 2rem;
+  block-size: 2rem;
+}
+
+/* A loading row's parts after its body: a control's bone a small button's
+ * size, a bar under its lines and a line of bars for a part of text. */
+.cp-list-row[data-skeleton] .cp-skeleton[data-part="control"] {
+  flex: none;
+  inline-size: 4rem;
+  block-size: var(--cp-control-h-sm);
+}
+
+.cp-list-row[data-skeleton] > .cp-skeleton[data-part="under"] {
+  flex: 0 0 100%;
+  block-size: var(--cp-bar-h);
+}
+
+.cp-list-row[data-skeleton] > [data-part="lines"] {
+  display: grid;
+  grid-auto-rows: minmax(1lh, auto);
+  align-items: center;
+  inline-size: 3rem;
+}
+
+/* A loading row's lead keeps the loaded lead's class for its size, drawn
+ * in the skeleton's fill with its beat, which rests within 5 seconds
+ * (skeleton.css). */
+.cp-list-row[data-skeleton] > :first-child:not(.cp-skeleton, .cp-cell-stack) {
+  border-radius: var(--cp-radius-control);
+  background: var(--cp-fill-hover);
+  color: transparent;
+  mask: none;
+  animation: cp-skeleton var(--cp-skeleton-dur) var(--cp-ease-move) 2 alternate;
+}
+
+.cp-list-row[data-skeleton] > [data-part="end"] {
+  grid-auto-rows: minmax(1lh, auto);
+}
+
+.cp-list-row[data-skeleton] > [data-part="end"] > .cp-skeleton {
+  align-self: center;
+}
+
+.cp-list-row[data-skeleton] > .cp-cell-stack > :first-child {
+  inline-size: 60%;
+}
+
+.cp-list-row[data-skeleton] > .cp-cell-stack > :nth-child(2) {
+  inline-size: 85%;
+}
+
+.cp-list-row[data-skeleton] > [data-part="end"] > .cp-skeleton {
+  inline-size: 3rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cp-list-row[data-skeleton] > :first-child:not(.cp-skeleton, .cp-cell-stack) {
+    animation: none;
+  }
+}
+
+/* Forced colours drop the fill, so the lead draws in GrayText as the
+ * skeleton's bars do, and a swatch or an icon never leaves an empty space. */
+@media (forced-colors: active) {
+  .cp-list-row[data-skeleton] > :first-child:not(.cp-skeleton, .cp-cell-stack) {
+    background: GrayText;
+  }
+}
+
+/* A table row kept the same way: muted ink in every cell. */
+.cp-table tbody tr[data-kept] > :is(td, th) {
+  color: var(--cp-ink-muted);
+}
+
+/* A kept row's title link is muted too, so the row does not read as fresh;
+ * it still takes the accent under a mouse or the keyboard. This ties the
+ * title rule above on specificity, so it stays after it. */
+:where(.cp-list-row[data-kept], .cp-table tbody tr[data-kept]) .cp-cell-stack > a:first-child {
+  color: var(--cp-ink-muted);
+}
+
+@media (forced-colors: active) {
+  .cp-list-row > [data-part="mark"] {
+    border: var(--cp-line-w) solid CanvasText;
+  }
+
+  .cp-swatch {
+    forced-color-adjust: none;
+    background: CanvasText;
+  }
+
+  .cp-list-row[aria-current]:not([aria-current="false"], :focus-visible),
+  /* stylelint-disable-next-line selector-max-pseudo-class -- the checked input names the row's state, :where keeps a list item's row at the press rule's specificity */
+  :where(li) > label.cp-list-row:has(> :is(.cp-checkbox, .cp-radio):checked) {
+    outline: var(--cp-line-w) solid CanvasText;
+    outline-offset: calc(-1 * var(--cp-line-w));
+  }
+}

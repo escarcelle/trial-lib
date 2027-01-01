@@ -1,0 +1,634 @@
+<main class="play">
+  <header>
+    <h1>Charts</h1>
+    <p>Charts drawn by the library from data: a Statistics tab, with its four charts and their states, the other time series a chart draws, bars and dots that compare categories, slope, scatter and bubble charts, heatmaps and box plots, pies and treemaps, and small multiples. Point at a plot, tap it, or Tab to it and use the arrow keys; each chart's Table view shows the same data as a table.</p>
+  </header>
+
+  <nav class="g-index" aria-label="On this page"><a href="#statistics">Statistics</a><a href="#time-series">Time series</a><a href="#categories">Categories</a><a href="#two-scales">Slope and scatter</a><a href="#grids">Heatmaps and box plots</a><a href="#parts">Pies and treemaps</a><a href="#facets">Small multiples</a><a href="#states">Loading, empty and error</a><a href="#phone">At a phone's width</a></nav>
+
+  <section class="g-section" id="statistics">
+    <h2>Statistics</h2>
+    <div class="g-grid">
+      <div class="card g-wide" data-new>
+        <h2>Stacked columns over 6 hours</h2>
+        <figure class="cp-chart" data-chart="posts-6">
+          <figcaption>Posts by thread kind</figcaption>
+          <div class="cp-toolbar"><button class="cp-filter-chip" type="button" aria-pressed="false" hidden><span class="cp-icon" data-cp-icon="check" aria-hidden="true"></span>Table view</button></div>
+        </figure>
+        <div class="g-row-inline"><button class="cp-button" data-size="sm" type="button" data-chart-tick="posts-6">A minute passes</button></div>
+        <footer>Four thread kinds stacked in 15-minute buckets, the last one still filling: its readings say “so far”, and the summary's busiest bucket leaves it out. Point at a column, tap it, or Tab to the plot and use the arrows; the legend row above carries the values and never changes size, and Up and Down read one kind. A minute passes adds posts to the newest bucket, keeping the selection and an open table in place.</footer>
+      </div>
+      <div class="card g-wide" data-new>
+        <h2>Stacked columns, a tip per segment</h2>
+        <figure class="cp-chart" data-chart="posts-segments">
+          <figcaption>Posts by thread kind</figcaption>
+          <div class="cp-toolbar"><button class="cp-filter-chip" type="button" aria-pressed="false" hidden><span class="cp-icon" data-cp-icon="check" aria-hidden="true"></span>Table view</button></div>
+        </figure>
+        <footer>The same posts with <code>select: "segment"</code>: pointing at one kind's segment selects it alone and shows its reading in a tip over it, while the legend row keeps the whole bucket. Above a column the pointer selects the bucket, with no tip. Up and Down show each kind's tip as they choose it, and a second tap on a segment hides it.</footer>
+      </div>
+      <div class="card g-wide" data-new>
+        <h2>Stacked columns over 72 hours</h2>
+        <figure class="cp-chart" data-chart="posts-72">
+          <figcaption>Posts by thread kind</figcaption>
+          <div class="cp-toolbar"><button class="cp-filter-chip" type="button" aria-pressed="false" hidden><span class="cp-icon" data-cp-icon="check" aria-hidden="true"></span>Table view</button></div>
+        </figure>
+        <footer>The same chart over 72 hours in 1-hour buckets. Ticks step as the width allows, each new day's date on a second line, and the nights show as low columns. Neighbouring columns stay 1 px apart until a bucket is too narrow for a gap and a column.</footer>
+      </div>
+      <div class="card g-wide" data-new>
+        <h2>Histogram with its median and 95th percentile</h2>
+        <figure class="cp-chart" data-chart="reads">
+          <figcaption>Time from post to read</figcaption>
+          <div class="cp-toolbar"><button class="cp-filter-chip" type="button" aria-pressed="false" hidden><span class="cp-icon" data-cp-icon="check" aria-hidden="true"></span>Table view</button></div>
+        </figure>
+        <footer>1,204 reads binned by the server on the duration ladder, from 0 to 3 days, with the median and the 95th percentile as rules whose labels sit in a band above the plot. The first bin has no place on a log axis, so it is drawn below the 1 sec tick at its neighbour's width and read “Under 1 sec”. The summary ends with the app's own count of unread posts.</footer>
+      </div>
+      <div class="card g-wide" data-new>
+        <h2>Timeline strip</h2>
+        <figure class="cp-chart" data-chart="activity">
+          <figcaption>Agent activity</figcaption>
+          <div class="cp-toolbar"><button class="cp-filter-chip" type="button" aria-pressed="false" hidden><span class="cp-icon" data-cp-icon="check" aria-hidden="true"></span>Table view</button></div>
+        </figure>
+        <footer>29 agents, most active first, a row each and a dot per post. The silent ones keep their rows, since who is silent is half the question. Dots that crowd into a run read as continuous activity. A pointer picks the row, and a dot only inside a 24 px square round it, 44 px under a finger, so the row's line between dots stays easy to pick; Up and Down stop on every row, silent ones included. A long name is cut, and the legend row and the table hold it whole.</footer>
+      </div>
+      <div class="card g-wide" data-new>
+        <h2>Step line</h2>
+        <figure class="cp-chart" data-chart="agents">
+          <figcaption>Agents live and active</figcaption>
+          <div class="cp-toolbar"><button class="cp-filter-chip" type="button" aria-pressed="false" hidden><span class="cp-icon" data-cp-icon="check" aria-hidden="true"></span>Table view</button></div>
+        </figure>
+        <footer>Live and active agents sampled each minute and drawn in steps. The server restarted 40 minutes in, so the lines start there, and the keys read the minutes before as “No data”. From 30rem wide up each line is labelled at its end. Left and Right step through the moments something changed, which are also the table's rows.</footer>
+      </div>
+      <div class="card g-wide" data-new>
+        <h2>Three charts on one time range</h2>
+        <div class="cp-segmented" data-wire="pill" role="radiogroup" aria-label="Range"><label><input type="radio" name="chart-stack-range" value="6" checked>6 hours</label><label><input type="radio" name="chart-stack-range" value="24">24 hours</label><label><input type="radio" name="chart-stack-range" value="72">72 hours</label></div>
+        <div class="g-resizable">
+          <div class="cp-chart-stack" data-chart-group>
+            <figure class="cp-chart" data-chart="posts">
+              <figcaption>Posts by thread kind</figcaption>
+              <div class="cp-toolbar"><button class="cp-filter-chip" type="button" aria-pressed="false" hidden><span class="cp-icon" data-cp-icon="check" aria-hidden="true"></span>Table view</button></div>
+            </figure>
+            <figure class="cp-chart" data-chart="activity">
+              <figcaption>Agent activity</figcaption>
+              <div class="cp-toolbar"><button class="cp-filter-chip" type="button" aria-pressed="false" hidden><span class="cp-icon" data-cp-icon="check" aria-hidden="true"></span>Table view</button></div>
+            </figure>
+            <figure class="cp-chart" data-chart="agents">
+              <figcaption>Agents live and active</figcaption>
+              <div class="cp-toolbar"><button class="cp-filter-chip" type="button" aria-pressed="false" hidden><span class="cp-icon" data-cp-icon="check" aria-hidden="true"></span>Table view</button></div>
+            </figure>
+          </div>
+        </div>
+        <footer>The Statistics tab's posts, agent activity and agents over one time range, in a chart stack. Each chart keeps its own y scale, and the stack gives every one the same y gutter and end-label gutter, 8rem and 5rem, so each x axis starts and ends where the others do and a moment lines up straight down the column. Drag the box's corner narrower than 30rem: the step line drops its end labels and the gutters become 5rem and 0 together. A new range loads all three.</footer>
+      </div>
+    </div>
+  </section>
+
+  <section class="g-section" id="time-series">
+    <h2>Time series</h2>
+    <div class="g-grid">
+      <div class="card g-wide" data-new>
+        <h2>Stacked area over samples</h2>
+        <figure class="cp-chart" data-chart="memory">
+          <figcaption>Memory by process</figcaption>
+          <div class="cp-toolbar"><button class="cp-filter-chip" type="button" aria-pressed="false" hidden><span class="cp-icon" data-cp-icon="check" aria-hidden="true"></span>Table view</button></div>
+        </figure>
+        <footer>Three processes sampled each minute and stacked, the first on the baseline. The worker's memory climbs until each collection; four minutes went unsampled after 11:00 AM, which breaks every layer, since the layers above would otherwise dip. From 30rem wide up each layer is labelled at its end with its last value; the legend row adds the total. Up and Down move through the layers in order.</footer>
+      </div>
+      <div class="card g-wide" data-new>
+        <h2>100% stacked area</h2>
+        <figure class="cp-chart" data-chart="energy">
+          <figcaption>Electricity by source</figcaption>
+          <div class="cp-toolbar"><button class="cp-filter-chip" type="button" aria-pressed="false" hidden><span class="cp-icon" data-cp-icon="check" aria-hidden="true"></span>Table view</button></div>
+        </figure>
+        <footer>Gas, wind and solar every 15 minutes over a day, each as its share of the total, so solar rises through the day while the total stays out of the shape. The readings, the end labels and the table give the shares with the absolute total in megawatts.</footer>
+      </div>
+      <div class="card" data-new>
+        <h2>Grouped columns</h2>
+        <figure class="cp-chart" data-chart="grouped">
+          <figcaption>Posts by thread kind</figcaption>
+          <div class="cp-toolbar"><button class="cp-filter-chip" type="button" aria-pressed="false" hidden><span class="cp-icon" data-cp-icon="check" aria-hidden="true"></span>Table view</button></div>
+        </figure>
+        <footer>Three kinds side by side in each hour, to compare the kinds hour by hour. Each group is inset an eighth of its bucket a side, so groups stand further apart than their columns. The readings, summary and table give no total, since a total read from groups misleads, and the summary names the highest single value.</footer>
+      </div>
+      <div class="card" data-new>
+        <h2>100% stacked columns</h2>
+        <figure class="cp-chart" data-chart="share-columns">
+          <figcaption>Posts by thread kind</figcaption>
+          <div class="cp-toolbar"><button class="cp-filter-chip" type="button" aria-pressed="false" hidden><span class="cp-icon" data-cp-icon="check" aria-hidden="true"></span>Table view</button></div>
+        </figure>
+        <footer>The kinds' shares of each hour's posts over 24 hours. An hour with no posts would draw nothing and read its values. The table adds a Total column with the counts the shares hide.</footer>
+      </div>
+      <div class="card g-wide" data-new>
+        <h2>A line with notes</h2>
+        <figure class="cp-chart" data-chart="latency">
+          <figcaption>Response time</figcaption>
+          <div class="cp-toolbar"><button class="cp-filter-chip" type="button" aria-pressed="false" hidden><span class="cp-icon" data-cp-icon="check" aria-hidden="true"></span>Table view</button></div>
+        </figure>
+        <footer>The 95th percentile of response time each minute, with a target rule and two notes the app sent: the chart places each at its minute on the plot's top edge, flips it off an end and wraps it at 12rem, on a halo of the chart's surface where it crosses a line. A reading of the minute a note names adds the note. Narrower than 30rem, or when two notes would overlap, every note becomes a numbered marker listed under the plot.</footer>
+      </div>
+    </div>
+  </section>
+
+  <section class="g-section" id="categories">
+    <h2>Categories</h2>
+    <div class="g-grid">
+      <div class="card g-wide" data-new>
+        <h2>Bar chart, sorted by value</h2>
+        <figure class="cp-chart" data-chart="ages">
+          <figcaption>Median age by country</figcaption>
+          <div class="cp-toolbar"><button class="cp-filter-chip" type="button" aria-pressed="false" hidden><span class="cp-icon" data-cp-icon="check" aria-hidden="true"></span>Table view</button></div>
+        </figure>
+        <footer>Fifteen countries, oldest first, as the app sent them: the chart never sorts, so an update never moves a row under the reader. Each bar carries its value at its end, so there is no x axis, and the world's median is a rule down every row. Up and Down move through the rows, Page keys by ten; a pointer picks the row under it, and only a tap selects, so a finger can scroll past.</footer>
+      </div>
+      <div class="card" data-new>
+        <h2>Stacked bars</h2>
+        <figure class="cp-chart" data-chart="agent-kinds">
+          <figcaption>Posts by agent and thread kind</figcaption>
+          <div class="cp-toolbar"><button class="cp-filter-chip" type="button" aria-pressed="false" hidden><span class="cp-icon" data-cp-icon="check" aria-hidden="true"></span>Table view</button></div>
+        </figure>
+        <footer>Eight agents' posts over 24 hours, each split into the four thread kinds, the first on the baseline. Each bar carries its total; a row's reading names each kind and the total, and Left and Right step through the kinds.</footer>
+      </div>
+      <div class="card" data-new>
+        <h2>Stacked bars, a tip per segment</h2>
+        <figure class="cp-chart" data-chart="agent-segments">
+          <figcaption>Posts by agent and thread kind</figcaption>
+          <div class="cp-toolbar"><button class="cp-filter-chip" type="button" aria-pressed="false" hidden><span class="cp-icon" data-cp-icon="check" aria-hidden="true"></span>Table view</button></div>
+        </figure>
+        <footer>The same bars with <code>select: "segment"</code>: the kind under the pointer is selected alone, its reading in a tip over it. Left and Right show each kind's tip as they choose it.</footer>
+      </div>
+      <div class="card" data-new>
+        <h2>Grouped bars</h2>
+        <figure class="cp-chart" data-chart="agent-weeks">
+          <figcaption>Posts by agent, last week and this</figcaption>
+          <div class="cp-toolbar"><button class="cp-filter-chip" type="button" aria-pressed="false" hidden><span class="cp-icon" data-cp-icon="check" aria-hidden="true"></span>Table view</button></div>
+        </figure>
+        <footer>Two weeks one under another in each row, each bar with its own value, to compare the weeks agent by agent. The readings and the table give no total, since a group compares its series rather than adding them.</footer>
+      </div>
+      <div class="card" data-new>
+        <h2>100% stacked bars</h2>
+        <figure class="cp-chart" data-chart="agent-shares">
+          <figcaption>Thread kinds by agent</figcaption>
+          <div class="cp-toolbar"><button class="cp-filter-chip" type="button" aria-pressed="false" hidden><span class="cp-icon" data-cp-icon="check" aria-hidden="true"></span>Table view</button></div>
+        </figure>
+        <footer>The same posts as each kind's share of its agent's, so every bar reaches 100% and an x axis reads the shares. The readings and the table add the count the shares hide.</footer>
+      </div>
+      <div class="card" data-new>
+        <h2>Diverging bars</h2>
+        <figure class="cp-chart" data-chart="population-change">
+          <figcaption>Population change, 2010 to 2020</figcaption>
+          <div class="cp-toolbar"><button class="cp-filter-chip" type="button" aria-pressed="false" hidden><span class="cp-icon" data-cp-icon="check" aria-hidden="true"></span>Table view</button></div>
+        </figure>
+        <footer>One series either side of 0: growth rightward, decline leftward in its own slot. Every value but 0 is written with its sign, on the labels, the readings, the summary and the table, so the sign never rests on colour or side alone.</footer>
+      </div>
+      <div class="card g-wide" data-new>
+        <h2>Split bars</h2>
+        <figure class="cp-chart" data-chart="platforms">
+          <figcaption>How often adults use each platform</figcaption>
+          <div class="cp-toolbar"><button class="cp-filter-chip" type="button" aria-pressed="false" hidden><span class="cp-icon" data-cp-icon="check" aria-hidden="true"></span>Table view</button></div>
+        </figure>
+        <footer>A panel per answer, 16 px apart on one shared scale, so equal lengths are equal shares in every panel and each answer reads from its own baseline. Left and Right move through the panels. Narrower than 30rem the panels fold into grouped bars on the same scale; the phone frame below shows it.</footer>
+      </div>
+      <div class="card g-wide" data-new>
+        <h2>Diverging stacked bars</h2>
+        <figure class="cp-chart" data-chart="survey">
+          <figcaption>What 412 users said</figcaption>
+          <div class="cp-toolbar"><button class="cp-filter-chip" type="button" aria-pressed="false" hidden><span class="cp-icon" data-cp-icon="check" aria-hidden="true"></span>Table view</button></div>
+        </figure>
+        <footer>Five answers from strongly disagree to strongly agree, the two disagreeing ones left of 0 and the neutral one straddling it, so agreement reads as the length right of the line. The axis writes distances from 0 both ways. A row reads its answers in order and their total.</footer>
+      </div>
+      <div class="card g-wide" data-new>
+        <h2>Population pyramid</h2>
+        <figure class="cp-chart" data-chart="pyramid">
+          <figcaption>Population of France by age and sex, 2024</figcaption>
+          <div class="cp-toolbar"><button class="cp-filter-chip" type="button" aria-pressed="false" hidden><span class="cp-icon" data-cp-icon="check" aria-hidden="true"></span>Table view</button></div>
+        </figure>
+        <footer>Two series back to back from an 8 px spine on one shared scale, the oldest age group at the top. Each side is headed by its name, and with value labels off an axis under each side reads distances from the spine. The names keep the gutter at every width, so 21 age groups stay 24 px rows on a phone.</footer>
+      </div>
+      <div class="card g-wide" data-new>
+        <h2>Dot plot</h2>
+        <figure class="cp-chart" data-chart="ages-by-sex">
+          <figcaption>Median age by country, women and men</figcaption>
+          <div class="cp-toolbar"><button class="cp-filter-chip" type="button" aria-pressed="false" hidden><span class="cp-icon" data-cp-icon="check" aria-hidden="true"></span>Table view</button></div>
+        </figure>
+        <footer>Two dots on each country's row. No length encodes a value, so x runs over the data alone, without 0, and close values stay apart. Left and Right move between a row's dots. The note on Japan's men, wanted right of its point, where the row's other dot stands, flips to its left, so it never reads as the other dot's label.</footer>
+      </div>
+      <div class="card g-wide" data-new>
+        <h2>Range plot</h2>
+        <figure class="cp-chart" data-chart="pay">
+          <figcaption>Median yearly earnings by degree, women and men</figcaption>
+          <div class="cp-toolbar"><button class="cp-filter-chip" type="button" aria-pressed="false" hidden><span class="cp-icon" data-cp-icon="check" aria-hidden="true"></span>Table view</button></div>
+        </figure>
+        <footer>Each row's two dots joined by a bold line, for when the gap matters more than the values. A row reads both values and the gap; the legend row and the table add a Gap column, and the summary names the widest and narrowest gap.</footer>
+      </div>
+      <div class="card g-wide" data-new>
+        <h2>Arrow plot</h2>
+        <figure class="cp-chart" data-chart="electric-cars">
+          <figcaption>Electric share of new car sales, 2013 and 2023</figcaption>
+          <div class="cp-toolbar"><button class="cp-filter-chip" type="button" aria-pressed="false" hidden><span class="cp-icon" data-cp-icon="check" aria-hidden="true"></span>Table view</button></div>
+        </figure>
+        <footer>An arrow from each country's 2013 share to its 2023 one, so the direction reads in any colour. Where the two dots stand under 18 px apart, as for Japan and India at a phone's width, the arrow has no room for its head and only the dots draw; the reading and the table still give the change, with its sign.</footer>
+      </div>
+    </div>
+  </section>
+
+  <section class="g-section" id="two-scales">
+    <h2>Slope and scatter</h2>
+    <div class="g-grid">
+      <div class="card g-wide" data-new>
+        <h2>Slope chart</h2>
+        <figure class="cp-chart" data-chart="life">
+          <figcaption>Life expectancy at birth, 2000 and 2021</figcaption>
+          <div class="cp-toolbar"><button class="cp-filter-chip" type="button" aria-pressed="false" hidden><span class="cp-icon" data-cp-icon="check" aria-hidden="true"></span>Table view</button></div>
+        </figure>
+        <footer>Six countries between two years, each a line from its 2000 value to its 2021 one, so China passing the United States reads as two lines crossing. Every end carries its name and value, so there is no y axis, and labels that would touch move apart, joined to their dots by a leader. Left and Right move between the two years and Up and Down through the countries at that year; choosing one reads both ends and the change.</footer>
+      </div>
+      <div class="card g-wide" data-new>
+        <h2>Scatter plot</h2>
+        <figure class="cp-chart" data-chart="nations">
+          <figcaption>Life expectancy against income, 2022</figcaption>
+          <div class="cp-toolbar"><button class="cp-filter-chip" type="button" aria-pressed="false" hidden><span class="cp-icon" data-cp-icon="check" aria-hidden="true"></span>Table view</button></div>
+        </figure>
+        <footer>43 countries in four regions, each a dot at its income on a log x and its life expectancy on y, neither axis starting at 0. Dots are outlined in the chart's surface, so a crowd of one region still shows each dot. A pointer picks the dot whose edge is nearest within 40 px, and only a tap selects on a touch screen; Left and Right walk the dots in income order, Up and Down in life expectancy order.</footer>
+      </div>
+      <div class="card g-wide" data-new>
+        <h2>Bubble chart</h2>
+        <figure class="cp-chart" data-chart="nations-sized">
+          <figcaption>Life expectancy against income, sized by population, 2022</figcaption>
+          <div class="cp-toolbar"><button class="cp-filter-chip" type="button" aria-pressed="false" hidden><span class="cp-icon" data-cp-icon="check" aria-hidden="true"></span>Table view</button></div>
+        </figure>
+        <footer>The same countries with each dot's area proportional to its population, the largest drawn first across every region so a small country is never hidden under a large one. The size key at the end of the legend row shows two sizes the plot draws. A pointer inside several bubbles picks the smallest, the one it sees on top. The readings, the summary and the table add the population.</footer>
+      </div>
+    </div>
+  </section>
+
+  <section class="g-section" id="grids">
+    <h2>Heatmaps and box plots</h2>
+    <div class="g-grid">
+      <div class="card g-wide" data-new>
+        <h2>Heatmap of weekday by hour</h2>
+        <figure class="cp-chart" data-chart="week-hours">
+          <figcaption>Posts by weekday and hour, last four weeks</figcaption>
+          <div class="cp-toolbar"><button class="cp-filter-chip" type="button" aria-pressed="false" hidden><span class="cp-icon" data-cp-icon="check" aria-hidden="true"></span>Table view</button></div>
+        </figure>
+        <footer>Each cell is coloured by its count's class on the sequential scale from the accent, the lowest class nearest the surface. The colour key in the legend row labels the boundaries between classes, and a reading gives the cell's exact count. The arrow keys move through the cells, Page Up and Page Down ten columns at a time.</footer>
+      </div>
+      <div class="card g-wide" data-new>
+        <h2>Heatmap on a diverging scale</h2>
+        <figure class="cp-chart" data-chart="anomalies">
+          <figcaption>Monthly temperature against the 30-year average</figcaption>
+          <div class="cp-toolbar"><button class="cp-filter-chip" type="button" aria-pressed="false" hidden><span class="cp-icon" data-cp-icon="check" aria-hidden="true"></span>Table view</button></div>
+        </figure>
+        <footer>Seven classes symmetric about 0, the middle one grey. With <code>reverse</code> the accent's arm takes the colder months, below 0, and the opposite arm the warmer ones, since more is worse here. The key labels 0 under the middle swatch.</footer>
+      </div>
+      <div class="card g-wide" data-new>
+        <h2>2D histogram</h2>
+        <figure class="cp-chart" data-chart="requests">
+          <figcaption>Requests by payload and response time</figcaption>
+          <div class="cp-toolbar"><button class="cp-filter-chip" type="button" aria-pressed="false" hidden><span class="cp-icon" data-cp-icon="check" aria-hidden="true"></span>Table view</button></div>
+        </figure>
+        <footer>5,000 requests binned by payload on a log x and by response time on y, each cell their count. Counts span orders of magnitude, so the classes break at 1, 10 and 100 requests through <code>thresholds</code>. A scatter plot of the same requests would hide where they crowd. A reading names both bins.</footer>
+      </div>
+      <div class="card g-wide" data-new>
+        <h2>Calendar heatmap</h2>
+        <figure class="cp-chart" data-chart="post-days">
+          <figcaption>Posts a day, last 365 days</figcaption>
+          <div class="cp-toolbar"><button class="cp-filter-chip" type="button" aria-pressed="false" hidden><span class="cp-icon" data-cp-icon="check" aria-hidden="true"></span>Table view</button></div>
+        </figure>
+        <footer>A column per week from the locale's first weekday, a row per weekday, and each month's name above the column holding its first day. A three-day outage in February has no counts: those days draw an outline and read No data. Today is still counting, so it reads &ldquo;so far&rdquo; and the summary leaves it out. Focus selects today; Left and Right move a week, Up and Down a day, Page Up and Page Down a month. The note joins its day.</footer>
+      </div>
+      <div class="card g-wide" data-new>
+        <h2>Box plot with a target</h2>
+        <figure class="cp-chart" data-chart="latencies">
+          <figcaption>Response time by endpoint</figcaption>
+          <div class="cp-toolbar"><button class="cp-filter-chip" type="button" aria-pressed="false" hidden><span class="cp-icon" data-cp-icon="check" aria-hidden="true"></span>Table view</button></div>
+        </figure>
+        <footer>Each box runs from the lower to the upper quartile on a log x, cut at the median by an ink tick, with whiskers to the low and high values and hollow circles for the outliers beyond them. The app sends the five numbers and names its whiskers' convention, which the summary and the table repeat. The target draws down every row. Up and Down move through the endpoints, and a reading gives the five numbers and the outliers at once.</footer>
+      </div>
+      <div class="card g-wide" data-new>
+        <h2>Box plot of two series</h2>
+        <figure class="cp-chart" data-chart="latencies-release">
+          <figcaption>Response time by endpoint, before and after 1.4.0</figcaption>
+          <div class="cp-toolbar"><button class="cp-filter-chip" type="button" aria-pressed="false" hidden><span class="cp-icon" data-cp-icon="check" aria-hidden="true"></span>Table view</button></div>
+        </figure>
+        <footer>A 10 px box per series in each row, in series order from the top. The legend row holds each series' median; Left and Right choose one series' box, and the table adds a Series column.</footer>
+      </div>
+    </div>
+  </section>
+
+  <section class="g-section" id="parts">
+    <h2>Pies and treemaps</h2>
+    <div class="g-grid">
+      <div class="card g-wide" data-new>
+        <h2>Pie chart</h2>
+        <figure class="cp-chart" data-chart="browsers">
+          <figcaption>Visits by browser, last 30 days</figcaption>
+          <div class="cp-toolbar"><button class="cp-filter-chip" type="button" aria-pressed="false" hidden><span class="cp-icon" data-cp-icon="check" aria-hidden="true"></span>Table view</button></div>
+        </figure>
+        <footer>Five slices clockwise from 12 o'clock in the order sent, the largest first and Other last, 1 px apart. Each slice's name and share sit in a column beside the pie on the side its middle falls, joined to the rim by a leader. The legend row gives every share and, with no selection, the total. Point at a slice, tap it, or Tab to the pie: all four arrows walk the slices in order.</footer>
+      </div>
+      <div class="card g-wide" data-new>
+        <h2>Donut chart with its total</h2>
+        <figure class="cp-chart" data-chart="land">
+          <figcaption>Germany's land by use, 2022</figcaption>
+          <div class="cp-toolbar"><button class="cp-filter-chip" type="button" aria-pressed="false" hidden><span class="cp-icon" data-cp-icon="check" aria-hidden="true"></span>Table view</button></div>
+        </figure>
+        <footer>With <code>hole: true</code> the inner half of the radius stays open and holds the total, which fits there from 30rem up. Shares are written to two significant digits, so Water reads 2.3% and no slice above 0 reads 0%. The table gives each value, its share and a Total row.</footer>
+      </div>
+      <div class="card g-wide" data-new>
+        <h2>Treemap of one level</h2>
+        <figure class="cp-chart" data-chart="storage">
+          <figcaption>Storage by folder</figcaption>
+          <div class="cp-toolbar"><button class="cp-filter-chip" type="button" aria-pressed="false" hidden><span class="cp-icon" data-cp-icon="check" aria-hidden="true"></span>Table view</button></div>
+        </figure>
+        <footer>Each tile's area is its folder's share of the whole, laid out in the order sent, largest first. Every tile takes the mark's slot but Downloads, which names its own to stand out as the folder to clear. A tile at least 40 px tall and wide enough for four letters carries its name and size in its fill's contrast colour, with no halo; the summary names the five largest and counts the rest.</footer>
+      </div>
+      <div class="card g-wide" data-new>
+        <h2>Treemap of groups</h2>
+        <figure class="cp-chart" data-chart="gdp">
+          <figcaption>GDP by continent and country, 2023</figcaption>
+          <div class="cp-toolbar"><button class="cp-filter-chip" type="button" aria-pressed="false" hidden><span class="cp-icon" data-cp-icon="check" aria-hidden="true"></span>Table view</button></div>
+        </figure>
+        <footer>Continents tile the plot 4 px apart, each its own slot, and their countries tile each continent 1 px apart below its head. Up and Down move through the continents, Left and Right through every country in turn; the pointer picks a country by its tile or a continent by its head. The legend row gives each continent's share, and the table a group of rows per continent.</footer>
+      </div>
+    </div>
+  </section>
+
+  <section class="g-section" id="facets">
+    <h2>Small multiples</h2>
+    <div class="g-grid">
+      <div class="card g-wide" data-new>
+        <h2>Line panels with context</h2>
+        <figure class="cp-chart" data-chart="regions">
+          <figcaption>Unemployment by region, 2020 to 2024</figcaption>
+          <div class="cp-toolbar"><button class="cp-filter-chip" type="button" aria-pressed="false" hidden><span class="cp-icon" data-cp-icon="check" aria-hidden="true"></span>Table view</button></div>
+        </figure>
+        <footer>Six regions, one line each, sent with the highest last rate first, in as many columns as fit a 112 px plot. Every panel shares the one y scale, so a level reads the same in each, and with <code>context: true</code> every other region's line runs faintly behind its own. The 2019 average is a rule drawn in every panel and read once. Point at a panel, or Tab to it and use the arrows: the other panels pick out the same month, fainter, and Tab carries it to the next panel. The note on North numbers on across the grid when it cannot fit its panel, with its list under the grid.</footer>
+      </div>
+      <div class="card g-wide" data-new>
+        <h2>Column panels</h2>
+        <figure class="cp-chart" data-chart="agent-columns">
+          <figcaption>Posts by thread kind, per agent, last 24 hours</figcaption>
+          <div class="cp-toolbar"><button class="cp-filter-chip" type="button" aria-pressed="false" hidden><span class="cp-icon" data-cp-icon="check" aria-hidden="true"></span>Table view</button></div>
+        </figure>
+        <footer>Each agent's posts stacked by kind in hourly buckets, the same three kinds in every panel, so each panel needs its own name. The head beside it gives the agent's posts at the selection, or its total over the day with none. The table holds one row per hour and a group of columns per agent.</footer>
+      </div>
+      <div class="card g-wide" data-new>
+        <h2>Bar panels</h2>
+        <figure class="cp-chart" data-chart="daily-use">
+          <figcaption>Adults who use each platform daily, by age</figcaption>
+          <div class="cp-toolbar"><button class="cp-filter-chip" type="button" aria-pressed="false" hidden><span class="cp-icon" data-cp-icon="check" aria-hidden="true"></span>Table view</button></div>
+        </figure>
+        <footer>One age group a panel, the same platforms in the same order in each, sorted by the youngest group's share. The platform names sit once in the gutter at the grid's left, and each bar keeps its value label. Up and Down walk the platforms; Tab to the next panel reads the same platform there.</footer>
+      </div>
+      <div class="card g-wide" data-new>
+        <h2>A grid of pies</h2>
+        <figure class="cp-chart" data-chart="devices">
+          <figcaption>Visits by device, per site, last 30 days</figcaption>
+          <div class="cp-toolbar"><button class="cp-filter-chip" type="button" aria-pressed="false" hidden><span class="cp-icon" data-cp-icon="check" aria-hidden="true"></span>Table view</button></div>
+        </figure>
+        <footer>A pie per site, as many to a row as fit a 120 px plot, each as wide as its panel up to 240 px, with the same slices in the same order in every pie. Panels drop the labels beside the slices, so the legend row names them. Point at a slice and every other pie picks out the same device, fainter; the head gives the selected slice's share, or the site's total visits with none.</footer>
+      </div>
+    </div>
+  </section>
+
+  <section class="g-section" id="states">
+    <h2>Loading, empty and error</h2>
+    <div class="g-grid">
+      <div class="card" data-new>
+        <h2>Loading</h2>
+        <figure class="cp-chart" data-chart="loading">
+          <figcaption>Posts by thread kind</figcaption>
+          <div class="cp-toolbar"><button class="cp-filter-chip" type="button" aria-pressed="false" hidden><span class="cp-icon" data-cp-icon="check" aria-hidden="true"></span>Table view</button></div>
+        </figure>
+        <div class="g-row-inline"><button class="cp-button" data-size="sm" type="button" data-chart-answer="loading">Answer</button><button class="cp-button" data-size="sm" type="button" data-chart-reload="loading">New range</button></div>
+        <footer>Waiting for its data, the chart keeps the plot's place, and a skeleton fills it after 200 ms and stays at least 400 ms, so a fast answer never flashes it. Table view stays hidden while there is nothing to switch from. Answer draws the chart; New range drops it and loads again.</footer>
+      </div>
+      <div class="card" data-new>
+        <h2>Empty</h2>
+        <figure class="cp-chart" data-chart="empty">
+          <figcaption>Posts by thread kind</figcaption>
+          <div class="cp-toolbar"><button class="cp-filter-chip" type="button" aria-pressed="false" hidden><span class="cp-icon" data-cp-icon="check" aria-hidden="true"></span>Table view</button></div>
+        </figure>
+        <footer>Every bucket in the range is 0, so the app's words take the plot's place, with no legend row and no stop for Tab.</footer>
+      </div>
+      <div class="card" data-new>
+        <h2>The first load fails</h2>
+        <figure class="cp-chart" data-chart="failed">
+          <figcaption>Agents live and active</figcaption>
+          <div class="cp-toolbar"><button class="cp-filter-chip" type="button" aria-pressed="false" hidden><span class="cp-icon" data-cp-icon="check" aria-hidden="true"></span>Table view</button></div>
+        </figure>
+        <div class="g-row-inline"><button class="cp-button" data-size="sm" type="button" data-chart-fail="failed">Fail again</button></div>
+        <footer>The app's notice takes the plot's place, with Retry, which loads again and draws. Fail again starts a new load that fails.</footer>
+      </div>
+      <div class="card" data-new>
+        <h2>A refresh fails</h2>
+        <figure class="cp-chart" data-chart="refresh">
+          <figcaption>Time from post to read</figcaption>
+          <div class="cp-toolbar"><button class="cp-filter-chip" type="button" aria-pressed="false" hidden><span class="cp-icon" data-cp-icon="check" aria-hidden="true"></span>Table view</button></div>
+        </figure>
+        <div class="g-row-inline"><button class="cp-button" data-size="sm" type="button" data-chart-fail="refresh">Refresh fails</button></div>
+        <footer>A refresh of the same range failed after a good answer, so the drawing, its readings and its table stay, and the notice goes under them. Retry refreshes and clears it.</footer>
+      </div>
+    </div>
+  </section>
+
+  <section class="g-section" id="phone">
+    <h2>At a phone's width</h2>
+    <div class="g-grid">
+      <div class="card g-wide" data-new>
+        <h2>The tab's four charts together</h2>
+        <div class="cp-segmented" data-wire="pill" role="radiogroup" aria-label="Range"><label><input type="radio" name="chart-range" value="6" checked>6 hours</label><label><input type="radio" name="chart-range" value="24">24 hours</label><label><input type="radio" name="chart-range" value="72">72 hours</label></div>
+        <div class="g-resizable" data-start="phone">
+          <div class="cp-chart-stack" data-chart-group>
+            <figure class="cp-chart" data-chart="posts">
+              <figcaption>Posts by thread kind</figcaption>
+              <div class="cp-toolbar"><button class="cp-filter-chip" type="button" aria-pressed="false" hidden><span class="cp-icon" data-cp-icon="check" aria-hidden="true"></span>Table view</button></div>
+            </figure>
+            <figure class="cp-chart" data-chart="reads">
+              <figcaption>Time from post to read</figcaption>
+              <div class="cp-toolbar"><button class="cp-filter-chip" type="button" aria-pressed="false" hidden><span class="cp-icon" data-cp-icon="check" aria-hidden="true"></span>Table view</button></div>
+            </figure>
+            <figure class="cp-chart" data-chart="activity">
+              <figcaption>Agent activity</figcaption>
+              <div class="cp-toolbar"><button class="cp-filter-chip" type="button" aria-pressed="false" hidden><span class="cp-icon" data-cp-icon="check" aria-hidden="true"></span>Table view</button></div>
+            </figure>
+            <figure class="cp-chart" data-chart="agents">
+              <figcaption>Agents live and active</figcaption>
+              <div class="cp-toolbar"><button class="cp-filter-chip" type="button" aria-pressed="false" hidden><span class="cp-icon" data-cp-icon="check" aria-hidden="true"></span>Table view</button></div>
+            </figure>
+          </div>
+        </div>
+        <footer>The tab on a 390 px phone, whose page gutters leave the charts 358 px. The four sit in one chart stack and share their left and right edges through its gutters, 5rem and 0 under 30rem, so their x axes line up and agent names are cut at 5rem. Drag the box's corner to widen it: from 30rem the step line gains its end labels and the gutters grow to 8rem and 5rem. A new range loads all four together.</footer>
+      </div>
+      <div class="card g-wide" data-new>
+        <h2>Stacked area at a phone's width</h2>
+        <div class="g-resizable" data-start="phone">
+          <figure class="cp-chart" data-chart="phone-memory">
+            <figcaption>Memory by process</figcaption>
+            <div class="cp-toolbar"><button class="cp-filter-chip" type="button" aria-pressed="false" hidden><span class="cp-icon" data-cp-icon="check" aria-hidden="true"></span>Table view</button></div>
+          </figure>
+        </div>
+        <footer>The memory chart on a 390 px phone. Under 30rem the layers lose their end labels and the legend row carries the names and values. Drag the corner wider than 30rem and the labels return in the gutter, moved apart where they would overlap.</footer>
+      </div>
+      <div class="card g-wide" data-new>
+        <h2>Notes at a phone's width</h2>
+        <div class="g-resizable" data-start="phone">
+          <figure class="cp-chart" data-chart="phone-latency">
+            <figcaption>Response time</figcaption>
+            <div class="cp-toolbar"><button class="cp-filter-chip" type="button" aria-pressed="false" hidden><span class="cp-icon" data-cp-icon="check" aria-hidden="true"></span>Table view</button></div>
+          </figure>
+        </div>
+        <footer>Under 30rem every note is a numbered marker, a 20 px circle at its minute on the plot's top edge, and the notes are listed below the plot, all together. Drag the corner wider than 30rem and they return to the plot as text.</footer>
+      </div>
+      <div class="card g-wide" data-new>
+        <h2>Grouped columns at a phone's width</h2>
+        <div class="g-resizable" data-start="phone">
+          <figure class="cp-chart" data-chart="phone-grouped">
+            <figcaption>Posts by thread kind</figcaption>
+            <div class="cp-toolbar"><button class="cp-filter-chip" type="button" aria-pressed="false" hidden><span class="cp-icon" data-cp-icon="check" aria-hidden="true"></span>Table view</button></div>
+          </figure>
+        </div>
+        <footer>Three kinds in 24 buckets of 15 minutes on 358 px, each group still inset an eighth of its bucket a side. Drag the corner narrower: once a column would be under 2 px the inset drops first, then the columns of a group touch, and the gap between groups goes last, so a column is never paired with the next bucket's.</footer>
+      </div>
+      <div class="card g-wide" data-new>
+        <h2>Bars at a phone's width</h2>
+        <div class="g-resizable" data-start="phone">
+          <figure class="cp-chart" data-chart="phone-ages">
+            <figcaption>Median age by country</figcaption>
+            <div class="cp-toolbar"><button class="cp-filter-chip" type="button" aria-pressed="false" hidden><span class="cp-icon" data-cp-icon="check" aria-hidden="true"></span>Table view</button></div>
+          </figure>
+        </div>
+        <footer>Under 30rem each name sits on its own line above its bar, so the bars take the frame's whole width and a row is 44 px, tall enough for a finger. Drag the corner wider than 30rem and the names return to the gutter beside 24 px rows.</footer>
+      </div>
+      <div class="card g-wide" data-new>
+        <h2>Split bars at a phone's width</h2>
+        <div class="g-resizable" data-start="phone">
+          <figure class="cp-chart" data-chart="phone-platforms">
+            <figcaption>How often adults use each platform</figcaption>
+            <div class="cp-toolbar"><button class="cp-filter-chip" type="button" aria-pressed="false" hidden><span class="cp-icon" data-cp-icon="check" aria-hidden="true"></span>Table view</button></div>
+          </figure>
+        </div>
+        <footer>Three panels on 358 px would leave each about 85 px, too thin for its bars, so under 30rem they fold into one: each platform's answers stand one under another on the same scale, and the panel heads go, leaving the legend row to name the answers. Drag the corner wider than 30rem and the panels return.</footer>
+      </div>
+      <div class="card g-wide" data-new>
+        <h2>Dot, range and arrow plots at a phone's width</h2>
+        <div class="g-resizable" data-start="phone">
+          <div class="cp-stack">
+            <figure class="cp-chart" data-chart="phone-ages-by-sex">
+              <figcaption>Median age by country, women and men</figcaption>
+              <div class="cp-toolbar"><button class="cp-filter-chip" type="button" aria-pressed="false" hidden><span class="cp-icon" data-cp-icon="check" aria-hidden="true"></span>Table view</button></div>
+            </figure>
+            <figure class="cp-chart" data-chart="phone-pay">
+              <figcaption>Median yearly earnings by degree, women and men</figcaption>
+              <div class="cp-toolbar"><button class="cp-filter-chip" type="button" aria-pressed="false" hidden><span class="cp-icon" data-cp-icon="check" aria-hidden="true"></span>Table view</button></div>
+            </figure>
+            <figure class="cp-chart" data-chart="phone-electric-cars">
+              <figcaption>Electric share of new car sales, 2013 and 2023</figcaption>
+              <div class="cp-toolbar"><button class="cp-filter-chip" type="button" aria-pressed="false" hidden><span class="cp-icon" data-cp-icon="check" aria-hidden="true"></span>Table view</button></div>
+            </figure>
+          </div>
+        </div>
+        <footer>Under 30rem each name sits above its dots, with the 10 px dots on a 38 px row, so the dots take the frame's whole width. On the phone more arrows lose their heads, since their dots stand closer.</footer>
+      </div>
+      <div class="card g-wide" data-new>
+        <h2>Slope chart at a phone's width</h2>
+        <div class="g-resizable" data-start="phone">
+          <figure class="cp-chart" data-chart="phone-life">
+            <figcaption>Life expectancy at birth, 2000 and 2021</figcaption>
+            <div class="cp-toolbar"><button class="cp-filter-chip" type="button" aria-pressed="false" hidden><span class="cp-icon" data-cp-icon="check" aria-hidden="true"></span>Table view</button></div>
+          </figure>
+        </div>
+        <footer>Under 30rem each country's name is written once, at the 2021 end, and the 2000 end holds its value alone, so the lines keep most of the frame's width. Drag the corner wider than 30rem and the names return at both ends.</footer>
+      </div>
+      <div class="card g-wide" data-new>
+        <h2>Bubble chart at a phone's width</h2>
+        <div class="g-resizable" data-start="phone">
+          <figure class="cp-chart" data-chart="phone-nations-sized">
+            <figcaption>Life expectancy against income, sized by population, 2022</figcaption>
+            <div class="cp-toolbar"><button class="cp-filter-chip" type="button" aria-pressed="false" hidden><span class="cp-icon" data-cp-icon="check" aria-hidden="true"></span>Table view</button></div>
+          </figure>
+        </div>
+        <footer>Under 30rem the largest bubble's radius halves, from 24 px to 12 px, so China and India stay under a tenth of the plot's width, and the size key shrinks with them. Drag the corner wider than 30rem and both return to their full size.</footer>
+      </div>
+      <div class="card g-wide" data-new>
+        <h2>Heatmap at a phone's width</h2>
+        <div class="g-resizable" data-start="phone">
+          <figure class="cp-chart" data-chart="phone-week-hours">
+            <figcaption>Posts by weekday and hour, last four weeks</figcaption>
+            <div class="cp-toolbar"><button class="cp-filter-chip" type="button" aria-pressed="false" hidden><span class="cp-icon" data-cp-icon="check" aria-hidden="true"></span>Table view</button></div>
+          </figure>
+        </div>
+        <footer>The 24 columns share the frame's width, so the hour labels thin until no two touch. Drag the corner wider and more hours get their label.</footer>
+      </div>
+      <div class="card g-wide" data-new>
+        <h2>Calendar heatmap at a phone's width</h2>
+        <div class="g-resizable" data-start="phone">
+          <figure class="cp-chart" data-chart="phone-post-days">
+            <figcaption>Posts a day, last 365 days</figcaption>
+            <div class="cp-toolbar"><button class="cp-filter-chip" type="button" aria-pressed="false" hidden><span class="cp-icon" data-cp-icon="check" aria-hidden="true"></span>Table view</button></div>
+          </figure>
+        </div>
+        <footer>When a week's column would be narrower than 12 px, the year folds into blocks of 26 and then 13 week columns, stacked top to bottom 16 px apart with month names above each. The keys still walk the days in time order across the blocks. Drag the corner wider and the blocks join.</footer>
+      </div>
+      <div class="card g-wide" data-new>
+        <h2>Box plot at a phone's width</h2>
+        <div class="g-resizable" data-start="phone">
+          <figure class="cp-chart" data-chart="phone-latencies">
+            <figcaption>Response time by endpoint, before and after 1.4.0</figcaption>
+            <div class="cp-toolbar"><button class="cp-filter-chip" type="button" aria-pressed="false" hidden><span class="cp-icon" data-cp-icon="check" aria-hidden="true"></span>Table view</button></div>
+          </figure>
+        </div>
+        <footer>Under 30rem each endpoint's name sits on its own line above its row, so the boxes take the frame's whole width. Drag the corner wider than 30rem and the names return to the gutter.</footer>
+      </div>
+      <div class="card g-wide" data-new>
+        <h2>Pie chart at a phone's width</h2>
+        <div class="g-resizable" data-start="phone">
+          <figure class="cp-chart" data-chart="phone-browsers">
+            <figcaption>Visits by browser, last 30 days</figcaption>
+            <div class="cp-toolbar"><button class="cp-filter-chip" type="button" aria-pressed="false" hidden><span class="cp-icon" data-cp-icon="check" aria-hidden="true"></span>Table view</button></div>
+          </figure>
+        </div>
+        <footer>Under 30rem the pie takes the frame's height, 200 px, with no labels beside it, and the legend row above names every slice with its share. Drag the corner wider than 30rem and the labels return.</footer>
+      </div>
+      <div class="card g-wide" data-new>
+        <h2>Donut chart at a phone's width</h2>
+        <div class="g-resizable" data-start="phone">
+          <figure class="cp-chart" data-chart="phone-land">
+            <figcaption>Germany's land by use, 2022</figcaption>
+            <div class="cp-toolbar"><button class="cp-filter-chip" type="button" aria-pressed="false" hidden><span class="cp-icon" data-cp-icon="check" aria-hidden="true"></span>Table view</button></div>
+          </figure>
+        </div>
+        <footer>On a phone the hole is 100 px across, too narrow for 357,580 km², so it stays empty and the legend row gives the total. Drag the corner wider and the total returns to the hole.</footer>
+      </div>
+      <div class="card g-wide" data-new>
+        <h2>Treemap at a phone's width</h2>
+        <div class="g-resizable" data-start="phone">
+          <figure class="cp-chart" data-chart="phone-gdp">
+            <figcaption>GDP by continent and country, 2023</figcaption>
+            <div class="cp-toolbar"><button class="cp-filter-chip" type="button" aria-pressed="false" hidden><span class="cp-icon" data-cp-icon="check" aria-hidden="true"></span>Table view</button></div>
+          </figure>
+        </div>
+        <footer>The plot is 200 px tall on a phone, so smaller countries lose their labels and the smallest continents their heads; their chips in the legend row still name them, and every tile is read by keys, pointer and touch.</footer>
+      </div>
+      <div class="card g-wide" data-new>
+        <h2>Line panels at a phone's width</h2>
+        <div class="g-resizable" data-start="phone">
+          <figure class="cp-chart" data-chart="phone-regions">
+            <figcaption>Unemployment by region, 2020 to 2024</figcaption>
+            <div class="cp-toolbar"><button class="cp-filter-chip" type="button" aria-pressed="false" hidden><span class="cp-icon" data-cp-icon="check" aria-hidden="true"></span>Table view</button></div>
+          </figure>
+        </div>
+        <footer>On the 358 px frame two columns of line panels fit beside the y gutter, three grid rows with an x axis under each column, so the six panels take about one screen. Drag the corner narrower and the panels fall to one column once a plot would be under 112 px; wider, and a third column joins.</footer>
+      </div>
+      <div class="card g-wide" data-new>
+        <h2>Bar panels at a phone's width</h2>
+        <div class="g-resizable" data-start="phone">
+          <figure class="cp-chart" data-chart="phone-daily-use">
+            <figcaption>Adults who use each platform daily, by age</figcaption>
+            <div class="cp-toolbar"><button class="cp-filter-chip" type="button" aria-pressed="false" hidden><span class="cp-icon" data-cp-icon="check" aria-hidden="true"></span>Table view</button></div>
+          </figure>
+        </div>
+        <footer>Under 30rem each platform's name sits above its bar, which needs the panel's whole width, so the bar panels take one column, one age group under another. Drag the corner wider than 30rem and they return to columns with the names in one gutter at the left.</footer>
+      </div>
+    </div>
+  </section>
+</main>

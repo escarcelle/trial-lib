@@ -1,0 +1,66 @@
+{
+  "name": "@escarcelle/pages",
+  "private": true,
+  "version": "0.0.0",
+  "description": "Checks the pages an app describes in JSON and draws them with @escarcelle/ui",
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/escarcelle/ui.git",
+    "directory": "pages"
+  },
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": "./src/browser/program.ts",
+    "./check": {
+      "types": "./dist/check/check.d.ts",
+      "default": "./dist/check/check.js"
+    },
+    "./door": "./src/browser/door.ts",
+    "./first": "./src/browser/first.ts",
+    "./home": "./src/browser/home.ts",
+    "./lists": "./src/browser/lists.ts",
+    "./own/account": "./src/browser/own/account.ts",
+    "./own/confirm": "./src/browser/own/confirm.ts",
+    "./own/data": "./src/browser/own/data.ts",
+    "./own/first": "./src/browser/own/first.ts",
+    "./own/needs": "./src/browser/own/needs.ts",
+    "./own/settings": "./src/browser/own/settings.ts",
+    "./own/signin": "./src/browser/own/signin.ts",
+    "./pieces/list": "./src/browser/pieces/list.ts",
+    "./pieces/parts": "./src/browser/pieces/parts.ts",
+    "./read-app": {
+      "types": "./dist/check/read-app.d.ts",
+      "default": "./dist/check/read-app.js"
+    },
+    "./vite": {
+      "types": "./dist/vite/vite.d.ts",
+      "default": "./dist/vite/vite.js"
+    }
+  },
+  "bin": {
+    "escarcelle-pages": "./dist/check/cli.js"
+  },
+  "files": [
+    "dist/",
+    "docs/",
+    "src/browser/",
+    "src/plan.ts",
+    "LICENSE",
+    "NOTICE",
+    "README.md",
+    "!src/**/*.test.ts",
+    "!src/**/test-helpers/"
+  ],
+  "scripts": {
+    "prepack": "rm -rf dist && { test -x ../node_modules/.bin/tsc || npm --prefix .. ci --ignore-scripts --dry-run=false --json=false >&2; } && ../node_modules/.bin/tsc -p tsconfig.build.json >&2"
+  },
+  "peerDependencies": {
+    "@escarcelle/access": "^1.0.0-dev.107",
+    "@cplieger/httpwire": "^1.0.0-dev.121",
+    "@escarcelle/reactive": "^3.0.0-dev.21",
+    "@escarcelle/ui": "*",
+    "vite": "^8.4.6"
+  }
+}

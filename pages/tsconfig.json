@@ -1,0 +1,35 @@
+{
+  "extends": "../tsconfig.json",
+  "compilerOptions": {
+    "rootDir": "..",
+    "types": ["node"],
+    "allowImportingTsExtensions": true,
+    "erasableSyntaxOnly": true,
+    "verbatimModuleSyntax": true,
+    "paths": {
+      "@escarcelle/ui/account": ["../src/screens/account/account.ts"],
+      "@escarcelle/ui/announce": ["../src/feedback/announce/announce.ts"],
+      "@escarcelle/ui/ask": ["../src/overlays/ask/ask.ts"],
+      "@escarcelle/ui/backups": ["../src/screens/backups/backups.ts"],
+      "@escarcelle/ui/copy": ["../src/forms/copy/copy.ts"],
+      "@escarcelle/ui/dialog": ["../src/overlays/dialog/dialog.ts"],
+      "@escarcelle/ui/form": ["../src/forms/form/form.ts"],
+      "@escarcelle/ui/format": ["../src/core/format/format.ts"],
+      "@escarcelle/ui/header-status": ["../src/navigation/header-status/header-status.ts"],
+      "@escarcelle/ui/list": ["../src/data/list/list.ts"],
+      "@escarcelle/ui/menu": ["../src/overlays/menu/menu.ts"],
+      "@escarcelle/ui/needs": ["../src/screens/needs/needs.ts"],
+      "@escarcelle/ui/parts": ["../src/layout/parts/parts.ts"],
+      "@escarcelle/ui/secret": ["../src/forms/secret/secret.ts"],
+      "@escarcelle/ui/settings": ["../src/layout/settings/settings.ts"],
+      "@escarcelle/ui/setup": ["../src/screens/setup/setup.ts"],
+      "@escarcelle/ui/theme": ["../src/core/theme/theme.ts"],
+      "@escarcelle/ui/toast": ["../src/feedback/toast/toast.ts"],
+      "@escarcelle/ui/toggle": ["../src/buttons/toggle/toggle.ts"],
+      "@escarcelle/ui/tooltip": ["../src/overlays/tooltip/tooltip.ts"],
+      "@escarcelle/ui/view-transition": ["../src/core/view-transition/view-transition.ts"]
+    }
+  },
+  "include": ["src/**/*.ts"],
+  "exclude": ["src/**/*.test.ts", "src/**/testdata/**"]
+}

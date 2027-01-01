@@ -1,0 +1,107 @@
+/* List and detail: a list with the chosen entry's detail docked beside it
+ * once the box is wide enough, and the same detail in a full-height sheet
+ * below that. enhanceListDetail (@escarcelle/ui/list-detail) moves the detail;
+ * the app's route opens and closes it, so Back closes it. */
+.cp-list-detail {
+  --cp-detail-w: minmax(18rem, 24rem);
+
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--cp-space-4);
+}
+
+/* Docked, both columns start at the top and the list keeps its own height,
+ * so a detail taller than the list leaves no empty band under its last row. */
+.cp-list-detail[data-cp-docked] {
+  grid-template-columns: minmax(0, 1fr) var(--cp-detail-w);
+  align-items: start;
+}
+
+/* Wide: the detail is the work, such as an open conversation, and takes
+ * the room left by a list of 30% of the box, kept within 16rem and 22rem.
+ * Docked, it sticks under any sticky header and is at most the window's
+ * height less that header and the bottom bar or inset, so the list and the
+ * detail scroll apart; its
+ * second child fills the rest and scrolls inside it. */
+.cp-list-detail[data-variant="wide"][data-cp-docked] {
+  grid-template-columns: clamp(16rem, 30%, 22rem) minmax(0, 1fr);
+}
+
+.cp-list-detail[data-variant="wide"][data-cp-docked] > .cp-detail {
+  position: sticky;
+  inset-block-start: var(--cp-sticky-top, 0);
+  grid-template-rows: auto minmax(0, 1fr);
+  max-block-size: calc(
+    100dvb - var(--cp-sticky-top, 0px) - max(var(--cp-nav-inset, 0px), var(--cp-safe-bottom))
+  );
+  overflow-y: auto;
+}
+
+/* The padding, given back by the margin, keeps a focus ring at the body's
+ * edge clear of its scrolling. */
+:where(.cp-list-detail[data-variant="wide"][data-cp-docked]) > .cp-detail > .cp-detail-body {
+  min-block-size: 0;
+  margin: calc(-1 * var(--cp-space-1));
+  padding: var(--cp-space-1);
+  overflow-y: auto;
+}
+
+.cp-detail {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: var(--cp-space-3);
+  min-inline-size: 0;
+}
+
+.cp-list-detail > .cp-detail {
+  padding: var(--cp-space-4);
+  animation: cp-detail-in var(--cp-dur-medium) var(--cp-ease-out);
+}
+
+/* In the sheet the detail is as tall as the sheet, so its body scrolls
+ * inside it. The dialog's own header and body padding space it there, as
+ * in a form dialog. */
+.cp-detail-dialog > .cp-detail {
+  block-size: 100%;
+  gap: 0;
+}
+
+.cp-detail-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: var(--cp-space-3);
+}
+
+.cp-detail > header {
+  display: flex;
+  align-items: center;
+  gap: var(--cp-space-2);
+}
+
+/* A name with no break point, such as a path, wraps rather than pushing the
+ * close button out of a narrow detail. */
+.cp-detail > header > :is(h2, h3) {
+  flex: 1;
+  min-inline-size: 0;
+  font-size: var(--cp-text-md);
+  overflow-wrap: anywhere;
+}
+
+.cp-list-detail > .cp-detail[data-cp-still] {
+  animation: none;
+}
+
+@keyframes cp-detail-in {
+  from {
+    opacity: 0;
+    translate: var(--cp-space-4) 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cp-list-detail > .cp-detail {
+    animation-name: cp-fade-in;
+  }
+}

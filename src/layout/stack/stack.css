@@ -1,0 +1,26 @@
+/* A stack's gap is its children's spacing. */
+.cp-stack > hr,
+.cp-stack > li,
+.cp-stack > .cp-heading-row,
+.cp-stack > .cp-steps {
+  margin-block: 0;
+}
+
+/* A list stacked as lines, with no marker or indent, at one class's weight
+ * so that an app's own class on the list, in a later sheet, still wins. */
+:where(ul, ol).cp-stack {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Tight blocks sit 4px apart. A tight list's items are the lines of one
+ * value, such as a fact's paths, spaced by their own leading, so they sit
+ * closer than the facts around them. */
+.cp-stack[data-gap="tight"] {
+  gap: var(--cp-space-1);
+}
+
+:is(ul, ol).cp-stack[data-gap="tight"] {
+  gap: 0;
+}
