@@ -1,0 +1,11 @@
+{
+  "source": "Jellyfin 12.4.0",
+  "read": "2026-12-07",
+  "request": "POST /Items/00000000000000000000000000000101/Refresh: a movie refresh with a non-administrator user token",
+  "status": 403,
+  "headers": {
+    "Server": [
+      "Kestrel"
+    ]
+  }
+}
