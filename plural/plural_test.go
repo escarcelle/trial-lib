@@ -13,3 +13,9 @@ func TestBoth(t *testing.T) {
 		t.Errorf("Both(cat) = %q", got)
 	}
 }
+
+func TestAll(t *testing.T) {
+	if got := All("owl"); got != "all owls" {
+		t.Errorf("All(owl) = %q, want %q", got, "all owls")
+	}
+}

@@ -11,3 +11,6 @@ func Of(n int, word string) string {
 
 // Both names two of what.
 func Both(what string) string { return "both " + what + "s" }
+
+// All names every one of what.
+func All(what string) string { return "all " + what + "s" }
