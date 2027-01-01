@@ -1,0 +1,144 @@
+package creds_test
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"os"
+
+	"go.escarcelle.dev/forgeapi"
+	"go.escarcelle.dev/forgeapi/creds"
+)
+
+// Example signs a person in with GitHub's device grant, saves the answered
+// record through the app's own store, and opens a client on its source.
+//
+// The examples carry no Output comment, so the toolchain compiles them and
+// does not run them: running them would start a sign-in or mint a token at
+// github.com.
+func Example() {
+	ctx := context.Background()
+
+	// An app's own store: two functions over a table, and the app's own save.
+	// ExampleKeeper shows one over a file.
+	var store *fileKeeper
+	custody := creds.NewCustody(store) // one for the life of the process
+	defer func() {
+		if err := custody.Shutdown(ctx); err != nil { // before the store is closed
+			fmt.Println(err)
+		}
+	}()
+
+	conn := forgeapi.Connection{WebBaseURL: "https://github.com", Family: forgeapi.FamilyGitHub}
+	grant, err := creds.StartDeviceGrant(ctx, conn, forgeapi.FamilyGitHub, creds.GrantRequest{ClientID: "Iv1.your-oauth-app"})
+	if err != nil {
+		fmt.Println(err)
+		return
+	}
+	defer grant.Close()
+	fmt.Printf("enter %s at %s\n", grant.UserCode(), grant.VerificationURI())
+
+	var rec creds.Record
+	for {
+		answered, ok, err := grant.Poll(ctx)
+		var ferr *forgeapi.Error
+		switch {
+		case errors.As(err, &ferr) && (ferr.Code == forgeapi.CodeGrantDenied || ferr.Code == forgeapi.CodeGrantExpired):
+			fmt.Println("the sign-in ended:", ferr.Code)
+			return
+		case err != nil:
+			// A throttle or a failed poll leaves the grant open; a caller
+			// may poll again or end it here.
+			fmt.Println(err)
+			return
+		}
+		if ok {
+			rec = answered
+			break
+		}
+	}
+
+	const key = "github"
+	release, err := custody.Hold(ctx, key) // no refresh of the key begins meanwhile
+	if err != nil {
+		fmt.Println(err)
+		return
+	}
+	stored, err := rec.Stored()
+	if err == nil {
+		err = store.Put(ctx, key, stored) // with the app's own data, in one save
+	}
+	release()
+	if err != nil {
+		fmt.Println(err)
+		return
+	}
+
+	src, err := custody.Source(conn, key, rec.Binding)
+	if err != nil {
+		fmt.Println(err)
+		return
+	}
+	conn.Credential = src
+	client, err := forgeapi.Open(ctx, conn)
+	if err != nil {
+		fmt.Println(err)
+		return
+	}
+	defer client.Close()
+	account, err := client.Whoami(ctx)
+	if err != nil {
+		fmt.Println(err)
+		return
+	}
+	fmt.Println("signed in as", account.Login)
+}
+
+// ExampleAppSource opens a client as a GitHub App installation that reaches
+// one repository, then mints a token for a process that reads its token once.
+func ExampleAppSource() {
+	ctx := context.Background()
+
+	pemBytes, err := os.ReadFile("/var/lib/example/app-private-key.pem")
+	if err != nil {
+		fmt.Println(err)
+		return
+	}
+	key, err := creds.ParseAppKeyPEM("Iv23.your-app-client-id", pemBytes)
+	if err != nil {
+		fmt.Println(err)
+		return
+	}
+	conn := forgeapi.Connection{WebBaseURL: "https://github.com", Family: forgeapi.FamilyGitHub}
+	src, err := creds.NewAppSource(conn, key, creds.AppSourceConfig{
+		Installation: creds.InstallationOfRepo("your-org/your-repo"),
+		Grant:        creds.AppGrant{Repositories: []string{"your-repo"}, Permissions: map[string]string{"contents": "read"}},
+	})
+	if err != nil {
+		fmt.Println(err)
+		return
+	}
+	conn.Credential = src
+	client, err := forgeapi.Open(ctx, conn)
+	if err != nil {
+		fmt.Println(err)
+		return
+	}
+	defer client.Close()
+
+	repos, err := client.ListRepos(ctx, forgeapi.WithOwner("your-org"))
+	if err != nil {
+		fmt.Println(err)
+		return
+	}
+	for _, repo := range repos.Items {
+		fmt.Println(repo.Ref.DisplayPath)
+	}
+
+	tok, err := src.Mint(ctx)
+	if err != nil {
+		fmt.Println(err)
+		return
+	}
+	fmt.Println("a token until", tok.Expiry)
+}

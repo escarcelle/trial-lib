@@ -1,0 +1,236 @@
+package forgeapi_test
+
+import (
+	"bytes"
+	"go/ast"
+	"go/parser"
+	"go/token"
+	"os"
+	"strings"
+	"testing"
+
+	"go.escarcelle.dev/forgeapi/internal/surface"
+)
+
+const (
+	goldenPath = "api/forgeapi.txt"
+	regenerate = "UPDATE_GOLDEN=1 go test ./... -run TestExportedSurfaceMatchesGolden"
+)
+
+// TestExportedSurfaceMatchesGolden regenerates the surface from the current
+// source and fails on any drift, so a change to an exported declaration cannot
+// land without the golden file moving with it.
+//
+// The golden file is the reviewed assertion and its diff is the review surface:
+// a normal run never writes it.
+func TestExportedSurfaceMatchesGolden(t *testing.T) {
+	got, err := surface.Generate(".")
+	if err != nil {
+		t.Fatalf("Setup: surface.Generate(%q): %v", ".", err)
+	}
+	if os.Getenv("UPDATE_GOLDEN") == "1" {
+		if err := os.WriteFile(goldenPath, got, 0o600); err != nil {
+			t.Fatalf("Setup: writing %s: %v", goldenPath, err)
+		}
+		// A regenerating run FAILS, deliberately: it wrote the file it is
+		// supposed to be comparing against, so reporting success would make
+		// the gate disarmable by one environment variable, and a run with
+		// UPDATE_GOLDEN set anywhere in the environment would be
+		// indistinguishable from a surface that had not drifted.
+		t.Fatalf("regenerated %s, %d bytes: review the diff and re-run without UPDATE_GOLDEN to gate the surface", goldenPath, len(got))
+	}
+	want, err := os.ReadFile(goldenPath)
+	if err != nil {
+		t.Fatalf("Setup: reading %s (regenerate with %s): %v", goldenPath, regenerate, err)
+	}
+	want = presentSections(want, modulePath)
+	if bytes.Equal(got, want) {
+		return
+	}
+	line, gotLine, wantLine := firstDifference(string(got), string(want))
+	t.Errorf("surface.Generate(%q) differs from %s at line %d:\n  got:  %s\n  want: %s\nregenerate with: %s",
+		".", goldenPath, line, gotLine, wantLine, regenerate)
+}
+
+// TestSurfaceIsNotVacuous pins a handful of declarations the generator must
+// find, so a generator that silently stopped emitting cannot pass by matching an
+// equally empty golden file. Every package a consumer can import is named here,
+// which is what makes "the golden covers the whole surface" a checked claim
+// rather than an incidental property of a tree walk.
+func TestSurfaceIsNotVacuous(t *testing.T) {
+	got, err := surface.Generate(".")
+	if err != nil {
+		t.Fatalf("Setup: surface.Generate(%q): %v", ".", err)
+	}
+	rendered := string(got)
+	for _, want := range []string{
+		"## package forgeapi (./.)",
+		"type Support int",
+		"const SupportUnknown Support = iota",
+		"const SupportNo Support = iota + 2",
+		"type Page[T any] struct {",
+		"func DecodeRepoRef(id string, family Family) (RepoRef, error)",
+		"func (r RepoRef) Encode() string",
+		"func WithRotationCursor(c RotationCursor) Option",
+		"\tRotationCursor RotationCursor\n",
+		// The two fields CodeCapabilityUnsupported's payload is made of. They
+		// are named here because that refusal is ruled to CARRY the
+		// capability and the evidence: a struct that lost them
+		// would still satisfy every other test on this surface, and the
+		// refusal would degrade to a bare code with the fact in prose.
+		"\tCapability ConnectionCap\n",
+		"\tEvidence Evidence\n",
+		"func DefaultBudget() Budget",
+		"\tHeaders []Header\n",
+		"func ReservedHeaders() []string",
+		"func Open(ctx context.Context, conn Connection, opts ...Option) (*Client, error)",
+		"func (c *Client) Close()",
+		"func ReadLimit(p Product, status int, h http.Header, body []byte) Limit",
+		"\tFamily Family\n",
+		"## package creds (./creds)",
+		"func NewCustody(k Keeper, opts ...Option) *Custody",
+		"## package gitcred (./gitcred)",
+		"func New(sources func(ctx context.Context) ([]*creds.StoredSource, error), opts ...forgeapi.Option) *Helper",
+		"## package githubtest (./github/githubtest)",
+		"func PersonAction(ctx context.Context, reads int) context.Context",
+		"func WithAttemptHook(h AttemptHook) Option",
+		"\tBefore func(ctx context.Context, a Attempt) error\n",
+		"\tNeeds []string\n",
+	} {
+		if !strings.Contains(rendered, want) {
+			t.Errorf("surface.Generate(%q) does not render %q", ".", want)
+		}
+	}
+}
+
+// TestNoExportedTypeEmbedsAnUnrenderedType closes the one drift class the golden
+// file cannot see: an embedded type promotes its exported methods onto the
+// embedding type while every rendered declaration stays the same. An unexported
+// core or an exported type in an internal package does that, and a method added
+// to an interface a consumer implements breaks every implementer. When a shared
+// core lands, its promoted surface is what gets reviewed here.
+func TestNoExportedTypeEmbedsAnUnrenderedType(t *testing.T) {
+	got, err := surface.Generate(".")
+	if err != nil {
+		t.Fatalf("Setup: surface.Generate(%q): %v", ".", err)
+	}
+	for line := range strings.SplitSeq(string(got), "\n") {
+		trimmed := strings.TrimPrefix(line, "\t")
+		if strings.HasPrefix(trimmed, "// embeds ") {
+			t.Errorf("surface.Generate(%q) renders %q: an exported type embeds a type whose own methods this generator does not render, so a method added to it promotes onto the surface with the golden unchanged", ".", trimmed)
+		}
+	}
+}
+
+// TestRuledDefaultsAreStated pins, for every option with a ruled default, what the
+// surface golden cannot see because it omits doc comments: the one operative
+// "Default:" line opening with the ruled value or constant, the ruled meaning of a
+// zero where one is ruled, and the codes that enforce it.
+func TestRuledDefaultsAreStated(t *testing.T) {
+	const options = "options.go"
+	const defaultPrefix = "Default:"
+	for _, test := range []struct {
+		fn            string
+		defaultClause string
+		zeroClause    string
+		names         []string
+	}{
+		{fn: "WithMutations", defaultClause: "Default: true.", names: []string{"CodeMutationsDisabled"}},
+		{fn: "WithPrivateAddresses", defaultClause: "Default: false."},
+		{fn: "WithPlaintextHTTP", defaultClause: "Default: false."},
+		{fn: "WithListPages", defaultClause: "Default: [DefaultListPages].", zeroClause: "Zero traverses none."},
+		{fn: "WithStatusPages", defaultClause: "Default: [DefaultStatusPages].", zeroClause: "Zero traverses none."},
+		{fn: "WithStatusReadsPerInterval", defaultClause: "Default: [DefaultStatusReadsPerInterval].", zeroClause: "Zero issues none,"},
+		{fn: "WithStatusTimePerInterval", defaultClause: "Default: [DefaultStatusTimePerInterval].", zeroClause: "Zero allows none."},
+		{fn: "WithRotationCursor", defaultClause: "Default: the empty cursor,", names: []string{"CodeCursorInvalid"}},
+		{fn: "WithRetries", defaultClause: "Default: [DefaultRetries].", zeroClause: "Zero means no retries,"},
+		{fn: "WithReadConcurrency", defaultClause: "Default: [DefaultReadConcurrency].", zeroClause: "Zero admits no read at all, so it is REFUSED", names: []string{"CodeBudgetInvalid"}},
+		{fn: "WithMutationConcurrency", defaultClause: "Default: [DefaultMutationConcurrency].", zeroClause: "Zero admits no mutation at all, so it is REFUSED", names: []string{"CodeBudgetInvalid"}},
+		{fn: "WithOperationTimeout", defaultClause: "Default: [DefaultOperationTimeout].", zeroClause: "Zero is a deadline that has already passed."},
+		{fn: "WithMutationInterval", defaultClause: "Default: [DefaultMutationInterval].", zeroClause: "Zero leaves no gap,"},
+		{fn: "WithMutationReserve", defaultClause: "Default: [DefaultMutationReserve].", zeroClause: "Zero keeps no reserve,", names: []string{"CodeBudgetInvalid"}},
+		{fn: "WithPageBound", defaultClause: "Default: [DefaultPageBound].", names: []string{"CodePageBoundInvalid"}},
+		{fn: "WithReadCache", defaultClause: "Default: [DefaultReadCacheBytes].", zeroClause: "Zero holds nothing and sends every read unconditionally.", names: []string{"CodeBudgetInvalid"}},
+	} {
+		t.Run(test.fn, func(t *testing.T) {
+			const file = options
+			doc := funcDoc(t, file, test.fn)
+			var stated []string
+			for line := range strings.SplitSeq(doc, "\n") {
+				if strings.HasPrefix(line, defaultPrefix) {
+					stated = append(stated, line)
+				}
+			}
+			if n := strings.Count(doc, defaultPrefix); len(stated) != 1 || n != 1 {
+				t.Fatalf("funcDoc(%q, %q) states %q %d time(s), %d of them opening a line, want exactly once, opening a line and stating %q: a second one is a contradiction a reader resolves by guessing", file, test.fn, defaultPrefix, n, len(stated), test.defaultClause)
+			}
+			if !strings.HasPrefix(stated[0], test.defaultClause) {
+				t.Errorf("funcDoc(%q, %q) states %q, want it to open with %q: this default cannot be changed compatibly after 1.0", file, test.fn, stated[0], test.defaultClause)
+			}
+			for _, want := range test.names {
+				if !strings.Contains(doc, want) {
+					t.Errorf("funcDoc(%q, %q) does not contain %q, want it stated: the surface file cannot pin a doc comment, so this assertion is what holds it", file, test.fn, want)
+				}
+			}
+			// The zero clause is looked for in the doc with its wrapping
+			// collapsed, because "Zero" falls at the end of a line in some of
+			// these comments and a re-flow moving it must not turn this red.
+			// What is compared is the ruled MEANING and not the token, so a
+			// clause stating the opposite fails rather than passing.
+			if test.zeroClause != "" && !strings.Contains(strings.Join(strings.Fields(doc), " "), test.zeroClause) {
+				t.Errorf("funcDoc(%q, %q) does not state %q, want that clause: with one configuration door a zero is the literal zero with this option's own meaning, and no declaration can say either", file, test.fn, test.zeroClause)
+			}
+		})
+	}
+}
+
+// funcDoc returns the doc comment of one top-level function in a file of this
+// module.
+func funcDoc(t *testing.T, file, name string) string {
+	t.Helper()
+	parsed, err := parser.ParseFile(token.NewFileSet(), file, nil, parser.ParseComments|parser.SkipObjectResolution)
+	if err != nil {
+		t.Fatalf("Setup: parsing %s: %v", file, err)
+	}
+	for _, decl := range parsed.Decls {
+		fn, ok := decl.(*ast.FuncDecl)
+		if ok && fn.Recv == nil && fn.Name.Name == name {
+			return fn.Doc.Text()
+		}
+	}
+	t.Fatalf("Setup: %s declares no func %s", file, name)
+	return ""
+}
+
+// TestSurfaceExcludesInternal keeps the pin to what a consumer can import: a
+// change under internal/ breaks nobody, so it must not show up as surface drift.
+func TestSurfaceExcludesInternal(t *testing.T) {
+	got, err := surface.Generate(".")
+	if err != nil {
+		t.Fatalf("Setup: surface.Generate(%q): %v", ".", err)
+	}
+	if strings.Contains(string(got), "## package surface") {
+		t.Errorf("surface.Generate(%q) rendered the internal generator package, which is not part of the surface", ".")
+	}
+}
+
+// firstDifference reports the 1-based line number where two renderings first
+// disagree, with both lines.
+func firstDifference(got, want string) (int, string, string) {
+	gotLines := strings.Split(got, "\n")
+	wantLines := strings.Split(want, "\n")
+	for i := range max(len(gotLines), len(wantLines)) {
+		g, w := at(gotLines, i), at(wantLines, i)
+		if g != w {
+			return i + 1, g, w
+		}
+	}
+	return 0, "", ""
+}
+
+func at(lines []string, i int) string {
+	if i >= len(lines) {
+		return "<end of file>"
+	}
+	return lines[i]
+}
