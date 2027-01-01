@@ -1,0 +1,70 @@
+{
+  "name": "encoding-reflection-call-through-a-function-value",
+  "description": "A call through a variable, a struct field, a map entry or a method value whose every value is a known function of the program hands its arguments to each such function's parameters as a direct call does, so a value one of them encodes keeps its fields, and a value only a function that stores it is handed reports a field it writes and nothing reads. A function-typed parameter of a function the program calls by its name alone holds what those calls pass, so a value handed on through it to a function that only stores it reports its field as well. A value a call through a variable hands to a function literal goes where the body of the literal takes it.",
+  "languages": [
+    "go"
+  ],
+  "target_kind": "application",
+  "expect": [
+    {
+      "symbol": "viaPackageVar.A",
+      "report": "none",
+      "retained_by": [
+        "encoding-reflection"
+      ]
+    },
+    {
+      "symbol": "viaLocalVar.B",
+      "report": "none",
+      "retained_by": [
+        "encoding-reflection"
+      ]
+    },
+    {
+      "symbol": "viaField.C",
+      "report": "none",
+      "retained_by": [
+        "encoding-reflection"
+      ]
+    },
+    {
+      "symbol": "viaMapEntry.D",
+      "report": "none",
+      "retained_by": [
+        "encoding-reflection"
+      ]
+    },
+    {
+      "symbol": "viaMethodValue.E",
+      "report": "none",
+      "retained_by": [
+        "encoding-reflection"
+      ]
+    },
+    {
+      "symbol": "viaEitherFunction.F",
+      "report": "none",
+      "retained_by": [
+        "encoding-reflection"
+      ]
+    },
+    {
+      "symbol": "viaParameter.G",
+      "report": "PT1301",
+      "confidence": "certain",
+      "reachability_class": "certain"
+    },
+    {
+      "symbol": "viaLiteralVar.H",
+      "report": "PT1301",
+      "confidence": "certain",
+      "reachability_class": "certain"
+    },
+    {
+      "symbol": "viaStoringVar.I",
+      "report": "PT1301",
+      "confidence": "certain",
+      "reachability_class": "certain"
+    }
+  ]
+}

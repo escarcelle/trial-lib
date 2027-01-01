@@ -1,0 +1,4 @@
+catalog.go:214:6: PT1001 (*Catalog).ResolveAlias [certain]
+normalize.go:12:6: PT1501 Normalize [certain]
+resolve.go:42:18: PT1401 opts [certain]
+3 findings, 41 deletable lines

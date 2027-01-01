@@ -1,0 +1,10 @@
+{
+  "ignore": [
+    {
+      "code": "PT1602",
+      "symbol": "js://@example/files/src/orphan.ts#",
+      "path": "src/orphan.ts",
+      "reason": "kept for a tool"
+    }
+  ]
+}

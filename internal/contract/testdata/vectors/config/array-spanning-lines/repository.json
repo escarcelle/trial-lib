@@ -1,0 +1,11 @@
+{
+  "target": { "kind": "library" },
+  "roots": {
+    "patterns": [
+      "go://example.com/app#Catalog.*",
+      "go://example.com/app/internal/*#*",
+      "js://@example/app/src/generated/*.ts#*"
+    ]
+  },
+  "severity": { "PT1501": "allow" }
+}

@@ -1,0 +1,68 @@
+A field main writes and nothing reads, under a directive for an unused field.
+The field is used, so the directive is stale at its own line, and its message
+names the write-only finding beside it, which readback withholds by a baseline
+row.
+-- want.json --
+{
+ "report": {
+  "findings": [
+   "PT1301 go://example.com/app#box.n certain main.go:5"
+  ],
+  "stale": [
+   "PT1003 go://example.com/app#box.n main.go inline"
+  ],
+  "in_effect": 0,
+  "withheld_possible": 0,
+  "identities": {
+   "PT1301 go://example.com/app#box.n main.go:5:2": {
+    "message": "field box.n is written once and never read"
+   },
+   "PT9003 go://example.com/app#box.n main.go:4:1": {
+    "message": "correct the inline directive for PT1003 on go://example.com/app#box.n, which matches no current finding, and its declaration reports PT1301 at certain"
+   }
+  }
+ },
+ "rows": [
+  "PT1301 go://example.com/app#box.n main.go"
+ ],
+ "readback": {
+  "findings": [],
+  "stale": [
+   "PT1003 go://example.com/app#box.n main.go inline"
+  ],
+  "in_effect": 1,
+  "withheld_possible": 0,
+  "identities": {
+   "PT9003 go://example.com/app#box.n main.go:4:1": {
+    "message": "correct the inline directive for PT1003 on go://example.com/app#box.n, which matches no current finding, and its declaration reports PT1301 at certain, withheld by a baseline row"
+   }
+  }
+ }
+}
+-- target/potence.json --
+{
+ "target": {
+  "kind": "application"
+ },
+ "analysis": {
+  "min_confidence": "possible",
+  "languages": [
+   "go"
+  ]
+ }
+}
+-- target/go.mod --
+module example.com/app
+
+go 1.27.0
+-- target/main.go --
+package main
+
+type box struct {
+	//potence:ignore PT1003 -- The field is kept on purpose.
+	n int
+}
+
+var b box
+
+func main() { b.n = 1 }

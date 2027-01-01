@@ -1,0 +1,23 @@
+{
+  "description": "One entry of this language and two of languages this analyzer does not read.",
+  "ignore": [
+    {
+      "code": "PT1002",
+      "symbol": "js://@example/target/main.ts#ignored",
+      "path": "main.ts",
+      "reason": "Kept for the next release."
+    },
+    {
+      "code": "PT1301",
+      "symbol": "rb://app/ping#Ping.spare",
+      "path": "app/ping.rb",
+      "reason": "Another analyzer's adjudication."
+    },
+    {
+      "code": "PT1002",
+      "symbol": "py://app.main#unused",
+      "path": "main.py",
+      "reason": "Another analyzer's adjudication."
+    }
+  ]
+}

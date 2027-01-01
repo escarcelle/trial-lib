@@ -1,0 +1,297 @@
+import { rmSync } from "node:fs";
+import { afterAll, describe, expect, it } from "vitest";
+import { nodeHost } from "./node-host.ts";
+import { readFindings } from "../__test-helpers__/host.ts";
+import { analyzeProject, writeProject } from "../__test-helpers__/projects.ts";
+import { openEngine } from "./session.ts";
+
+const PACKAGE = '{ "name": "@example/app", "type": "module", "main": "./src/main.ts" }\n';
+
+const COMPONENT = [
+  '<template><h1>{{ title }}</h1></template>\n<script lang="ts">\nexport const title = "app";',
+  'export default { name: "App" };\n</script>\n',
+].join("\n");
+
+function componentShim(name: string): string {
+  return [
+    `declare module "${name}" {`,
+    "  const component: { name: string };",
+    "  export default component;",
+    "  export const title: string;",
+    "}",
+    "",
+  ].join("\n");
+}
+
+const roots: string[] = [];
+afterAll(() => {
+  for (const root of roots) {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+function reported(
+  files: Readonly<Record<string, string>>,
+  paths?: Readonly<Record<string, readonly string[]>>,
+): string[] {
+  const root = writeProject({
+    "package.json": PACKAGE,
+    "tsconfig.json": `${JSON.stringify({
+      compilerOptions: {
+        strict: true,
+        target: "ESNext",
+        lib: ["ESNext", "DOM"],
+        module: "ESNext",
+        moduleResolution: "bundler",
+        noEmit: true,
+        ...(paths === undefined ? {} : { baseUrl: ".", paths }),
+      },
+      include: ["src/**/*.ts", "src/**/*.vue"],
+    })}\n`,
+    ...files,
+  });
+  roots.push(root);
+  return readFindings(root, { document: '{ "target": { "kind": "application" } }' }).map(
+    (one) => `${one.code} ${one.position.path}:${String(one.position.line)} ${one.symbol.name}`,
+  );
+}
+
+describe("a pattern module declaration an import matches", () => {
+  it("lends the import only the export names it imports", () => {
+    expect(
+      reported({
+        "src/App.vue": COMPONENT,
+        "src/shims.d.ts": componentShim("*.vue"),
+        "src/main.ts": 'import { title } from "./App.vue";\n\nconsole.log(title);\n',
+      }),
+    ).toEqual([
+      "PT1002 src/shims.d.ts:2 '*.vue'.component",
+      "PT1001 src/shims.d.ts:3 '*.vue'.default",
+    ]);
+  });
+
+  it.each([
+    ["an import type", 'export type App = typeof import("./App.vue");\n'],
+    ["an import assignment nothing reads", 'import App = require("./App.vue");\n'],
+    [
+      "a dynamic import inside a function whose value nothing reads",
+      'export async function load(): Promise<void> {\n  await import("./App.vue");\n}\n',
+    ],
+  ])("is named, and lends no export, through %s", (_, main) => {
+    expect(
+      reported({
+        "src/App.vue": COMPONENT,
+        "src/shims.d.ts": componentShim("*.vue"),
+        "src/main.ts": main,
+      }),
+    ).toEqual([
+      "PT1002 src/shims.d.ts:2 '*.vue'.component",
+      "PT1001 src/shims.d.ts:3 '*.vue'.default",
+      "PT1001 src/shims.d.ts:4 '*.vue'.title",
+    ]);
+  });
+
+  it("is named past a prefix, a slash after the star or an exact name, through a path mapping", () => {
+    expect(
+      reported(
+        {
+          "src/App.vue": COMPONENT,
+          "src/Card.vue": COMPONENT,
+          "src/shims.d.ts": [
+            componentShim("@/App.vue"),
+            componentShim("@/*.vue"),
+            componentShim("*/Card.vue"),
+          ].join("\n"),
+          "src/main.ts":
+            'import App from "@/App.vue";\nimport Card from "./Card.vue";\n\nconsole.log(App, Card);\n',
+        },
+        { "@/*": ["./src/*"] },
+      ),
+    ).toEqual([
+      "PT1001 src/shims.d.ts:4 '@/App.vue'.title",
+      "PT1001 src/shims.d.ts:10 '@/*.vue'.title",
+      "PT1001 src/shims.d.ts:16 '*/Card.vue'.title",
+    ]);
+  });
+
+  it("is named where its star stands for an empty run, and not where its prefix and suffix overlap", () => {
+    expect(
+      reported(
+        {
+          "src/App.vue": COMPONENT,
+          "src/shims.d.ts": [
+            componentShim("*./App.vue"),
+            componentShim("~/*.vue"),
+            componentShim("~/App*App.vue"),
+          ].join("\n"),
+          "src/main.ts":
+            'import App from "./App.vue";\nimport Again from "~/App.vue";\n\nconsole.log(App, Again);\n',
+        },
+        { "~/*": ["./src/*"] },
+      ),
+    ).toEqual([
+      "PT1001 src/shims.d.ts:4 '*./App.vue'.title",
+      "PT1001 src/shims.d.ts:10 '~/*.vue'.title",
+      "PT1002 src/shims.d.ts:13 '~/App*App.vue'",
+    ]);
+  });
+});
+
+describe("a pattern module declaration an import of a component file matches", () => {
+  it("is named where its star stands for an empty run", () => {
+    const root = writeProject({
+      "package.json": PACKAGE,
+      "tsconfig.json": `${JSON.stringify({
+        compilerOptions: {
+          strict: true,
+          module: "ESNext",
+          moduleResolution: "bundler",
+          noEmit: true,
+        },
+        include: ["src/**/*.ts", "src/**/*.vue"],
+      })}\n`,
+      "src/App.vue": COMPONENT,
+      "src/shims.d.ts": componentShim("*./App.vue"),
+      "src/main.ts": 'import App from "./App.vue";\n\nconsole.log(App);\n',
+    });
+    roots.push(root);
+    const engine = openEngine({
+      collectTiming: false,
+      components: { extensions: [".vue"], host: nodeHost() },
+    });
+
+    expect(
+      readFindings(root, { document: '{ "target": { "kind": "application" } }', engine })
+        .filter((one) => one.position.path === "src/shims.d.ts")
+        .map((one) => `${one.code} ${one.symbol.name}`),
+    ).toEqual(["PT1001 '*./App.vue'.title"]);
+  });
+});
+
+describe("an ambient module declaration of an exact name", () => {
+  const SHIM = 'declare module "config" {\n  export const mode: string;\n}\n';
+
+  it("is named by no import whose specifier is not literal text, and by no other call's literal", () => {
+    expect(
+      reported({
+        "src/shims.d.ts": SHIM,
+        "src/main.ts":
+          'const config = "config";\nconsole.log("config");\nconsole.log(await import(config));\n',
+      }),
+    ).toEqual(["PT1002 src/shims.d.ts:1 config"]);
+  });
+
+  it("costs the reference pass no request it does not account for where nothing imports", () => {
+    const analyzed = analyzeProject(
+      {
+        "package.json": '{ "name": "@example/app", "type": "module" }\n',
+        "shims.d.ts": SHIM,
+        "main.ts": "export const x = 1;\n",
+      },
+      { references: { testFiles: [] } },
+    );
+    expect(
+      analyzed.outsideDeclarations,
+      "the pass fetches no declaration outside the project's own files",
+    ).toEqual([0]);
+  });
+
+  it("is named by no specifier that only ends with its name", () => {
+    expect(
+      reported({
+        "src/box.ts": "export const box = 1;\n",
+        "src/shims.d.ts": 'declare module "x" {\n  export const value: number;\n}\n',
+        "src/main.ts": 'import { box } from "./box";\n\nconsole.log(box);\n',
+      }),
+    ).toEqual(["PT1002 src/shims.d.ts:1 x"]);
+  });
+});
+
+describe("a module augmentation whose name is relative", () => {
+  it("is named by an import resolving to the module it augments", () => {
+    expect(
+      reported({
+        "src/util.ts": "export interface Util {\n  base: number;\n}\n",
+        "src/extend.ts":
+          'export {};\n\ndeclare module "./util.js" {\n  interface Util {\n    extra: number;\n  }\n}\n',
+        "src/main.ts":
+          'import "./extend.js";\nimport type { Util } from "./util.js";\n\nexport const util: Util = { base: 1, extra: 2 };\n',
+      }),
+    ).toEqual(["PT1301 src/extend.ts:5 './util.js'.Util.extra", "PT1301 src/util.ts:2 Util.base"]);
+  });
+
+  it("is named by no import spelled the same that resolves to another module", () => {
+    expect(
+      reported({
+        "src/util.ts": "export interface Util {\n  base: number;\n}\n",
+        "src/extend.ts":
+          'export {};\n\ndeclare module "./util.js" {\n  interface Util {\n    extra: number;\n  }\n}\n',
+        "src/sub/extend.ts":
+          'export {};\n\ndeclare module "../util.js" {\n  interface Util {\n    more: number;\n  }\n}\n',
+        "src/other/util.ts": "export const other = 1;\n",
+        "src/other/use.ts": 'import "./util.js";\n',
+        "src/other/deep/use.ts": 'import "../util.js";\n',
+        "src/main.ts":
+          'import "./extend.js";\nimport "./sub/extend.js";\nimport "./other/use.js";\nimport "./other/deep/use.js";\n',
+      }),
+    ).toEqual([
+      // Each augmentation's interface falls with its dead augmentation, which stands for it.
+      "PT1002 src/extend.ts:3 './util.js'",
+      "PT1001 src/other/util.ts:1 other",
+      "PT1002 src/sub/extend.ts:3 '../util.js'",
+      "PT1602 src/util.ts:1 src/util.ts",
+      "PT1201 src/util.ts:1 Util",
+    ]);
+  });
+
+  it("is named by no import of its directory's index from another directory", () => {
+    expect(
+      reported({
+        "src/dot/index.ts": "export interface Dot {\n  a: number;\n}\n",
+        "src/dot/extend.ts":
+          'export {};\n\ndeclare module "." {\n  interface Dot {\n    b: number;\n  }\n}\n',
+        "src/other/index.ts": "export const other = 1;\n",
+        "src/other/use.ts": 'import ".";\n',
+        "src/main.ts": 'import "./dot/extend.js";\nimport "./other/use.js";\n',
+      }),
+    ).toEqual([
+      "PT1002 src/dot/extend.ts:3 '.'",
+      "PT1602 src/dot/index.ts:1 src/dot/index.ts",
+      "PT1201 src/dot/index.ts:1 Dot",
+      "PT1001 src/other/index.ts:1 other",
+    ]);
+  });
+});
+
+const CONFIG_MAIN = 'import { mode } from "config";\n\nconsole.log(mode);\n';
+const CONFIG_SHIM =
+  'declare module "config" {\n  export const mode: string;\n  export const other: string;\n}\n';
+
+function specifierReads(): string[] {
+  const analyzed = analyzeProject(
+    {
+      "package.json": '{ "name": "@example/app", "type": "module" }\n',
+      "shims.d.ts": CONFIG_SHIM,
+      "main.ts": CONFIG_MAIN,
+    },
+    { references: { testFiles: [] } },
+  );
+  return [
+    ...new Set(
+      (analyzed.references[0]?.references ?? [])
+        .filter(
+          (one) =>
+            one.position.line === 1 &&
+            one.use === "read" &&
+            (one.resolution === "batch" || one.resolution === "syntax"),
+        )
+        .map((one) => `${one.to} ${one.resolution}`),
+    ),
+  ];
+}
+
+describe("the reads an import of an ambient module makes at its specifier", () => {
+  it("are the declaration the checker resolves the specifier to, and no read by name", () => {
+    expect(specifierReads()).toEqual(["shims.d.ts:1:16 batch"]);
+  });
+});

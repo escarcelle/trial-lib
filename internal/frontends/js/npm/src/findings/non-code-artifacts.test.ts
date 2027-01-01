@@ -1,0 +1,330 @@
+import { cpSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { describe, expect, it } from "vitest";
+import { contractDocument, fixture, readFixture } from "../../__test-helpers__/fixtures.ts";
+import { readFindings } from "../../__test-helpers__/host.ts";
+import { writeProject } from "../../__test-helpers__/projects.ts";
+import type { Finding } from "../contract/report.generated.ts";
+
+const MATRIX = fixture("projects", "non-code-artifacts-matrix");
+const IMPORTS = fixture("projects", "non-code-artifacts-imports");
+const CORPUS = fixture("corpus", "entry-file-declaring-nothing");
+
+/** The codes of this family: a file no build holds, a file nothing imports, an unused dependency. */
+const FAMILY = /^PT1[67]\d\d$/u;
+
+/**
+ * The family's findings the host publishes for `target` at every confidence, under
+ * `document` where given, else the target's own, with `files` written into a copy of it.
+ */
+function emit(
+  target: string,
+  document?: string,
+  files: Readonly<Record<string, string>> = {},
+): readonly Finding[] {
+  const names = Object.keys(files);
+  const copy = names.length === 0 ? undefined : mkdtempSync(join(tmpdir(), "potence-artifacts-"));
+  try {
+    if (copy !== undefined) {
+      cpSync(target, copy, { recursive: true });
+      for (const name of names) {
+        writeFileSync(join(copy, name), files[name] ?? "");
+      }
+    }
+    return readFindings(copy ?? target, {
+      minConfidence: "possible",
+      ...(document === undefined ? {} : { document }),
+    }).filter((finding) => FAMILY.test(finding.code));
+  } finally {
+    if (copy !== undefined) {
+      rmSync(copy, { recursive: true, force: true });
+    }
+  }
+}
+
+/** The golden table: one line per finding, so a diff names the finding that moved. */
+function goldenText(findings: readonly Finding[]): string {
+  return findings
+    .map(({ code, position, symbol, message }) =>
+      [
+        `${position.path}:${String(position.line)}:${String(position.column)}-${String(position.end_line)}`,
+        code,
+        symbol.kind,
+        symbol.name,
+        symbol.ref,
+        message,
+      ].join("\t"),
+    )
+    .map((line) => `${line}\n`)
+    .join("");
+}
+
+/** Each finding as its code and its path. */
+function reported(findings: readonly Finding[]): string[] {
+  return findings.map((finding) => `${finding.code} ${finding.position.path}`);
+}
+
+describe("PT1601 under the build matrix", () => {
+  const FORMED =
+    "a matrix naming no project is derived, so scripts/run.mjs forms a program and nothing imports it";
+
+  it("reports each source file no project of a complete matrix includes, at the scope of its own package", async () => {
+    const findings = emit(MATRIX);
+
+    expect(reported(findings)).toEqual(["PT1601 src/legacy/old.ts", "PT1601 tools/build.ts"]);
+    await expect(
+      goldenText(findings),
+      "regenerate with `npx vitest --run -u src/findings/non-code-artifacts.test.ts` and review the diff",
+    ).toMatchFileSnapshot(fixture("golden", "non-code-artifacts-matrix.findings.txt"));
+  });
+
+  it("reads no file below a directory discovery skips, and ends a file at the line of its last character", () => {
+    const root = writeProject({
+      "package.json": '{ "name": "@example/written", "type": "module", "main": "./src/main.ts" }\n',
+      "tsconfig.json": JSON.stringify({
+        compilerOptions: { strict: true, module: "NodeNext", noEmit: true },
+        include: ["src/**/*.ts"],
+      }),
+      "src/main.ts": "export const main = 1;\n",
+      "unbuilt.ts": "export const first = 1;\r\nexport const second = 2;\r\n",
+      "node_modules/dependency/index.ts": "export const dependency = 1;\n",
+      ".git/hooks/hook.ts": "export const hook = 1;\n",
+    });
+    try {
+      const config = JSON.stringify({
+        target: { kind: "application" },
+        analysis: {
+          configurations: [{ id: "only", project: "tsconfig.json" }],
+          matrix: { complete: true },
+        },
+      });
+      const findings = emit(root, config);
+
+      expect(goldenText(findings)).toBe(
+        "unbuilt.ts:1:1-2\tPT1601\tfile\tunbuilt.ts\tjs://@example/written/unbuilt.ts#\t" +
+          "no project of the build matrix includes file unbuilt.ts (only)\n",
+      );
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  it("reports nothing where the configuration lists the projects and does not declare them complete", () => {
+    const config = JSON.stringify({
+      target: { kind: "application" },
+      analysis: {
+        configurations: [
+          { id: "app", project: "tsconfig.json" },
+          { id: "scripts", project: "tsconfig.scripts.json" },
+        ],
+      },
+      js: { entry_files: ["scripts/check.ts"] },
+    });
+
+    expect(reported(emit(MATRIX, config))).toEqual([]);
+  });
+
+  it("reports no PT1601 where the configuration declares completeness of a matrix it lists no project of", () => {
+    const config = JSON.stringify({
+      target: { kind: "application" },
+      analysis: { matrix: { complete: true } },
+      js: { entry_files: ["scripts/check.ts"] },
+    });
+
+    expect(reported(emit(MATRIX, config)), FORMED).toEqual(["PT1602 scripts/run.mjs"]);
+  });
+
+  it("reports no PT1601 where the matrix declared complete lists platforms, which name no project", () => {
+    const config = JSON.stringify({
+      target: { kind: "application" },
+      analysis: {
+        configurations: [{ id: "linux", os: "linux", arch: "amd64" }],
+        matrix: { complete: true },
+      },
+      js: { entry_files: ["scripts/check.ts"] },
+    });
+
+    expect(reported(emit(MATRIX, config)), FORMED).toEqual(["PT1602 scripts/run.mjs"]);
+  });
+
+  it("counts a file a project includes as built though it declares nothing", () => {
+    const root = writeProject({
+      "package.json":
+        '{ "name": "@example/statements", "type": "module", "main": "./src/main.ts" }\n',
+      "tsconfig.json": JSON.stringify({
+        compilerOptions: { strict: true, module: "NodeNext", noEmit: true },
+        include: ["src/**/*.ts"],
+      }),
+      "src/main.ts": "console.log(1);\n",
+      "unbuilt.ts": "console.log(2);\n",
+    });
+    try {
+      const config = JSON.stringify({
+        target: { kind: "application" },
+        analysis: {
+          configurations: [{ id: "only", project: "tsconfig.json" }],
+          matrix: { complete: true },
+        },
+      });
+
+      expect(reported(emit(root, config))).toEqual(["PT1601 unbuilt.ts"]);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+});
+
+describe("PT1602 over the import graph", () => {
+  it("reports each file no import from live code reaches and no root names, and keeps every file a program holds by inclusion", async () => {
+    const findings = emit(IMPORTS);
+
+    expect(reported(findings)).toEqual([
+      "PT1602 src/dead-importer.ts",
+      "PT1602 src/imported-by-dead.ts",
+      "PT1602 src/lone.ts",
+      "PT1602 src/orphan.ts",
+    ]);
+    expect(
+      findings
+        .filter((finding) => finding.message.startsWith("only code that is itself dead"))
+        .map((one) => one.position.path),
+    ).toEqual(["src/imported-by-dead.ts"]);
+    await expect(
+      goldenText(findings),
+      "regenerate with `npx vitest --run -u src/findings/non-code-artifacts.test.ts` and review the diff",
+    ).toMatchFileSnapshot(fixture("golden", "non-code-artifacts-imports.findings.txt"));
+  });
+
+  it("keeps a file whose declaration a suppression holds live", () => {
+    const findings = emit(IMPORTS, undefined, {
+      "potence-ignore.json": JSON.stringify({
+        ignore: [
+          {
+            code: "PT1001",
+            symbol: "js://@example/non-code-artifacts-imports/src/orphan.ts#orphan",
+            path: "src/orphan.ts",
+            reason: "kept for a caller the analysis does not read",
+          },
+        ],
+      }),
+    });
+
+    expect(reported(findings)).toEqual([
+      "PT1602 src/dead-importer.ts",
+      "PT1602 src/imported-by-dead.ts",
+      "PT1602 src/lone.ts",
+    ]);
+  });
+
+  it("keeps a file in which a declared cross-language edge names a declaration", () => {
+    const findings = emit(IMPORTS, undefined, {
+      "potence-edges.json": JSON.stringify({
+        edges: {
+          "fixture/edge": {
+            provides: "go://example.com/app#Orphan",
+            used_by: "js://@example/non-code-artifacts-imports/src/orphan.ts#orphan",
+          },
+        },
+      }),
+    });
+
+    expect(reported(findings)).toEqual([
+      "PT1602 src/dead-importer.ts",
+      "PT1602 src/imported-by-dead.ts",
+      "PT1602 src/lone.ts",
+    ]);
+  });
+
+  it("keeps a file a configured root names a declaration in", () => {
+    const config = JSON.stringify({
+      target: { kind: "application" },
+      roots: { patterns: ["js://@example/non-code-artifacts-imports/src/dead-importer.ts#*"] },
+    });
+
+    expect(reported(emit(IMPORTS, config))).toEqual(["PT1602 src/lone.ts", "PT1602 src/orphan.ts"]);
+  });
+});
+
+/** The subject kind of every finding this family reports. */
+const FILE_KIND = "file";
+
+/** The members of a finding-schema branch these tests read, each optional as the schema's shapes vary. */
+interface Branch {
+  readonly if?: {
+    readonly properties?: {
+      readonly code?: { readonly const?: string };
+      readonly language?: { readonly enum?: readonly string[] };
+    };
+    readonly anyOf?: readonly {
+      readonly properties?: {
+        readonly symbol?: {
+          readonly properties?: { readonly kind?: { readonly enum?: string[] } };
+        };
+      };
+    }[];
+  };
+  readonly then?: { readonly allOf?: readonly Branch[] };
+  readonly else?: {
+    readonly properties?: {
+      readonly details?: {
+        readonly not?: { readonly anyOf?: readonly { readonly required?: readonly string[] }[] };
+      };
+    };
+  };
+}
+
+/** One row of a corpus fixture's expectation file, as far as this family reads it. */
+interface ExpectRow {
+  readonly symbol: string;
+  readonly report: string;
+  readonly symbol_kind?: string;
+}
+
+describe("the corpus fixture entry-file-declaring-nothing", () => {
+  const expectation = JSON.parse(
+    readFixture("corpus", "entry-file-declaring-nothing", "expect.json"),
+  ) as { readonly target_kind: string; readonly expect: readonly ExpectRow[] };
+  const manifest = JSON.parse(
+    readFixture("corpus", "entry-file-declaring-nothing", "js", "fixture.json"),
+  ) as { readonly symbols: Readonly<Record<string, { file: string; line: number }>> };
+  const target = join(CORPUS, "js", "target");
+
+  it.each(expectation.expect)("answers the row naming $symbol with $report", (row) => {
+    const findings = emit(target, JSON.stringify({ target: { kind: expectation.target_kind } }));
+    const bound = manifest.symbols[row.symbol];
+    expect(bound).toBeDefined();
+    const at = findings.filter(
+      (finding) =>
+        `target/${finding.position.path}` === bound?.file && finding.position.line === bound.line,
+    );
+
+    if (row.report === "none") {
+      expect(reported(at)).toEqual([]);
+    } else {
+      expect(at.map((finding) => [finding.code, finding.symbol.kind])).toEqual([
+        [row.report, row.symbol_kind ?? FILE_KIND],
+      ]);
+    }
+  });
+});
+
+describe("what the Contract leaves a TypeScript file finding to carry", () => {
+  const branches = contractDocument("finding.schema.json")["allOf"] as readonly Branch[];
+
+  it("forbids excluded_by on a TypeScript PT1601, so the finding names its projects in its message", () => {
+    const branch = branches.find((one) => one.if?.properties?.code?.const === "PT1601");
+    const arm = branch?.then?.allOf?.[0];
+
+    expect(arm?.if?.properties?.language?.enum).toEqual(["go"]);
+    expect(arm?.else?.properties?.details?.not?.anyOf).toEqual([{ required: ["excluded_by"] }]);
+  });
+
+  it("names a file among the subjects that carry no liveness relation", () => {
+    const absent = branches.flatMap((one) =>
+      (one.if?.anyOf ?? []).flatMap((arm) => arm.properties?.symbol?.properties?.kind?.enum ?? []),
+    );
+
+    expect(absent).toContain(FILE_KIND);
+  });
+});

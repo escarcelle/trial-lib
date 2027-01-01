@@ -1,0 +1,100 @@
+{
+  "name": "test-file-declarations-outside-components",
+  "description": "A production declaration only tests reach is its component's root member whatever the test files hold, unless a test of dead code calls it. A test of dead code and the production declaration it calls are root members together, whether the test is a test function or a helper. A helper a live test calls is reported under no code, and a helper nothing calls that also calls a live declaration is reported as unreferenced while the production declaration it calls stays out of its component, so neither makes a production declaration a non-root.",
+  "languages": ["go", "js"],
+  "target_kind": "application",
+  "expect": [
+    { "symbol": "Live", "report": "none" },
+    {
+      "symbol": "Encode",
+      "report": "PT1102",
+      "confidence": "certain",
+      "reachability_class": "certain",
+      "symbol_kind": "function",
+      "liveness_relation": "reference-counting",
+      "component": {
+        "root": true
+      }
+    },
+    {
+      "symbol": "encodeAll",
+      "report": "PT1103",
+      "confidence": "certain",
+      "reachability_class": "certain",
+      "symbol_kind": "function",
+      "liveness_relation": "reference-counting",
+      "component": {
+        "root": true
+      }
+    },
+    {
+      "symbol": "Decode",
+      "report": "PT1102",
+      "confidence": "certain",
+      "reachability_class": "certain",
+      "symbol_kind": "function",
+      "liveness_relation": "reference-counting",
+      "component": {
+        "root": true
+      }
+    },
+    {
+      "symbol": "TestDecode",
+      "report": "PT1103",
+      "confidence": "certain",
+      "reachability_class": "certain",
+      "symbol_kind": "function",
+      "liveness_relation": "reference-counting",
+      "component": {
+        "root": true
+      }
+    },
+    {
+      "symbol": "Parse",
+      "report": "PT1102",
+      "confidence": "certain",
+      "reachability_class": "certain",
+      "symbol_kind": "function",
+      "liveness_relation": "reference-counting",
+      "component": {
+        "root": true
+      }
+    },
+    {
+      "symbol": "mustParse",
+      "report": "PT1103",
+      "confidence": "certain",
+      "reachability_class": "certain",
+      "symbol_kind": "function",
+      "liveness_relation": "reference-counting",
+      "component": {
+        "root": true
+      }
+    },
+    { "symbol": "TestRoundTrip", "report": "none" },
+    {
+      "symbol": "Format",
+      "report": "PT1102",
+      "confidence": "certain",
+      "reachability_class": "certain",
+      "symbol_kind": "function",
+      "liveness_relation": "reference-counting",
+      "component": {
+        "root": true
+      }
+    },
+    {
+      "symbol": "formatBoth",
+      "report": "PT1002",
+      "confidence": "certain",
+      "reachability_class": "certain",
+      "symbol_kind": "function",
+      "liveness_relation": "reference-counting",
+      "component": { "root": true }
+    }
+  ],
+  "witnesses": [
+    { "live": "Live", "dead": "formatBoth", "reason": { "root_class": "main" }, "languages": ["go"] },
+    { "live": "Live", "dead": "formatBoth", "reason": { "root_class": "manifest-entry" }, "languages": ["js"] }
+  ]
+}

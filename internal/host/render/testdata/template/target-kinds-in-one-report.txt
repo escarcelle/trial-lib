@@ -1,0 +1,3 @@
+analyzer potence 1.0.0
+internal/store/store.go:41:6 PT1002 unused-unexported deny go
+1 findings, 0 stale, 0 omitted

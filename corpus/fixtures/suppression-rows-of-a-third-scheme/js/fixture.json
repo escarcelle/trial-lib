@@ -1,0 +1,9 @@
+{
+  "symbols": {
+    "ignored": { "file": "target/main.ts", "line": 4 },
+    "baselined": { "file": "target/main.ts", "line": 9 },
+    "RubyEntry": { "file": "target/potence-ignore.json", "line": 10 },
+    "PythonEntry": { "file": "target/potence-ignore.json", "line": 16 },
+    "RubyRow": { "file": "target/potence-baseline.json", "line": 4 }
+  }
+}

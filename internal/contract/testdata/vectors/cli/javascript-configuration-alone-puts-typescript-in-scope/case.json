@@ -1,0 +1,21 @@
+{
+  "description": "A tree whose only compiler configuration is a jsconfig.json puts TypeScript in scope, because jsconfig*.json is a marker of the TypeScript row of languages.json.",
+  "products": [
+    "potence"
+  ],
+  "argv": [
+    "print-languages",
+    "--target=@TARGET@"
+  ],
+  "expect": {
+    "exit": 0,
+    "stdout_json": {
+      "languages": [
+        {
+          "language": "js",
+          "provenance": "detected"
+        }
+      ]
+    }
+  }
+}
