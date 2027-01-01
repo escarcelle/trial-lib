@@ -1,0 +1,32 @@
+{
+  "name": "package-only-bundler-runtime",
+  "description": "A package a bundler's convention row applies to resolves its JavaScript as the bundler does, so an extensionless relative specifier names the file it would load. The fixture assumes the analyzer carries a row named vite for the package vite, holding the installed version in its range.",
+  "languages": [
+    "js"
+  ],
+  "target_kind": "application",
+  "conventions_applied": [
+    {
+      "name": "vite",
+      "package": "vite",
+      "version": "8.999.0",
+      "manifest": "package.json"
+    }
+  ],
+  "expect": [
+    {
+      "symbol": "helper",
+      "report": "none"
+    },
+    {
+      "symbol": "unusedHelper",
+      "report": "PT1001",
+      "confidence": "certain",
+      "reachability_class": "certain",
+      "symbol_kind": "function"
+    }
+  ],
+  "witnesses": [
+    { "live": "helper", "dead": "unusedHelper", "reason": { "root_class": "manifest-entry" } }
+  ]
+}

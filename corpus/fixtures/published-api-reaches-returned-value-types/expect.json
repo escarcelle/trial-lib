@@ -1,0 +1,45 @@
+{
+  "name": "published-api-reaches-returned-value-types",
+  "description": "The published API of a TypeScript library reaches the type of each value a published function returns, through the type assertions around it, so a property only the returned value's type carries, one an intersection a library call builds included, is published API whatever the declared result names, and a run with no consumer reports it at possible.",
+  "languages": [
+    "js"
+  ],
+  "target_kind": "library",
+  "min_confidence": "possible",
+  "disabled_exemptions": [
+    {
+      "class": "serialization-contract",
+      "reason": "Isolates PT1001, PT1003, PT1301; serialization-contract's open retention is pinned by its own fixtures."
+    }
+  ],
+  "expect": [
+    {
+      "symbol": "runtime",
+      "report": "PT1301",
+      "confidence": "possible",
+      "reachability_class": "possible",
+      "symbol_kind": "type-member"
+    },
+    {
+      "symbol": "getMeta",
+      "report": "PT1001",
+      "confidence": "possible",
+      "reachability_class": "possible",
+      "symbol_kind": "function"
+    },
+    {
+      "symbol": "version",
+      "report": "PT1301",
+      "confidence": "possible",
+      "reachability_class": "possible",
+      "symbol_kind": "type-member"
+    },
+    {
+      "symbol": "date",
+      "report": "PT1003",
+      "confidence": "possible",
+      "reachability_class": "possible",
+      "symbol_kind": "type-member"
+    }
+  ]
+}

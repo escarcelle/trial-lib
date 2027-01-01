@@ -1,0 +1,5 @@
+{
+  "target": { "kind": "library" },
+  "severity": { "PT1501": "warn" },
+  "severity": { "PT1501": "deny" }
+}

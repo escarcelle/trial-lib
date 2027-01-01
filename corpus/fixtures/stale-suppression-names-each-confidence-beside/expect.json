@@ -1,0 +1,143 @@
+{
+  "name": "stale-suppression-names-each-confidence-beside",
+  "description": "A stale directive's message names each other code its declaration reports with that finding's own confidence and what withholds it, the minimum confidence, the severity dial, or the inline directive, ignore entry or baseline row that matches it, so the record's own certain is never read as theirs. The finding nothing withholds is reported, and the withheld ones are not. A directive on a declaration a type error holds is stale when no finding about that declaration can carry its code: PT1002 names no field.",
+  "languages": [
+    "go"
+  ],
+  "target_kind": "library",
+  "severity": {
+    "PT1104": "allow"
+  },
+  "type_error_skips": [
+    "TypeError"
+  ],
+  "suppressions_in_effect": 3,
+  "expect": [
+    {
+      "symbol": "TestOnlyDirective",
+      "report": "PT9003",
+      "confidence": "certain",
+      "details": {
+        "mechanism": "inline"
+      },
+      "beside": [
+        {
+          "code": "PT1102",
+          "confidence": "possible",
+          "withheld": "analysis.min_confidence"
+        }
+      ]
+    },
+    {
+      "symbol": "TestOnly",
+      "report": "none"
+    },
+    {
+      "symbol": "UnreachedDirective",
+      "report": "PT9003",
+      "confidence": "certain",
+      "details": {
+        "mechanism": "inline"
+      },
+      "beside": [
+        {
+          "code": "PT1002",
+          "confidence": "certain"
+        }
+      ]
+    },
+    {
+      "symbol": "Unreached",
+      "report": "PT1002",
+      "confidence": "certain"
+    },
+    {
+      "symbol": "RetiredDirective",
+      "report": "PT9003",
+      "confidence": "certain",
+      "details": {
+        "mechanism": "inline"
+      },
+      "beside": [
+        {
+          "code": "PT1104",
+          "confidence": "certain",
+          "withheld": "severity allow"
+        }
+      ]
+    },
+    {
+      "symbol": "Retired",
+      "report": "none"
+    },
+    {
+      "symbol": "BrokenDirective",
+      "report": "PT9003",
+      "confidence": "certain",
+      "details": {
+        "mechanism": "inline"
+      }
+    },
+    {
+      "symbol": "BrokenField",
+      "report": "none"
+    },
+    {
+      "symbol": "ClaimedDirective",
+      "report": "PT9003",
+      "confidence": "certain",
+      "details": {
+        "mechanism": "inline"
+      },
+      "beside": [
+        {
+          "code": "PT1002",
+          "confidence": "certain",
+          "withheld": "an inline directive"
+        }
+      ]
+    },
+    {
+      "symbol": "Claimed",
+      "report": "none"
+    },
+    {
+      "symbol": "EnteredDirective",
+      "report": "PT9003",
+      "confidence": "certain",
+      "details": {
+        "mechanism": "inline"
+      },
+      "beside": [
+        {
+          "code": "PT1002",
+          "confidence": "certain",
+          "withheld": "an ignore entry"
+        }
+      ]
+    },
+    {
+      "symbol": "Entered",
+      "report": "none"
+    },
+    {
+      "symbol": "RecordedDirective",
+      "report": "PT9003",
+      "confidence": "certain",
+      "details": {
+        "mechanism": "inline"
+      },
+      "beside": [
+        {
+          "code": "PT1002",
+          "confidence": "certain",
+          "withheld": "a baseline row"
+        }
+      ]
+    },
+    {
+      "symbol": "Recorded",
+      "report": "none"
+    }
+  ]
+}

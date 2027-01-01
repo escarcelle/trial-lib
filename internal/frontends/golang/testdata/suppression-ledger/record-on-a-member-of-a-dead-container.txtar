@@ -1,0 +1,38 @@
+A command whose dead struct, dead interface and dead type each hold a member
+carrying a record. With every mark withdrawn the member is judged on its own, not
+through its dead container, and its record is decided against the member's own
+finding: the field's PT1003, the interface method's PT1202 and the method's PT1002
+are each in effect, and the PT1002 record on a field is stale, since a field's
+finding carries PT1003.
+
+-- go.mod --
+module example.com/app
+
+go 1.27
+-- potence.json --
+{"target": {"kind": "application"}}
+-- main.go --
+package main
+
+func main() {}
+
+type dead struct {
+	//potence:ignore PT1003 -- wanted
+	f int
+	g int
+}
+
+type alsoDead struct {
+	//potence:ignore PT1002 -- a field's finding carries PT1003
+	h int
+}
+
+type deadIface interface {
+	//potence:ignore PT1202 -- wanted
+	M()
+}
+
+type withMethod struct{}
+
+//potence:ignore PT1002 -- wanted
+func (withMethod) m() {}

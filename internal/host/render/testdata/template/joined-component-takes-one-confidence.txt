@@ -1,0 +1,6 @@
+analyzer potence 1.0.0
+internal/wire/wire.go:14:6 PT1001 unused-exported deny go
+internal/wire/wire.go:24:6 PT1002 unused-unexported deny go
+web/src/decode.ts:5:10 PT1002 unused-unexported deny js
+web/src/wire.ts:8:18 PT1001 unused-exported deny js
+4 findings, 0 stale, 0 omitted

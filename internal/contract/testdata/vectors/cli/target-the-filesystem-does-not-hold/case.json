@@ -1,0 +1,14 @@
+{
+  "description": "A target the filesystem does not hold holds no program: the run ends with exit code 3 and the setup failure no-program naming the path, before any report is written.",
+  "products": ["potence"],
+  "rename": {
+    "go.mod.txt": "go.mod",
+    "main.go.txt": "main.go"
+  },
+  "argv": ["analyze", "--target=@TARGET@/absent", "--formats=json"],
+  "expect": {
+    "exit": 3,
+    "stderr_contains": ["setup failure: no-program: ", "absent"],
+    "report": "absent"
+  }
+}

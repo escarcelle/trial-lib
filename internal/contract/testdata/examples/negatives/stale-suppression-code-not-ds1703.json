@@ -1,0 +1,78 @@
+{
+  "schema_version": "11.0.0",
+  "contract_version": "9.0.0",
+  "analyzer": {
+    "name": "potence",
+    "version": "1.0.0",
+    "languages": [
+      "go"
+    ]
+  },
+  "target": {
+    "kind": "application",
+    "root": ".",
+    "identity": "example.com/app"
+  },
+  "configurations": [
+    {
+      "id": "linux-amd64",
+      "os": "linux",
+      "arch": "amd64",
+      "tags": []
+    }
+  ],
+  "configurations_not_built": [],
+  "consumers": {
+    "declared": 0,
+    "loaded": [],
+    "unavailable": []
+  },
+  "findings": [],
+  "stale_suppressions": [
+    {
+      "code": "PT9001",
+      "mechanism": "inline",
+      "entry": {
+        "code": "PT1002",
+        "path": "catalog.go",
+        "reason": "kept while the plugin loader still selects it by name"
+      },
+      "position": {
+        "path": "catalog.go",
+        "line": 3,
+        "column": 1
+      },
+      "symbol": "go://example.com/app#catalog.go:file",
+      "message": "the inline directive named PT1002 and no candidate under that code sits below it"
+    }
+  ],
+  "excluded_by_cgo": [],
+  "test_file_rules": [
+    {
+      "rule": "go-test-suffix",
+      "matched": 61
+    }
+  ],
+  "type_error_skips": [],
+  "notes": [],
+  "unanswered_questions": [],
+  "conventions_applied": [],
+  "totals": {
+    "findings": 0,
+    "by_severity": {
+      "allow": 0,
+      "warn": 0,
+      "deny": 0
+    },
+    "deletable_lines": 0,
+    "suppressions_in_effect": 4,
+    "reasons_recorded": 6,
+    "stale_suppressions": 1,
+    "omitted": 0,
+    "withheld": {
+      "certain": 0,
+      "probable": 0,
+      "possible": 0
+    }
+  }
+}

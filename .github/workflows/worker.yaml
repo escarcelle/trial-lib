@@ -1,0 +1,75 @@
+name: Worker
+
+# What only potence and its JavaScript worker together can show. CI tests each of them by itself.
+on:
+  pull_request:
+    paths:
+      - ".github/workflows/release.yaml"
+      - ".github/workflows/worker.yaml"
+      - "cmd/**"
+      - "contract/**"
+      - "corpus/**"
+      - "internal/**"
+      - "tools/**"
+      - "go.mod"
+      - "go.sum"
+  push:
+    branches: [dev]
+    paths:
+      - ".github/workflows/release.yaml"
+      - ".github/workflows/worker.yaml"
+      - "cmd/**"
+      - "contract/**"
+      - "corpus/**"
+      - "internal/**"
+      - "tools/**"
+      - "go.mod"
+      - "go.sum"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: worker-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  test:
+    name: The host with its worker
+    runs-on: ubuntu-26.04
+    timeout-minutes: 60
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Go
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+
+      - name: Setup Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "26"
+          cache: npm
+          cache-dependency-path: internal/frontends/js/npm/package-lock.json
+
+      - name: Install deps
+        working-directory: internal/frontends/js/npm
+        run: npm ci --ignore-scripts
+
+      - name: Test the command line
+        run: go test -count=1 -run '^TestCommandLineVectors$' ./cmd/potence
+
+      # The timeout covers every TypeScript project of corpus/fixtures on the
+      # runner's four cores.
+      - name: Test the conformance corpus
+        env:
+          POTENCE_JS: ${{ github.workspace }}/internal/frontends/js/npm/bin/potence-js.ts
+          POTENCE_JS_BUILD: unbuilt
+        run: go test -count=1 -timeout 60m -run '^(TestCorpus|TestHarness)$' . ./internal/corpus
+
+      - name: Rehearse the release pack
+        run: tools/release/check-pack.sh

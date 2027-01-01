@@ -1,0 +1,18 @@
+A command whose ignore file holds an entry of another language's scheme whose
+reference holds a space outside a quoted component, which the shape every
+document checks refuses whatever the scheme.
+
+-- go.mod --
+module example.com/app
+
+go 1.27
+-- potence.json --
+{"target": {"kind": "application"}}
+-- potence-ignore.json --
+{"ignore": [
+  {"code": "PT1002", "symbol": "js://app/src/index.ts#not a reference", "path": "src/index.ts", "reason": "the TypeScript analyzer's"}
+]}
+-- main.go --
+package main
+
+func main() {}

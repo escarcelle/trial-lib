@@ -1,0 +1,49 @@
+A command whose unreferenced declarations each carry a record naming a code
+about a declaration that no finding about it carries with every mark withdrawn:
+each would be reported under another code, or under none. Each record is stale,
+and each mark still keeps its declaration live, so the stale records are all the
+run reports.
+
+-- go.mod --
+module example.com/app
+
+go 1.27
+-- potence.json --
+{"target": {"kind": "application"}}
+-- main.go --
+package main
+
+import _ "example.com/app/lib"
+
+func main() {}
+
+//potence:ignore PT1104 -- would be PT1002
+func notDeprecated() {}
+
+// Deprecated: gone.
+//
+//potence:ignore PT1002 -- would be PT1104
+func deprecated() {}
+
+//potence:ignore PT1103 -- would be PT1002
+func production() {}
+
+//potence:ignore PT1102 -- would be PT1002
+func untested() {}
+
+//potence:ignore PT1006 -- would be PT1002
+func untyped() {}
+
+//potence:ignore PT1001 -- would be PT1101
+func Exported() {}
+
+//potence:ignore PT1005 -- would be PT1002
+func notAnEnum() {}
+
+//potence:ignore PT1503 -- no finding about it is possible
+func unexported() {}
+-- lib/lib.go --
+package lib
+
+//potence:ignore PT1101 -- would be PT1001
+func Importable() {}

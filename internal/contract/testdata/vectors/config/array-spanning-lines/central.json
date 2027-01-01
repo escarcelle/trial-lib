@@ -1,0 +1,6 @@
+{
+  "target": { "kind": "application" },
+  "analysis": { "min_confidence": "certain", "generated_files": "include" },
+  "severity": { "PT1501": "deny", "PT1201": "warn" },
+  "reporters": { "fail_on": "warn" }
+}

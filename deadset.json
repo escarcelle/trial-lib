@@ -1,0 +1,26 @@
+{
+  "target": {
+    "kind": {
+      "go": "application",
+      "ts": "application"
+    }
+  },
+  "analysis": {
+    "configurations": [
+      {
+        "id": "js-npm",
+        "project": "internal/frontends/js/npm/tsconfig.test.json"
+      }
+    ]
+  },
+  "ts": {
+    "test_files": [
+      "internal/frontends/js/npm/**/*.test.{ts,tsx,mts,cts}",
+      "internal/frontends/js/npm/__test-helpers__/**/*.ts",
+      "internal/frontends/js/npm/starters/**/*.ts"
+    ],
+    "entry_files": [
+      "internal/frontends/js/npm/bin/potence-js.ts"
+    ]
+  }
+}

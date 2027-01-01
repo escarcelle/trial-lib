@@ -1,0 +1,315 @@
+{
+  "go": {
+    "edges": [
+      {
+        "from": "go://example.com/app#TestProbe",
+        "to": "go://example.com/app#fixtureB",
+        "kind": "runtime",
+        "use": "read",
+        "tier": "caller",
+        "reason": "reference",
+        "test": true
+      },
+      {
+        "from": "go://example.com/app#TestProbe",
+        "to": "go://example.com/app#probeA",
+        "kind": "runtime",
+        "use": "read",
+        "tier": "caller",
+        "reason": "reference",
+        "test": true
+      },
+      {
+        "from": "go://example.com/app#TestProbe",
+        "to": "go://example.com/app#probeB",
+        "kind": "runtime",
+        "use": "read",
+        "tier": "caller",
+        "reason": "reference",
+        "test": true
+      },
+      {
+        "from": "go://example.com/app#fixtureA",
+        "to": "go://example.com/app#retired",
+        "kind": "runtime",
+        "use": "read",
+        "tier": "caller",
+        "reason": "reference",
+        "test": true
+      },
+      {
+        "from": "go://example.com/app#main",
+        "to": "go://example.com/app#colorRed",
+        "kind": "runtime",
+        "use": "read",
+        "tier": "caller",
+        "reason": "reference"
+      },
+      {
+        "from": "go://example.com/app#main",
+        "to": "go://example.com/app#loud",
+        "kind": "runtime",
+        "use": "read",
+        "tier": "caller",
+        "reason": "reference"
+      },
+      {
+        "from": "go://example.com/app#main",
+        "to": "go://example.com/app#probeB",
+        "kind": "runtime",
+        "use": "read",
+        "tier": "caller",
+        "reason": "reference"
+      },
+      {
+        "from": "go://example.com/app#main",
+        "to": "go://example.com/app#slotIndex",
+        "kind": "runtime",
+        "use": "read",
+        "tier": "caller",
+        "reason": "reference"
+      },
+      {
+        "from": "go://example.com/app#main",
+        "to": "go://example.com/app/level#High",
+        "kind": "runtime",
+        "use": "read",
+        "tier": "caller",
+        "reason": "reference"
+      },
+      {
+        "from": "go://example.com/app#main.go:file",
+        "to": "go://example.com/app/level#",
+        "kind": "runtime",
+        "use": "read",
+        "tier": "caller",
+        "reason": "reference"
+      },
+      {
+        "from": "go://example.com/app#sizerSlots",
+        "to": "go://example.com/app#sizer",
+        "kind": "requires",
+        "use": "type",
+        "tier": "caller",
+        "reason": "reference"
+      }
+    ],
+    "roots": [
+      {
+        "ref": "go://example.com/app#TestProbe",
+        "reason": "test",
+        "tier": "caller",
+        "caller": "observed",
+        "gives": [
+          "test"
+        ]
+      },
+      {
+        "ref": "go://example.com/app#fixtureA",
+        "reason": "enum-group",
+        "tier": "exemption",
+        "caller": "observed",
+        "gives": [
+          "test"
+        ]
+      },
+      {
+        "ref": "go://example.com/app#main",
+        "reason": "main",
+        "tier": "caller",
+        "caller": "observed",
+        "gives": [
+          "reached"
+        ]
+      },
+      {
+        "ref": "go://example.com/app#probeA",
+        "reason": "test-reference",
+        "tier": "caller",
+        "caller": "observed",
+        "gives": [
+          "test"
+        ]
+      },
+      {
+        "ref": "go://example.com/app#probeB",
+        "reason": "test-reference",
+        "tier": "caller",
+        "caller": "observed",
+        "gives": [
+          "test"
+        ]
+      },
+      {
+        "ref": "go://example.com/app#retired",
+        "reason": "test-reference",
+        "tier": "caller",
+        "caller": "observed",
+        "gives": [
+          "test"
+        ]
+      },
+      {
+        "ref": "go://example.com/app#sizerSlots",
+        "reason": "enum-group",
+        "tier": "exemption",
+        "caller": "observed",
+        "gives": [
+          "used"
+        ]
+      }
+    ],
+    "candidates": [
+      {
+        "ref": "go://example.com/app#Quiet",
+        "code": "PT1101"
+      },
+      {
+        "ref": "go://example.com/app#Quiet",
+        "code": "PT1102"
+      },
+      {
+        "ref": "go://example.com/app#Quiet",
+        "code": "PT1501"
+      },
+      {
+        "ref": "go://example.com/app#TestProbe",
+        "code": "PT1101"
+      },
+      {
+        "ref": "go://example.com/app#TestProbe",
+        "code": "PT1103"
+      },
+      {
+        "ref": "go://example.com/app#colorOld",
+        "code": "PT1102"
+      },
+      {
+        "ref": "go://example.com/app#colorOld",
+        "code": "PT1104"
+      },
+      {
+        "ref": "go://example.com/app#colorRed",
+        "code": "PT1002"
+      },
+      {
+        "ref": "go://example.com/app#colorRed",
+        "code": "PT1102"
+      },
+      {
+        "ref": "go://example.com/app#fixtureA",
+        "code": "PT1002"
+      },
+      {
+        "ref": "go://example.com/app#fixtureA",
+        "code": "PT1103"
+      },
+      {
+        "ref": "go://example.com/app#fixtureB",
+        "code": "PT1002"
+      },
+      {
+        "ref": "go://example.com/app#loud",
+        "code": "PT1002"
+      },
+      {
+        "ref": "go://example.com/app#loud",
+        "code": "PT1102"
+      },
+      {
+        "ref": "go://example.com/app#main",
+        "code": "PT1002"
+      },
+      {
+        "ref": "go://example.com/app#main",
+        "code": "PT1102"
+      },
+      {
+        "ref": "go://example.com/app#probeA",
+        "code": "PT1002"
+      },
+      {
+        "ref": "go://example.com/app#probeA",
+        "code": "PT1102"
+      },
+      {
+        "ref": "go://example.com/app#probeB",
+        "code": "PT1002"
+      },
+      {
+        "ref": "go://example.com/app#probeB",
+        "code": "PT1102"
+      },
+      {
+        "ref": "go://example.com/app#retired",
+        "code": "PT1002"
+      },
+      {
+        "ref": "go://example.com/app#retired",
+        "code": "PT1102"
+      },
+      {
+        "ref": "go://example.com/app#sizer",
+        "code": "PT1102"
+      },
+      {
+        "ref": "go://example.com/app#sizer",
+        "code": "PT1201"
+      },
+      {
+        "ref": "go://example.com/app#sizer.size",
+        "code": "PT1102"
+      },
+      {
+        "ref": "go://example.com/app#sizer.size",
+        "code": "PT1202"
+      },
+      {
+        "ref": "go://example.com/app#sizerSlots",
+        "code": "PT1002"
+      },
+      {
+        "ref": "go://example.com/app#sizerSlots",
+        "code": "PT1102"
+      },
+      {
+        "ref": "go://example.com/app#slotIndex",
+        "code": "PT1002"
+      },
+      {
+        "ref": "go://example.com/app#slotIndex",
+        "code": "PT1102"
+      },
+      {
+        "ref": "go://example.com/app/level#High",
+        "code": "PT1001"
+      },
+      {
+        "ref": "go://example.com/app/level#High",
+        "code": "PT1102"
+      },
+      {
+        "ref": "go://example.com/app/level#Low",
+        "code": "PT1001"
+      },
+      {
+        "ref": "go://example.com/app/level#Low",
+        "code": "PT1102"
+      }
+    ],
+    "coverage": [
+      {
+        "subject": "example.com/app",
+        "configuration": "linux-amd64",
+        "state": "loaded"
+      },
+      {
+        "subject": "example.com/app/level",
+        "configuration": "linux-amd64",
+        "state": "loaded"
+      }
+    ],
+    "live": [],
+    "dead": []
+  }
+}

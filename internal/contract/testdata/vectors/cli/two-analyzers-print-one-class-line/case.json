@@ -1,0 +1,22 @@
+{
+  "description": "A run whose two front ends each end with a setup failure prints exactly one class line, that of the front end first in languages.json's order, and every other failure line both printed on a line of its own with no group prefix: the Go front end's missing module, then the TypeScript front end's uninstalled dependency.",
+  "products": [
+    "potence"
+  ],
+  "rename": {
+    "go.mod.txt": "go.mod",
+    "main.go.txt": "main.go"
+  },
+  "argv": [
+    "analyze",
+    "--target=@TARGET@"
+  ],
+  "worker": true,
+  "expect": {
+    "exit": 3,
+    "stderr_contains": [
+      "setup failure: missing-module: main.go:3:",
+      "\nmissing-module: src/a.ts:1: "
+    ]
+  }
+}

@@ -1,0 +1,82 @@
+{
+  "name": "@escarcelle/potence-js",
+  "private": true,
+  "version": "0.0.0-devel",
+  "type": "module",
+  "sideEffects": false,
+  "description": "The TypeScript and JavaScript front end of potence, run by the potence host as its worker",
+  "license": "GPL-3.0-or-later",
+  "bin": {
+    "potence-js": "./dist/bin/potence-js.js"
+  },
+  "engines": {
+    "node": ">=24.11"
+  },
+  "scripts": {
+    "lint:trial": "echo html-validate stylelint",
+    "build": "tsc -p tsconfig.build.json",
+    "gen": "node scripts/gen-contract.ts",
+    "vendor": "node scripts/vendor-unbash.ts",
+    "prepack": "npm run build && node scripts/write-build-id.ts",
+    "typecheck": "tsc -p tsconfig.json",
+    "typecheck:tests": "tsc -p tsconfig.test.json",
+    "test": "vitest --run",
+    "test:starters": "vitest --run --config starters/vitest.config.ts",
+    "test:mutation": "stryker run",
+    "lint": "eslint .",
+    "lint:prettier": "prettier --check .",
+    "lint:fix": "eslint . --fix && prettier --write ."
+  },
+  "ci": {
+    "shards": 3
+  },
+  "dependencies": {
+    "@typescript/native": "npm:typescript@7.1.2"
+  },
+  "overrides": {
+    "minimatch": "^11.0.31",
+    "qs": "^6.17.2"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "@stryker-mutator/core": "10.3.0",
+    "@stryker-mutator/typescript-checker": "10.3.0",
+    "@stryker-mutator/vitest-runner": "10.3.0",
+    "@types/node": "24.19.5",
+    "@typescript/native-oracle": "npm:typescript@7.2.0-dev.20261217.1",
+    "eslint": "10.17.0",
+    "fast-check": "5.0.1",
+    "prettier": "3.10.3",
+    "typescript": "npm:@typescript/typescript6@6.0.2",
+    "typescript-eslint": "8.79.0",
+    "vitest": "5.1.2"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/escarcelle/potence.git"
+  },
+  "homepage": "https://github.com/escarcelle/potence",
+  "bugs": {
+    "url": "https://github.com/escarcelle/potence/issues"
+  },
+  "author": "cplieger <917744+cplieger@users.noreply.github.com>",
+  "keywords": [
+    "dead-code",
+    "static-analysis",
+    "typescript",
+    "unused-exports",
+    "unused-members",
+    "cli"
+  ],
+  "files": [
+    "LICENSE",
+    "NOTICE",
+    "THIRD_PARTY_NOTICES.md",
+    "dist/",
+    "src/",
+    "!src/**/*.test.ts"
+  ]
+}
