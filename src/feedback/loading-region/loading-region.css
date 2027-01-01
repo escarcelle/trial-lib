@@ -1,0 +1,71 @@
+/* A region that loads its own content (@cplieger/ui/loading-region). While
+ * it refreshes, its old content stays and a line runs along its top edge,
+ * inside its border, or under the head of the table it starts with, at
+ * --cp-load-line-at, which the script measures. */
+/* At zero specificity, so a class's own position or overflow, such as a
+ * scrolling panel's, wins. A popover and a dialog are left out: the user
+ * agent already positions them and lets them scroll, and any author
+ * declaration would replace that. The clip keeps the line inside a rounded
+ * edge. */
+:where([data-cp-load]:not([popover], dialog)) {
+  position: relative;
+}
+
+:where([data-cp-load="refreshing"]:not([popover], dialog)) {
+  overflow: clip;
+}
+
+[data-cp-load="refreshing"]::before {
+  content: "";
+  position: absolute;
+  z-index: calc(var(--cp-z-sticky) + 1);
+  inset-block-start: var(--cp-load-line-at, 0);
+  inset-inline: 0;
+  block-size: 3px;
+  border-radius: var(--cp-radius-round);
+  background: linear-gradient(
+      90deg,
+      transparent,
+      var(--cp-accent) 30%,
+      var(--cp-accent) 70%,
+      transparent
+    )
+    140% 0 / 40% 100% no-repeat;
+  animation: cp-load-line 1.2s cubic-bezier(0.3, 0.25, 0.7, 0.75) 4;
+  pointer-events: none;
+}
+
+/* The failure's notice sits above the old content, apart from it; a stack
+ * spaces it by its own gap. */
+[data-cp-load]:not(.cp-stack) > [data-cp-load-notice]:not(:only-child) {
+  margin-block-end: var(--cp-space-3);
+}
+
+/* Four runs end in 4.8 s, on the last run's end, where the line rests:
+ * motion stops within 5 seconds (WCAG 2.2.2,
+ * https://www.w3.org/TR/WCAG22/#pause-stop-hide), while aria-busy and the
+ * pressed button say the refresh still runs. */
+@keyframes cp-load-line {
+  from {
+    background-position: -40% 0;
+  }
+
+  to {
+    background-position: 140% 0;
+  }
+}
+
+/* Under reduced motion the line stays whole and pulses twice, 4 s, resting
+ * at full opacity. */
+@media (prefers-reduced-motion: reduce) {
+  [data-cp-load="refreshing"]::before {
+    background: var(--cp-accent);
+    animation: cp-busy-pulse 2s ease-in-out 2;
+  }
+}
+
+@media (forced-colors: active) {
+  [data-cp-load="refreshing"]::before {
+    background: Highlight;
+  }
+}

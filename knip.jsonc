@@ -1,0 +1,26 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  // A suppression added here that stops matching fails the gate instead of going stale.
+  "treatConfigHintsAsErrors": true,
+  // The gallery builds from main.ts and frame.ts through esbuild, its build
+  // puts wire/access.ts in the access package's place, and the fl6 test page
+  // loads its script by URL; knip follows none of them.
+  "entry": [
+    "gallery/main.ts",
+    "gallery/frame.ts",
+    "gallery/wire/access.ts",
+    "src/testing/test-helpers/fl6-page.ts",
+    // The command and the doors of the package in pages/.
+    "pages/src/check/cli.ts",
+    "pages/src/check/check.ts",
+    "pages/src/browser/{door,lists,program}.ts",
+    "pages/src/browser/pieces/{list,parts}.ts",
+    "pages/src/vite/vite.ts",
+  ],
+  // Generated clients of samples: read as text, or built from a copy.
+  "ignoreFiles": ["pages/src/{check,vite}/testdata/**"],
+  // stryker.config.json names vitest.stryker.config.ts, which knip's Stryker plugin does not follow.
+  "vitest": { "config": ["vitest.config.ts", "vitest.stryker.config.ts"] },
+  // cycles is knip's one warn-level issue type: without this it prints and exits 0.
+  "rules": { "cycles": "error" },
+}

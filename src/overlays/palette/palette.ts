@@ -1,0 +1,93 @@
+/**
+ * palette.ts — `enhancePalette()` makes a `<dialog class="cp-dialog
+ * cp-palette">` a command palette: typing narrows its actions, and Enter or
+ * a press runs one and closes it. The list is an inline
+ * `@cplieger/ui/combobox`; the key that opens it is the page's
+ * `@cplieger/ui/shortcuts`.
+ * @module
+ */
+
+import { enhanceCombobox } from "../../forms/combobox/combobox.js";
+import { until } from "../../core/lifetime/lifetime.js";
+import { closeDialog } from "../dialog/dialog.js";
+import { isHTML } from "../../core/realm/realm.js";
+
+export interface PaletteOptions {
+  /** An action was chosen, by Enter or a press. The palette is closing and
+   *  focus goes back to where it was before it opened. */
+  readonly onRun: (option: HTMLElement) => void;
+  /** Removes the listeners. */
+  readonly signal?: AbortSignal;
+}
+
+export interface Palette {
+  /** Opens the palette with its field empty, unless it is open. */
+  open(): void;
+}
+
+/** An option's words, without the keys a `<kbd>` names beside them. */
+function words(option: HTMLElement): string {
+  let text = "";
+  for (const n of option.childNodes) {
+    if (!(isHTML(n) && n.localName === "kbd")) {
+      text += ` ${n.textContent ?? ""}`;
+    }
+  }
+  return text;
+}
+
+/**
+ * `dialog` holds a text `<input>`, a `role="listbox"` of `role="option"`
+ * rows and, optionally, a `p.cp-empty` that shows, and is said to a screen
+ * reader, while no option matches. Throws a
+ * `TypeError` when the field or the listbox is missing. Needs
+ * `installDialogs()` for the exit in Firefox and Safari.
+ */
+export function enhancePalette(dialog: HTMLDialogElement, options: PaletteOptions): Palette {
+  const { onRun, signal } = options;
+  const field = dialog.querySelector("input");
+  const listbox = dialog.querySelector<HTMLElement>('[role="listbox"]');
+  if (field === null || listbox === null) {
+    throw new TypeError('enhancePalette: the dialog needs an <input> and a role="listbox"');
+  }
+  const open = (): void => {
+    if (!dialog.open) {
+      dialog.showModal();
+    }
+  };
+  if (signal?.aborted === true) {
+    return { open };
+  }
+  const listen = until(signal);
+  const empty = dialog.querySelector<HTMLElement>(".cp-empty");
+  const combo = enhanceCombobox(field, listbox, {
+    inline: true,
+    autoActivate: true,
+    filter: words,
+    ...(empty === null ? {} : { empty }),
+    onAccept: (option) => {
+      closeDialog(dialog, "run");
+      onRun(option);
+    },
+    ...(signal === undefined ? {} : { signal }),
+  });
+  // The dialog's own focusing steps put focus in the field as it opens.
+  field.autofocus = true;
+  field.addEventListener(
+    "focus",
+    () => {
+      combo.refresh();
+    },
+    listen,
+  );
+  dialog.addEventListener(
+    "close",
+    () => {
+      // Back to every action, in the list's own order.
+      field.value = "";
+      combo.refresh();
+    },
+    listen,
+  );
+  return { open };
+}

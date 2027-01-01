@@ -1,0 +1,166 @@
+/* A range: the native slider in the accent, its track filled to the thumb,
+ * with the value shown over the thumb while it is held or focused by keys
+ * (@cplieger/ui/range). */
+.cp-range {
+  --cp-range-fill: 50%;
+  --cp-range-track: 0.375rem;
+  --cp-range-thumb: 1.125rem;
+
+  appearance: none;
+  inline-size: 100%;
+  block-size: var(--cp-control-h-sm);
+  margin: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.cp-range::-webkit-slider-runnable-track {
+  block-size: var(--cp-range-track);
+  border-radius: var(--cp-radius-round);
+  background: linear-gradient(
+    to right,
+    var(--cp-accent) var(--cp-range-fill),
+    var(--cp-accent-4) var(--cp-range-fill)
+  );
+}
+
+.cp-range::-moz-range-track {
+  block-size: var(--cp-range-track);
+  border-radius: var(--cp-radius-round);
+  background: linear-gradient(
+    to right,
+    var(--cp-accent) var(--cp-range-fill),
+    var(--cp-accent-4) var(--cp-range-fill)
+  );
+}
+
+.cp-range:dir(rtl)::-webkit-slider-runnable-track {
+  background: linear-gradient(
+    to left,
+    var(--cp-accent) var(--cp-range-fill),
+    var(--cp-accent-4) var(--cp-range-fill)
+  );
+}
+
+.cp-range:dir(rtl)::-moz-range-track {
+  background: linear-gradient(
+    to left,
+    var(--cp-accent) var(--cp-range-fill),
+    var(--cp-accent-4) var(--cp-range-fill)
+  );
+}
+
+.cp-range::-webkit-slider-thumb {
+  appearance: none;
+  inline-size: var(--cp-range-thumb);
+  block-size: var(--cp-range-thumb);
+  margin-block-start: calc((var(--cp-range-track) - var(--cp-range-thumb)) / 2);
+  border-radius: 50%;
+  background: var(--cp-surface-raised);
+  box-shadow:
+    0 0 0 2px var(--cp-accent),
+    0 1px 3px oklch(0% 0 0deg / 25%);
+  transition: scale var(--cp-dur-micro) var(--cp-ease-out);
+}
+
+.cp-range::-moz-range-thumb {
+  inline-size: var(--cp-range-thumb);
+  block-size: var(--cp-range-thumb);
+  border: 0;
+  border-radius: 50%;
+  background: var(--cp-surface-raised);
+  box-shadow:
+    0 0 0 2px var(--cp-accent),
+    0 1px 3px oklch(0% 0 0deg / 25%);
+}
+
+.cp-range:active::-webkit-slider-thumb {
+  scale: 1.25;
+}
+
+.cp-range:focus-visible {
+  border-radius: var(--cp-radius-control);
+  outline: var(--cp-focus-w) solid var(--cp-focus-ring);
+  outline-offset: var(--cp-focus-offset);
+}
+
+/* The slider and its output on one line, the value at the end. */
+.cp-range-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--cp-space-3);
+}
+
+.cp-range-row > output {
+  min-inline-size: 3ch;
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+}
+
+/* In a setting row, which sizes its control to its content, the slider
+ * keeps room to drag, and wraps under the words when the row is narrower. */
+.cp-setting > .cp-range-row {
+  min-inline-size: 14rem;
+}
+
+/* The tip's box is a tooltip's, drawn by tooltip.css. */
+.cp-range-tip {
+  position: absolute;
+  inset-block-end: calc(100% + 0.25rem);
+  inset-inline-start: var(--cp-range-tip-x, 0);
+  translate: -50% 0;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity var(--cp-dur-exit) var(--cp-ease-out);
+}
+
+.cp-range-row:dir(rtl) > .cp-range-tip {
+  translate: 50% 0;
+}
+
+/* The doubled attribute holds the held branch at the keyboard branches' (0,4,0). */
+.cp-range-row[data-cp-held][data-cp-held] > .cp-range-tip,
+.cp-range-row > .cp-range:focus-visible ~ .cp-range-tip,
+.cp-range-row > .cp-range-tip:has(~ .cp-range:focus-visible) {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cp-range:active::-webkit-slider-thumb {
+    scale: none;
+  }
+}
+
+/* One rule per engine's pseudo-elements: a list naming one an engine does
+ * not know drops the whole rule there. */
+@media (forced-colors: active) {
+  .cp-range {
+    forced-color-adjust: none;
+  }
+
+  .cp-range::-webkit-slider-runnable-track {
+    background: GrayText;
+  }
+
+  .cp-range::-moz-range-track {
+    background: GrayText;
+  }
+
+  .cp-range::-webkit-slider-thumb {
+    background: ButtonText;
+    box-shadow: none;
+  }
+
+  .cp-range::-moz-range-thumb {
+    background: ButtonText;
+    box-shadow: none;
+  }
+
+  /* forced-color-adjust: none keeps the accent ring too, so the ring is
+   * set to the system's highlight here. */
+  .cp-range:focus-visible {
+    outline-color: Highlight;
+  }
+}
