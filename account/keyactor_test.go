@@ -1,0 +1,157 @@
+package account_test
+
+import (
+	"context"
+	"errors"
+	"slices"
+	"sync/atomic"
+	"testing"
+	"time"
+
+	"github.com/cplieger/access"
+	"github.com/cplieger/access/account"
+)
+
+// testClock is a Config.Now a test moves.
+type testClock struct{ t atomic.Pointer[time.Time] }
+
+func newTestClock(at time.Time) *testClock {
+	c := &testClock{}
+	c.set(at)
+	return c
+}
+
+func (c *testClock) now() time.Time      { return *c.t.Load() }
+func (c *testClock) set(at time.Time)    { c.t.Store(&at) }
+func (c *testClock) add(d time.Duration) { c.set(c.now().Add(d)) }
+
+// userHidden is a Tx whose UserByID finds no user, for a key whose user
+// row is gone while the key row stays.
+type userHidden struct{ account.Tx }
+
+func (userHidden) UserByID(context.Context, int64) (*access.User, bool, error) {
+	return nil, false, nil
+}
+
+func TestCurrentKeyActor(t *testing.T) {
+	t.Parallel()
+	start := time.Now()
+	clock := newTestClock(start)
+	f := newFixture(t, options{edit: func(c *account.Config) { c.Now = clock.now }})
+	ctx := t.Context()
+	// run calls the helper inside one Update, through wrap's view of tx
+	// when wrap is set.
+	run := func(wrap func(account.Tx) account.Tx, ref access.KeyRef, right string) (account.Actor, *access.Key, error) {
+		var actor account.Actor
+		var key *access.Key
+		var opErr error
+		err := f.mem.Update(ctx, func(tx account.Tx) error {
+			if wrap != nil {
+				tx = wrap(tx)
+			}
+			actor, key, opErr = account.CurrentKeyActor(ctx, f.svc, tx, account.OpCreateUser, ref, right)
+			return nil
+		})
+		return actor, key, errors.Join(err, opErr)
+	}
+	notCurrent := func(name string, err error) {
+		t.Helper()
+		var pe *account.PolicyError
+		if !errors.As(err, &pe) || pe.Reason != "key_not_current" || pe.Op != account.OpCreateUser {
+			t.Errorf("%s: error = %v, want *PolicyError{create_user, key_not_current}", name, err)
+		}
+	}
+
+	admin := mustUser(t, f.mem, "admin", adminRights)
+	_, parent := f.keyPrincipalFor(t, nil, admin, time.Time{}, nil, access.RightUsers)
+	_, child := f.keyPrincipalFor(t, nil, admin, start.Add(time.Hour), parent.LineageIDs, access.RightUsers, access.RightAPIKeys)
+
+	if err := f.mem.Update(ctx, func(tx account.Tx) error {
+		return tx.UpdateAPIKeyLabel(ctx, access.KeyRef{ID: child.ID, UserID: admin.ID}, "deploy")
+	}); err != nil {
+		t.Fatalf("UpdateAPIKeyLabel: %v", err)
+	}
+
+	t.Run("current", func(t *testing.T) {
+		for name, ref := range map[string]access.KeyRef{
+			"principal_ref": {ID: child.ID, UserID: admin.ID},
+			"issuer_ref":    {ID: child.ID},
+		} {
+			actor, key, err := run(nil, ref, access.RightUsers)
+			if err != nil {
+				t.Fatalf("%s: error = %v, want nil", name, err)
+			}
+			p, ok := actor.Principal()
+			if !ok || p.User == nil || p.User.ID != admin.ID || !p.User.May(access.RightUsers) || p.KeyID != child.ID || p.Method != access.MethodAPIKey {
+				t.Errorf("%s: actor = %+v, want the stored admin acting through key %d", name, p, child.ID)
+			}
+			if p.KeyLabel != "deploy" || !p.KeyHash().IsZero() {
+				t.Errorf("%s: actor KeyLabel %q, KeyHash zero %v, want the stored label and no credential", name, p.KeyLabel, p.KeyHash().IsZero())
+			}
+			if want := []int64{parent.ID, child.ID}; key == nil || !slices.Equal(key.LineageIDs, want) {
+				t.Errorf("%s: key lineage = %v, want %v", name, key, want)
+			}
+		}
+	})
+	t.Run("refusals", func(t *testing.T) {
+		for name, tc := range map[string]struct {
+			ref   access.KeyRef
+			right string
+		}{
+			"never_assigned_by_principal": {ref: access.KeyRef{ID: 9999, UserID: admin.ID}, right: access.RightUsers},
+			"never_assigned_by_issuer":    {ref: access.KeyRef{ID: 9999}, right: access.RightUsers},
+			"zero_ref":                    {right: access.RightUsers},
+			"lacks_right":                 {ref: access.KeyRef{ID: parent.ID, UserID: admin.ID}, right: access.RightAPIKeys},
+			"other_user":                  {ref: access.KeyRef{ID: child.ID, UserID: admin.ID + 1000}, right: access.RightUsers},
+		} {
+			_, _, err := run(nil, tc.ref, tc.right)
+			notCurrent(name, err)
+		}
+		_, _, err := run(func(tx account.Tx) account.Tx { return userHidden{tx} }, access.KeyRef{ID: child.ID, UserID: admin.ID}, access.RightUsers)
+		notCurrent("deleted_user", err)
+	})
+	t.Run("expiry", func(t *testing.T) {
+		clock.set(start.Add(time.Hour - time.Nanosecond))
+		if _, _, err := run(nil, access.KeyRef{ID: child.ID}, access.RightUsers); err != nil {
+			t.Errorf("before ExpiresAt: error = %v, want nil", err)
+		}
+		clock.set(start.Add(time.Hour))
+		_, _, err := run(nil, access.KeyRef{ID: child.ID}, access.RightUsers)
+		notCurrent("at_expires_at", err)
+		clock.add(time.Hour)
+		_, _, err = run(nil, access.KeyRef{ID: child.ID, UserID: admin.ID}, access.RightUsers)
+		notCurrent("past_expires_at", err)
+		clock.set(start)
+	})
+	t.Run("demoted_user", func(t *testing.T) {
+		demoted := mustUser(t, f.mem, "demoted", adminRights)
+		_, k := f.keyPrincipalFor(t, nil, demoted, time.Time{}, nil, access.RightUsers)
+		demoted.Rights = userRights
+		if err := f.mem.UpdateUser(ctx, demoted); err != nil {
+			t.Fatalf("UpdateUser: %v", err)
+		}
+		_, _, err := run(nil, access.KeyRef{ID: k.ID, UserID: demoted.ID}, access.RightUsers)
+		notCurrent("user_lost_the_right", err)
+	})
+	t.Run("disabled_user", func(t *testing.T) {
+		u := mustUser(t, f.mem, "disabled", adminRights)
+		_, k := f.keyPrincipalFor(t, nil, u, time.Time{}, nil, access.RightUsers)
+		u.Enabled = false
+		if err := f.mem.UpdateUser(ctx, u); err != nil {
+			t.Fatalf("UpdateUser: %v", err)
+		}
+		_, _, err := run(nil, access.KeyRef{ID: k.ID, UserID: u.ID}, access.RightUsers)
+		notCurrent("disabled_user", err)
+	})
+	t.Run("deleted_key", func(t *testing.T) {
+		u := mustUser(t, f.mem, "revoked", adminRights)
+		_, k := f.keyPrincipalFor(t, nil, u, time.Time{}, nil, access.RightUsers)
+		if err := f.mem.DeleteAPIKey(ctx, access.KeyRef{ID: k.ID, UserID: u.ID}); err != nil {
+			t.Fatalf("DeleteAPIKey: %v", err)
+		}
+		_, _, err := run(nil, access.KeyRef{ID: k.ID, UserID: u.ID}, access.RightUsers)
+		notCurrent("deleted_by_principal_ref", err)
+		_, _, err = run(nil, access.KeyRef{ID: k.ID}, access.RightUsers)
+		notCurrent("deleted_by_issuer_ref", err)
+	})
+}
