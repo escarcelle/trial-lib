@@ -1,0 +1,481 @@
+name: live
+
+# The scheduled live lane. It runs the conformance suite's LIVE mode against one real
+# instance per product, reads and writes, which is the only thing that reports when a
+# product has moved under a recorded response and the only place the write paths meet
+# a real forge. The offline mode is what the pull request gate runs, and it needs no
+# network, no credential and nothing here.
+#
+# Three conditions are part of why this lane may hold a credential at all, and none of
+# them is optional:
+#
+#   1. Each token belongs to a dedicated machine account, never a person's, which owns
+#      nothing but its sandbox, and carries the narrowest scopes the cases need, writes
+#      included: GitHub classic repo, read:org and workflow; a GitHub fine-grained token
+#      on the sandbox repository alone, with Actions, Administration, Commit statuses,
+#      Contents, Issues and Pull requests read and write and Metadata read; GitLab legacy
+#      api.
+#   2. The jobs are reachable by schedule, which runs the default branch's copy (dev),
+#      and by a dispatch ONLY, which needs write access and runs the chosen ref's copy.
+#      There is deliberately no pull_request trigger, so a fork cannot reach a secret.
+#   3. The tokens are secrets of the GitHub Environment named live, whose deployment
+#      branch policy admits the dev and main branch refs alone: a dispatch from any
+#      other branch or a tag runs, but its jobs that use the environment do not.
+#
+# A case's mutation writes only to the repository its product's SANDBOX variable names,
+# but for the classic job's issue create on the NO_ISSUES repository, which GitHub
+# refuses 410 with nothing written. It leaves the sandbox as it found it: the suite
+# removes what an aborted run left under the lane's marks, lists the sandbox, closes
+# what each case opened, deletes the branches, tags, releases and labels it made,
+# restores the description and archive state it changed, and fails when the closing
+# listing differs from the opening one. One run at a time, so the run's own prefix is
+# one run's.
+#
+# The hosted sandboxes carry their own CI: one passing and one failing job on a push to
+# a forgeapi-ci-* branch and on dispatch, which is what the run listing and the re-run
+# of failed checks read.
+#
+# Each hosted sandbox also holds a permanent read subject: a branch named seed, an open
+# pull request from it and an open issue, made once and never by this lane. The lane's
+# listings count them as found state, so a run leaves them open, and the PR and ISSUE
+# variables name the seeds' numbers for the cases that read one pull request or issue.
+#
+# Gitea and Forgejo run as service containers pinned by digest, each a fresh instance
+# with a throwaway admin made through the image's own CLI and a token made through its
+# API, so those jobs use no secret of the live environment. They run no CI runner, which
+# their RUN_WAIT of 0 tells the re-run case.
+#
+# The schema drift detector stays out of this lane on purpose: it is credential free on
+# every product, so a compromised token must not be able to blind it.
+
+on:
+  schedule:
+    # Mondays, 04:17 UTC. A live failure arrives on a schedule rather than beside the
+    # change that caused it, which is the accepted cost of the lane.
+    - cron: "17 4 * * 1"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: live
+  cancel-in-progress: false
+
+jobs:
+  # One job per hosted product and token rather than one matrix job, and the repetition
+  # is the point: a job holds its own token and nothing else, where a matrix would have
+  # to reach the secrets context dynamically and hand every entry all of them.
+  github-classic:
+    name: live (GitHub, classic token)
+    runs-on: ubuntu-26.04
+    environment: live
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set up Go
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: false
+      - name: Run the live lane
+        env:
+          FORGEAPI_LIVE_GITHUB_URL: https://github.com
+          FORGEAPI_LIVE_GITHUB_REPO: cplieger-bot/forgeapi-sandbox
+          FORGEAPI_LIVE_GITHUB_SANDBOX: cplieger-bot/forgeapi-sandbox
+          FORGEAPI_LIVE_GITHUB_REF: main
+          FORGEAPI_LIVE_GITHUB_PR: "15"
+          FORGEAPI_LIVE_GITHUB_ISSUE: "16"
+          FORGEAPI_LIVE_GITHUB_LABEL: forgeapi-a
+          # A repository made once with its issues turned off: its issue list
+          # answers an empty page, and its issue create is refused 410 under the
+          # version pin.
+          FORGEAPI_LIVE_GITHUB_NO_ISSUES: cplieger-bot/forgeapi-sandbox-no-issues
+          FORGEAPI_LIVE_GITHUB_TOKEN: ${{ secrets.FORGEAPI_LIVE_GITHUB_TOKEN }}
+          FORGEAPI_LIVE_RUN: ${{ github.run_id }}-${{ github.run_attempt }}
+        run: |
+          set -euo pipefail
+          # A missing token is a broken lane, not an optional case: every case
+          # would skip and the job would pass having run nothing.
+          if [ -z "${FORGEAPI_LIVE_GITHUB_TOKEN}" ]; then
+            echo "::error title=live lane::no FORGEAPI_LIVE_GITHUB_TOKEN in the live environment, so no GitHub case can run"
+            exit 1
+          fi
+          # The Actions cases set a repository variable, which the fine-grained
+          # token holds no Variables permission for, so they run in this job alone.
+          go test -count=1 -v -timeout 25m -run 'TestLive' ./conformance/ ./github/owners/ ./github/actions/ ./github/security/ ./github/attestations/
+
+  # The same cases through a fine-grained token. It runs after the classic job, never
+  # beside it: both write to one sandbox, and each run's opening sweep removes every
+  # object there carrying the lane's mark, the other run's in-flight ones included.
+  github-fine-grained:
+    name: live (GitHub, fine-grained token)
+    needs: github-classic
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-26.04
+    environment: live
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set up Go
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: false
+      - name: Run the live lane
+        env:
+          FORGEAPI_LIVE_GITHUB_URL: https://github.com
+          FORGEAPI_LIVE_GITHUB_REPO: cplieger-bot/forgeapi-sandbox
+          FORGEAPI_LIVE_GITHUB_SANDBOX: cplieger-bot/forgeapi-sandbox
+          FORGEAPI_LIVE_GITHUB_REF: main
+          FORGEAPI_LIVE_GITHUB_PR: "15"
+          FORGEAPI_LIVE_GITHUB_ISSUE: "16"
+          FORGEAPI_LIVE_GITHUB_LABEL: forgeapi-a
+          # The same issues-off repository, for its issue list's empty page; a
+          # fine-grained token reads any public repository, so it needs no access
+          # to this one, and without access its create is not tried.
+          FORGEAPI_LIVE_GITHUB_NO_ISSUES: cplieger-bot/forgeapi-sandbox-no-issues
+          FORGEAPI_LIVE_GITHUB_TOKEN: ${{ secrets.FORGEAPI_LIVE_GITHUB_FG_TOKEN }}
+          # Both GitHub jobs share the run id; the suffix keeps each job's names its own.
+          FORGEAPI_LIVE_RUN: ${{ github.run_id }}-${{ github.run_attempt }}-fg
+        run: |
+          set -euo pipefail
+          if [ -z "${FORGEAPI_LIVE_GITHUB_TOKEN}" ]; then
+            echo "::error title=live lane::no FORGEAPI_LIVE_GITHUB_FG_TOKEN in the live environment, so no fine-grained GitHub case can run"
+            exit 1
+          fi
+          go test -count=1 -v -timeout 25m -run 'TestLive' ./conformance/ ./github/owners/ ./github/attestations/
+
+  gitlab:
+    name: live (GitLab)
+    runs-on: ubuntu-26.04
+    environment: live
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set up Go
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: false
+      - name: Run the live lane
+        env:
+          FORGEAPI_LIVE_GITLAB_URL: https://gitlab.com
+          FORGEAPI_LIVE_GITLAB_REPO: forgeapi-live/nested/sandbox
+          FORGEAPI_LIVE_GITLAB_SANDBOX: forgeapi-live/nested/sandbox
+          FORGEAPI_LIVE_GITLAB_REF: main
+          FORGEAPI_LIVE_GITLAB_PR: "11"
+          FORGEAPI_LIVE_GITLAB_ISSUE: "5"
+          FORGEAPI_LIVE_GITLAB_LABEL: forgeapi-a
+          FORGEAPI_LIVE_GITLAB_TOKEN: ${{ secrets.FORGEAPI_LIVE_GITLAB_TOKEN }}
+          FORGEAPI_LIVE_RUN: ${{ github.run_id }}-${{ github.run_attempt }}
+        run: |
+          set -euo pipefail
+          # A missing token is a broken lane, not an optional case: the
+          # credentialed cases and every write would skip and the job would pass.
+          if [ -z "${FORGEAPI_LIVE_GITLAB_TOKEN}" ]; then
+            echo "::error title=live lane::no FORGEAPI_LIVE_GITLAB_TOKEN in the live environment, so no credentialed GitLab case can run"
+            exit 1
+          fi
+          # The findings and train cases need a Premium or Ultimate project, which
+          # the lane does not hold; they skip as pending and docs/testing.md says why.
+          # One package at a time: the pace that keeps gitlab.com above the client's
+          # reserve is one process's.
+          go test -p 1 -count=1 -v -timeout 25m -run 'TestLive' ./conformance/ ./gitlab/security/ ./gitlab/merge/
+
+  # The GitLab cases through a fine-grained token granted Project: Read and Merge
+  # Request: Read on the sandbox and nothing else. The classic token sets each case up;
+  # the fine-grained one is the client under test. It runs after the gitlab job, since
+  # both write to one sandbox and each run's opening sweep removes the other's objects.
+  gitlab-fine-grained:
+    name: live (GitLab, fine-grained token)
+    needs: gitlab
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-26.04
+    environment: live
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set up Go
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: false
+      - name: Run the live lane
+        env:
+          FORGEAPI_LIVE_GITLAB_URL: https://gitlab.com
+          FORGEAPI_LIVE_GITLAB_REPO: forgeapi-live/nested/sandbox
+          FORGEAPI_LIVE_GITLAB_SANDBOX: forgeapi-live/nested/sandbox
+          FORGEAPI_LIVE_GITLAB_REF: main
+          FORGEAPI_LIVE_GITLAB_TOKEN: ${{ secrets.FORGEAPI_LIVE_GITLAB_TOKEN }}
+          FORGEAPI_LIVE_GITLAB_FG_TOKEN: ${{ secrets.FORGEAPI_LIVE_GITLAB_FG_TOKEN }}
+          FORGEAPI_LIVE_RUN: ${{ github.run_id }}-${{ github.run_attempt }}-fg
+        run: |
+          set -euo pipefail
+          if [ -z "${FORGEAPI_LIVE_GITLAB_TOKEN}" ] || [ -z "${FORGEAPI_LIVE_GITLAB_FG_TOKEN}" ]; then
+            echo "::error title=live lane::no FORGEAPI_LIVE_GITLAB_TOKEN or FORGEAPI_LIVE_GITLAB_FG_TOKEN in the live environment, so no fine-grained GitLab case can run"
+            exit 1
+          fi
+          go test -p 1 -count=1 -v -timeout 25m -run 'TestLiveAFineGrained|TestLiveFindingsForAFineGrained' ./conformance/ ./gitlab/security/
+
+  # The organisation sandbox whose main a ruleset's merge queue guards, reached as the
+  # GitHub App installed there. Until the App and its key are in the live environment
+  # every case skips as pending, so this job passes having recorded nothing, and
+  # docs/testing.md says so.
+  escarcelle:
+    name: live (GitHub, escarcelle merge queue)
+    needs: github-fine-grained
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-26.04
+    environment: live
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set up Go
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: false
+      - name: Run the live lane
+        env:
+          FORGEAPI_LIVE_ESCARCELLE_SANDBOX: escarcelle/forgeapi-sandbox
+          FORGEAPI_LIVE_ESCARCELLE_RULESET: "27647531"
+          FORGEAPI_LIVE_ESCARCELLE_PR: ${{ vars.FORGEAPI_LIVE_ESCARCELLE_PR }}
+          FORGEAPI_LIVE_ESCARCELLE_APP_CLIENT_ID: ${{ secrets.FORGEAPI_LIVE_ESCARCELLE_APP_CLIENT_ID }}
+          FORGEAPI_LIVE_ESCARCELLE_INSTALLATION_ID: ${{ secrets.FORGEAPI_LIVE_ESCARCELLE_INSTALLATION_ID }}
+          FORGEAPI_LIVE_ESCARCELLE_APP_KEY: ${{ secrets.FORGEAPI_LIVE_ESCARCELLE_APP_KEY }}
+          FORGEAPI_LIVE_RUN: ${{ github.run_id }}-${{ github.run_attempt }}
+        run: |
+          set -euo pipefail
+          go test -count=1 -v -timeout 25m -run 'TestLive' ./github/merge/
+
+  # The self-hosted products, one matrix entry per supported release that publishes an
+  # image: Gitea's current stable, Forgejo's current stable and Forgejo's LTS. No entry
+  # holds a secret, so a matrix hands nothing anywhere it should not reach.
+  instance:
+    name: live (${{ matrix.name }})
+    runs-on: ubuntu-26.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Gitea 28.0.0
+            product: gitea
+            cli: gitea
+            image: gitea/gitea:28.0.0@sha256:a9dc25679ebdd33356242d2e0667cc220043745e8339922879f187c20329a42e
+          - name: Forgejo 17.0.1
+            product: forgejo
+            cli: forgejo
+            image: codeberg.org/forgejo/forgejo:17.0.1@sha256:fcd19ff4ebc85fb098a67e8e1d0d5a84d07dd6e8a23edcfdfd5b71a6178953be
+          - name: Forgejo 16.0.7
+            product: forgejo
+            cli: forgejo
+            image: codeberg.org/forgejo/forgejo:16.0.7@sha256:c0fddfc04075e4198cc8e075fe6a1182984a5a7d5951c3a3c39b7fba2f10fbce
+          - name: Forgejo 15.0.9 LTS
+            product: forgejo
+            cli: forgejo
+            image: codeberg.org/forgejo/forgejo:15.0.9@sha256:91a5310c86934339e16bd06b6078aada836e3d8935b2d70f6598108cbfaed5d1
+    services:
+      forge:
+        image: ${{ matrix.image }}
+        ports:
+          - 127.0.0.1:3000:3000
+        env:
+          # Both products read the GITEA__ prefix.
+          GITEA__security__INSTALL_LOCK: "true"
+          GITEA__server__ROOT_URL: http://127.0.0.1:3000/
+          GITEA__server__DISABLE_SSH: "true"
+          GITEA__database__DB_TYPE: sqlite3
+          GITEA__service__DISABLE_REGISTRATION: "true"
+          GITEA__actions__ENABLED: "true"
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set up Go
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: false
+      - name: Stand up the instance
+        env:
+          FORGE_URL: http://127.0.0.1:3000
+          FORGE_PRODUCT: ${{ matrix.product }}
+          FORGE_CLI: ${{ matrix.cli }}
+          FORGE_CONTAINER: ${{ job.services.forge.id }}
+        run: |
+          set -euo pipefail
+          # The instance is fresh and holds nothing, so this step makes everything the
+          # suite reads and writes: an admin through the product's own CLI, a token for
+          # it through the API, an organization the admin owns, which the owner-scoped
+          # cases name, and in it one public repository with the sandboxes' labels, the
+          # hosted sandboxes' read subject (a branch named seed, an open pull request
+          # from it into main and an open issue, each with the lane's label) and a file
+          # in a directory of main, committed twice, for the path reads. Every secret
+          # here lives for one run in one throwaway container, and none is printed.
+          for _ in $(seq 1 90); do
+            curl -fsS -o /dev/null "${FORGE_URL}/api/v1/version" && break
+            sleep 2
+          done
+          curl -fsS "${FORGE_URL}/api/v1/version"
+          echo
+          admin=forgeapi-admin
+          owner=forgeapi-live
+          repo="${owner}/sandbox"
+          password=$(head -c 24 /dev/urandom | od -An -tx1 | tr -d ' \n')
+          .github/scripts/workflow-command.sh add-mask "" "${password}"
+          docker exec -u git "${FORGE_CONTAINER}" "${FORGE_CLI}" admin user create \
+            --admin --username "${admin}" --email "${admin}@example.invalid" \
+            --password "${password}" --must-change-password=false > /dev/null
+          umask 077
+          conf="${RUNNER_TEMP}/forge-curl.conf"
+          printf 'user = "%s:%s"\n' "${admin}" "${password}" > "${conf}"
+          token=$(curl -fsS -K "${conf}" -H 'Content-Type: application/json' \
+            -d '{"name":"forgeapi-live","scopes":["all"]}' \
+            "${FORGE_URL}/api/v1/users/${admin}/tokens" | jq -r '.sha1')
+          [ -n "${token}" ] && [ "${token}" != null ]
+          .github/scripts/workflow-command.sh add-mask "" "${token}"
+          printf 'header = "Authorization: token %s"\n' "${token}" > "${conf}"
+          api() { curl -fsS -o /dev/null -K "${conf}" -H 'Content-Type: application/json' "$@"; }
+          api -d "{\"username\":\"${owner}\",\"visibility\":\"public\"}" \
+            "${FORGE_URL}/api/v1/orgs"
+          # The owner-scoped cases prove the organization route only if the owner is one.
+          perms="${FORGE_URL}/api/v1/users/${admin}/orgs/${owner}/permissions"
+          if ! curl -fsS -K "${conf}" "${perms}" | jq -e '.is_owner == true' > /dev/null; then
+            .github/scripts/workflow-command.sh error "live lane" \
+              "${owner} is no organization ${admin} owns"
+            exit 1
+          fi
+          api -d '{"name":"sandbox","auto_init":true,"default_branch":"main","private":false}' \
+            "${FORGE_URL}/api/v1/orgs/${owner}/repos"
+          # The lane's label is the first, and the seeds carry it by its id.
+          seed_label=""
+          for label in forgeapi-a forgeapi-b forgeapi-c; do
+            id=$(curl -fsS -K "${conf}" -H 'Content-Type: application/json' \
+              -d "{\"name\":\"${label}\",\"color\":\"#ededed\",\"description\":\"Applied by the live lane.\"}" \
+              "${FORGE_URL}/api/v1/repos/${repo}/labels" | jq -r '.id')
+            if [ -z "${seed_label}" ]; then
+              seed_label=${id}
+            fi
+          done
+          case "${seed_label}" in
+            '' | *[!0-9]*)
+              echo "::error title=live lane::the lane's label answered no id"
+              exit 1
+              ;;
+          esac
+          # The file's two commits, newest first, as its writes answer them, are the
+          # history the path history case holds the reads to: a record kept outside
+          # the reads it checks. full_id prints the field at $1 only where it is a
+          # full object id as a JSON string, and need_id stops the step on anything else.
+          full_id() {
+            jq -r "$1"' | if type == "string" and test("\\A([0-9a-f]{40}|[0-9a-f]{64})\\z") and (test("\\A0+\\z") | not) then . else "" end'
+          }
+          need_id() {
+            [ -n "$1" ] && return
+            .github/scripts/workflow-command.sh error "live lane" "a write of the path reads' file answered no full $2 id"
+            exit 1
+          }
+          content=$(printf 'A file the path reads read.\n' | base64 -w0)
+          create=$(curl -fsS -K "${conf}" -H 'Content-Type: application/json' \
+            -d "{\"branch\":\"main\",\"content\":\"${content}\",\"message\":\"Add the path reads' file\"}" \
+            "${FORGE_URL}/api/v1/repos/${repo}/contents/docs/a.txt")
+          blob=$(full_id '.content.sha' <<< "${create}")
+          created=$(full_id '.commit.sha' <<< "${create}")
+          need_id "${blob}" blob
+          need_id "${created}" commit
+          content=$(printf 'A file the path reads read, changed once.\n' | base64 -w0)
+          updated=$(curl -fsS -K "${conf}" -H 'Content-Type: application/json' -X PUT \
+            -d "{\"branch\":\"main\",\"sha\":\"${blob}\",\"content\":\"${content}\",\"message\":\"Change the path reads' file\"}" \
+            "${FORGE_URL}/api/v1/repos/${repo}/contents/docs/a.txt" | full_id '.commit.sha')
+          need_id "${updated}" commit
+          content=$(printf 'The branch the seed pull request is opened from.\n' | base64 -w0)
+          api -d "{\"branch\":\"main\",\"new_branch\":\"seed\",\"content\":\"${content}\",\"message\":\"Seed the second branch\"}" \
+            "${FORGE_URL}/api/v1/repos/${repo}/contents/seed.md"
+          # The cases that read one pull request read the seed, at the number its own
+          # creation answered.
+          pr=$(curl -fsS -K "${conf}" -H 'Content-Type: application/json' \
+            -d "{\"head\":\"seed\",\"base\":\"main\",\"title\":\"Seed pull request\",\"body\":\"A pull request the read cases list.\",\"labels\":[${seed_label}]}" \
+            "${FORGE_URL}/api/v1/repos/${repo}/pulls" | jq -r '.number')
+          case "${pr}" in
+            '' | *[!0-9]*)
+              echo "::error title=live lane::the seed pull request answered no number"
+              exit 1
+              ;;
+          esac
+          # The case that reads one issue reads the seed, at the number its own creation
+          # answered.
+          issue=$(curl -fsS -K "${conf}" -H 'Content-Type: application/json' \
+            -d "{\"title\":\"Seed issue\",\"body\":\"An issue the read cases list.\",\"labels\":[${seed_label}]}" \
+            "${FORGE_URL}/api/v1/repos/${repo}/issues" | jq -r '.number')
+          case "${issue}" in
+            '' | *[!0-9]*)
+              echo "::error title=live lane::the seed issue answered no number"
+              exit 1
+              ;;
+          esac
+          rm -f "${conf}"
+          upper=$(printf '%s' "${FORGE_PRODUCT}" | tr '[:lower:]' '[:upper:]')
+          {
+            echo "FORGEAPI_LIVE_${upper}_URL=${FORGE_URL}"
+            echo "FORGEAPI_LIVE_${upper}_TOKEN=${token}"
+            echo "FORGEAPI_LIVE_${upper}_REPO=${repo}"
+            echo "FORGEAPI_LIVE_${upper}_SANDBOX=${repo}"
+            echo "FORGEAPI_LIVE_${upper}_REF=main"
+            echo "FORGEAPI_LIVE_${upper}_FILE=docs/a.txt"
+            echo "FORGEAPI_LIVE_${upper}_DIR=docs"
+            echo "FORGEAPI_LIVE_${upper}_HISTORY=${updated},${created}"
+            echo "FORGEAPI_LIVE_${upper}_PR=${pr}"
+            echo "FORGEAPI_LIVE_${upper}_ISSUE=${issue}"
+            echo "FORGEAPI_LIVE_${upper}_LABEL=forgeapi-a"
+            echo "FORGEAPI_LIVE_${upper}_RUN_WAIT=0"
+          } >> "${GITHUB_ENV}"
+      - name: Run the live lane
+        env:
+          FORGEAPI_LIVE_RUN: ${{ github.run_id }}-${{ github.run_attempt }}
+        run: |
+          set -euo pipefail
+          go test -count=1 -v -timeout 25m -run 'TestLive' ./conformance/
+      # The same cases with no token: the reads the client serves an anonymous
+      # connection, against the instance's public repository.
+      - name: Run the anonymous read cases
+        env:
+          FORGE_PRODUCT: ${{ matrix.product }}
+          FORGEAPI_LIVE_RUN: ${{ github.run_id }}-${{ github.run_attempt }}-anon
+        run: |
+          set -euo pipefail
+          upper=$(printf '%s' "${FORGE_PRODUCT}" | tr '[:lower:]' '[:upper:]')
+          env "FORGEAPI_LIVE_${upper}_TOKEN=" go test -count=1 -v -timeout 10m -run 'TestLive' ./conformance/
+
+  # A red scheduled run reaches nobody on its own, so this job keeps one issue for it:
+  # opened on the first red run, commented on each later one, closed on the next green
+  # one. The verdict is the needs context, so needs lists every other job here; a
+  # dispatched run has a maintainer watching it already.
