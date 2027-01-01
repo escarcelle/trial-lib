@@ -1,0 +1,23 @@
+{
+  "//": "cut from the 204 with no body Forgejo v17.0.3 answers its cancel route with, its CancelActionRun handler at that tag, read 2026-12-12; the version route is Open.json's",
+  "routes": [
+    {
+      "method": "POST",
+      "path": "/api/v1/repos/example/example/actions/runs/{}/cancel",
+      "status": 204,
+      "headers": {},
+      "body": null
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/version",
+      "status": 200,
+      "headers": {
+        "Content-Type": "application/json"
+      },
+      "body": {
+        "version": "17.0.3+gitea-1.22.0"
+      }
+    }
+  ]
+}
