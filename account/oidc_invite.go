@@ -1,0 +1,169 @@
+package account
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"time"
+
+	"go.escarcelle.dev/access"
+	"go.escarcelle.dev/access/internal/wiring"
+)
+
+// oidcInvite accepts the invite stored under hash for claims' identity:
+// the invite read (inviteAuthorized: access.ErrTokenInvalid for one that
+// cannot create its account) and the Policy (OpCreateUser, ViaInvite, its
+// Rights) before admission, so a flow begun before a restart or a Policy
+// change meets both again. Then acceptOIDC creates the account the invite
+// names.
+func (s *Service) oidcInvite(ctx context.Context, r opRules, c Client, hash access.Hash, claims wiring.OIDCClaims, admitted bool) (oidcResult, error) {
+	if err := s.inviteAuthorized(ctx, hash); err != nil {
+		return oidcResult{}, err
+	}
+	if !admitted {
+		return oidcResult{}, s.refuseIdentity(ctx, c, claims.Identity)
+	}
+	in, err := s.acceptOIDC(ctx, r, c, &oidcAcceptance{
+		hash: hash, id: claims.Identity, name: linkName(claims), authTime: claims.AuthTime, admits: admitsClaims(&claims), key: claims.Key,
+	})
+	if deniedErr := s.deniedAtCommit(ctx, c, claims.Identity, err); deniedErr != nil {
+		return oidcResult{}, deniedErr
+	}
+	return oidcResult{out: OIDCOutcome{Kind: OutcomeSignedIn, SignedIn: in}}, nil
+}
+
+// inviteAuthorized reads the invite stored under hash (liveInvite) and asks
+// the Policy (OpCreateUser, ViaInvite) with its Rights.
+func (s *Service) inviteAuthorized(ctx context.Context, hash access.Hash) error {
+	invite, err := s.liveInvite(ctx, hash)
+	if err != nil {
+		return err
+	}
+	return s.authorize(ctx, Decision{Op: OpCreateUser, Via: ViaInvite, Rights: invite.Rights})
+}
+
+// refuseIdentity journals id, an identity OIDCAdmission refused, in one
+// change (refuseIdentityIn) and answers ErrNotAdmitted: the one answer of
+// every denial, whatever the store holds for id.
+func (s *Service) refuseIdentity(ctx context.Context, c Client, id access.OIDCIdentity) error {
+	err := s.changeFrom(ctx, from(c), func(tx Tx, j *journal) error {
+		return s.refuseIdentityIn(ctx, tx, j, id)
+	})
+	if err != nil {
+		return err
+	}
+	return ErrNotAdmitted
+}
+
+// refuseIdentityIn journals, inside tx, one EventOIDCNotAdmitted for id,
+// naming the user id is linked to and no account when none is.
+func (s *Service) refuseIdentityIn(ctx context.Context, tx Tx, j *journal, id access.OIDCIdentity) error {
+	u, linked, err := userByOIDC(ctx, tx, id)
+	if err != nil {
+		return err
+	}
+	var userID int64
+	if linked {
+		userID = u.ID
+		j.names[u.ID] = u.Username // saves a read that would tell a linked identity from an unknown one
+	}
+	s.notAdmitted(j, userID, EventActor{})
+	return nil
+}
+
+// errDeniedAtCommit is OIDCAdmission refusing, inside a write's Update, an
+// identity the operation admitted before it; the write rolls back and
+// deniedAtCommit journals the refusal.
+var errDeniedAtCommit = fmt.Errorf("%w: at the commit", ErrNotAdmitted)
+
+// deniedAtCommit is err, or for errDeniedAtCommit refuseIdentity's answer
+// for id.
+func (s *Service) deniedAtCommit(ctx context.Context, c Client, id access.OIDCIdentity, err error) error {
+	if !errors.Is(err, errDeniedAtCommit) {
+		return err
+	}
+	return s.refuseIdentity(ctx, c, id)
+}
+
+// admitsClaims is OIDCAdmission's decision on claims under the Rules a
+// write commits under.
+func admitsClaims(claims *wiring.OIDCClaims) func(*Rules) (bool, error) {
+	return func(r *Rules) (bool, error) { return r.OIDCAdmission.admit(*claims) == nil, nil }
+}
+
+// admittedIn is the Rules a write about binding's identity commits under
+// (commitRules), refused as errDeniedAtCommit when admits refuses the
+// identity under them.
+func (s *Service) admittedIn(ctx context.Context, tx Tx, binding []byte, admits func(*Rules) (bool, error)) (opRules, error) {
+	r, err := s.commitRules(ctx, tx, binding)
+	if err != nil {
+		return opRules{}, refuse(err)
+	}
+	ok, err := admits(&r.Rules)
+	switch {
+	case err != nil:
+		return opRules{}, refuse(err)
+	case !ok:
+		return opRules{}, refuse(errDeniedAtCommit)
+	}
+	return r, nil
+}
+
+// oidcAcceptance is one invite acceptance by single sign-on: the invite
+// stored under hash, for id, signed in by OIDC with authTime, the verified
+// auth_time. admits decides OIDCAdmission under the Rules at the commit.
+type oidcAcceptance struct {
+	authTime time.Time
+	admits   func(*Rules) (bool, error)
+	hash     access.Hash
+	id       access.OIDCIdentity
+	name     string // linkName of id
+	key      wiring.OIDCKey
+}
+
+// acceptOIDC is one Update that accepts in's invite under the Rules read
+// inside it (admittedIn, errDeniedAtCommit for a refused identity): an
+// identity already linked is ErrOIDCIdentityTaken; else acceptIn creates
+// the account the invite names, with its role. A spent invite, a taken name
+// or a refused issuer is access.ErrTokenInvalid.
+func (s *Service) acceptOIDC(ctx context.Context, r opRules, c Client, in *oidcAcceptance) (SignedIn, error) {
+	var acc accepted
+	signedIn, err := s.createSession(ctx, r, c, &sessionOp{
+		method:   access.MethodOIDC,
+		authTime: in.authTime,
+		in: func(tx Tx) (*access.User, error) {
+			acc = accepted{user: *s.newOIDCUser("", nil, in.id, in.name)}
+			if _, admitErr := s.admittedIn(ctx, tx, r.oidc.Binding, in.admits); admitErr != nil {
+				return nil, admitErr
+			}
+			if freeErr := identityFreeIn(ctx, tx, in.id); freeErr != nil {
+				return nil, freeErr
+			}
+			if acceptErr := s.acceptIn(ctx, tx, in.hash, &acc); acceptErr != nil || acc.spent {
+				return nil, acceptErr
+			}
+			return &acc.user, s.seenIn(ctx, tx, &acc.user, in.key)
+		},
+		announce: acc.announce,
+	})
+	if err == nil && acc.spent {
+		err = access.ErrTokenInvalid
+	}
+	if err == nil {
+		s.askSoon(ctx, &r, acc.user.ID)
+	}
+	return signedIn, err
+}
+
+// identityFreeIn refuses, inside tx, an identity a user is linked to:
+// ErrOIDCIdentityTaken.
+func identityFreeIn(ctx context.Context, tx Tx, id access.OIDCIdentity) error {
+	_, linked, err := userByOIDC(ctx, tx, id)
+	switch {
+	case err != nil:
+		return err
+	case linked:
+		return refuse(ErrOIDCIdentityTaken)
+	}
+	return nil
+}
