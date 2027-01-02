@@ -510,7 +510,7 @@ func Restore(ctx context.Context, c Config, all ...Restoring) error {
 	in := make([]*incoming, 0, len(all))
 	defer func() {
 		for _, x := range in {
-			go x.backup.Close() //nolint:errcheck // it was only read, and a share can hang here too
+			go x.backup.Close()
 		}
 	}()
 	var files []changed
@@ -576,7 +576,7 @@ func (s *Set) receive(ctx context.Context, r Restoring) (*incoming, error) {
 		return nil, plain(err)
 	}
 	if _, err := silent.Call(ctx, silent.Look, func() (none struct{}, err error) { return none, x.look(s.path(r.File)) }); err != nil {
-		go x.backup.Close() //nolint:errcheck // as in Restore
+		go x.backup.Close()
 		return nil, err
 	}
 	return x, nil

@@ -109,7 +109,7 @@ func TestOpen_aFolderOfTheImage(t *testing.T) {
 	if err := os.Chmod(data, 0); err != nil {
 		t.Fatal(err)
 	}
-	defer os.Chmod(data, 0o700) //nolint:errcheck // for the clean-up
+	defer os.Chmod(data, 0o700)
 	const root = "1 0 0:50 / / rw - overlay overlay rw\n"
 	for name, tt := range map[string]struct {
 		mounts string

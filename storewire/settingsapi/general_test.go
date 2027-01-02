@@ -35,7 +35,7 @@ func TestWithoutATimeZoneTheContainersClockCounts(t *testing.T) {
 		return
 	}
 	for tz, want := range map[string]string{"Europe/Paris": "zone=Europe/Paris hour=14;", "Asia/Tokyo": "zone=Asia/Tokyo hour=21;", "UTC": "zone=UTC hour=12;", "": "zone=UTC hour=12;"} {
-		cmd := exec.CommandContext(t.Context(), os.Args[0], "-test.run=^TestWithoutATimeZoneTheContainersClockCounts$") //nolint:gosec // this test itself
+		cmd := exec.CommandContext(t.Context(), os.Args[0], "-test.run=^TestWithoutATimeZoneTheContainersClockCounts$")
 		cmd.Env = append(os.Environ(), child+"=1", "TZ="+tz)
 		out, err := cmd.CombinedOutput()
 		if err != nil || !strings.Contains(string(out), want) {

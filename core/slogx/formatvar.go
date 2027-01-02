@@ -41,7 +41,7 @@ type eitherForm struct {
 
 func (h eitherForm) Enabled(ctx context.Context, l slog.Level) bool { return h.json.Enabled(ctx, l) }
 
-func (h eitherForm) Handle(ctx context.Context, r slog.Record) error { //nolint:gocritic // slog.Handler's signature
+func (h eitherForm) Handle(ctx context.Context, r slog.Record) error {
 	if h.form.Format() == Text {
 		return h.text.Handle(ctx, r)
 	}

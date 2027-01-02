@@ -27,7 +27,7 @@ func (p pipeAnswer) RoundTrip(r *http.Request) (*http.Response, error) {
 	return &http.Response{StatusCode: http.StatusOK, Header: http.Header{}, Body: pr, Request: r}, nil
 }
 
-func stallGet(t *testing.T, ctx context.Context, rt http.RoundTripper) *http.Response { //nolint:revive // t first, as every helper here
+func stallGet(t *testing.T, ctx context.Context, rt http.RoundTripper) *http.Response {
 	t.Helper()
 	r, err := http.NewRequestWithContext(ctx, http.MethodGet, "http://server.example/", http.NoBody)
 	if err != nil {
