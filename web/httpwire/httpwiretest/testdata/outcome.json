@@ -1,0 +1,137 @@
+{
+  "components": {
+    "securitySchemes": {
+      "session": {
+        "in": "cookie",
+        "name": "sid",
+        "type": "apiKey"
+      }
+    }
+  },
+  "info": {
+    "title": "outcome fixture",
+    "version": "1"
+  },
+  "openapi": "3.1.0",
+  "paths": {
+    "/api/act": {
+      "get": {
+        "description": "Read the act.",
+        "operationId": "act.get",
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "Read the act"
+      }
+    },
+    "/api/act/unkeyed": {
+      "post": {
+        "description": "Act unkeyed.",
+        "operationId": "act.unkeyed",
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "properties": {
+                    "code": {
+                      "enum": [
+                        "outcome_unknown"
+                      ],
+                      "type": "string"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "request_id": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message",
+                    "request_id"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Bad Gateway"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "Act unkeyed"
+      }
+    },
+    "/api/act/keyed": {
+      "post": {
+        "description": "Act keyed.",
+        "operationId": "act.keyed",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Wire-Version",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "Act keyed",
+        "x-idempotency": {
+          "window_s": 600
+        }
+      }
+    },
+    "/api/act/plain": {
+      "post": {
+        "description": "Act plainly.",
+        "operationId": "act.plain",
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "Act plainly"
+      }
+    }
+  }
+}

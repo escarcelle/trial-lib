@@ -1,0 +1,11 @@
+{
+  "name": "@cplieger/reactive",
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    "./fetch": "./src/fetch/index.ts"
+  },
+  "peerDependencies": {
+    "@escarcelle/web": "^1.0.0-dev.1"
+  }
+}
