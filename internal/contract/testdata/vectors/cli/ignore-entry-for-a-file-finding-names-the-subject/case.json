@@ -1,0 +1,14 @@
+{
+  "description": "An ignore entry for PT1602 matches no finding, because PT1602 reports a file and kinds.json's remedies give a file no suppression: the TypeScript analyzer keeps the file's PT1602 and records the entry stale, its message naming the entry's subject, the subject kind from the remedies table and the remedy the finding takes instead.",
+  "products": ["potence"],
+  "argv": ["analyze", "--target=@TARGET@", "--formats=json"],
+  "worker": true,
+  "expect": {
+    "exit": 1,
+    "report": "valid",
+    "finding_paths": ["src/orphan.ts", "src/orphan.ts"],
+    "stdout_contains": [
+      "remove the ignore entry for PT1602 on js://@example/files/src/orphan.ts#, which matches no current finding, because PT1602 reports a file, which no suppression can name; fix what the finding names or set the severity of PT1602 instead"
+    ]
+  }
+}

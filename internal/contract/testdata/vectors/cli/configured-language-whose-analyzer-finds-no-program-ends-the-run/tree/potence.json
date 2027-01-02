@@ -1,0 +1,11 @@
+{
+  "target": {
+    "kind": "application"
+  },
+  "analysis": {
+    "languages": [
+      "go",
+      "js"
+    ]
+  }
+}

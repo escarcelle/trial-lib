@@ -1,0 +1,33 @@
+{
+  "name": "namespace-object-let-and-spelled",
+  "description": "A let binding given a namespace object holds it whole, so it references every export of the module whatever it reads, and a property name and a statement label spelled as a namespace import's binding are no use of the binding, so neither reads every export of that module.",
+  "languages": [
+    "js"
+  ],
+  "target_kind": "application",
+  "expect": [
+    {
+      "symbol": "shownByLet",
+      "report": "none"
+    },
+    {
+      "symbol": "spareByLet",
+      "report": "none"
+    },
+    {
+      "symbol": "shownBySpelling",
+      "report": "none"
+    },
+    {
+      "symbol": "spareBySpelling",
+      "report": "PT1001",
+      "confidence": "certain",
+      "reachability_class": "certain",
+      "symbol_kind": "function",
+      "liveness_relation": "reference-counting"
+    }
+  ],
+  "witnesses": [
+    { "live": "shownByLet", "dead": "spareBySpelling", "reason": { "root_class": "manifest-entry" } }
+  ]
+}

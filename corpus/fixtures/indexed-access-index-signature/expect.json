@@ -1,0 +1,30 @@
+{
+  "name": "indexed-access-index-signature",
+  "description": "In a type that declares an index signature beside its members, a literal fixed through a keyof position reads the declared member it names, and a literal that names no declared member reads the signature, which is no member. The declared member no literal names is reported.",
+  "languages": [
+    "js"
+  ],
+  "target_kind": "application",
+  "disabled_exemptions": [
+    {
+      "class": "serialization-contract",
+      "reason": "Isolates PT1003; serialization-contract's open retention is pinned by its own fixtures."
+    }
+  ],
+  "expect": [
+    {
+      "symbol": "SettingsPage",
+      "report": "none"
+    },
+    {
+      "symbol": "SettingsTheme",
+      "report": "PT1003",
+      "confidence": "certain",
+      "reachability_class": "certain",
+      "symbol_kind": "type-member"
+    }
+  ],
+  "witnesses": [
+    { "live": "SettingsPage", "dead": "SettingsTheme", "reason": { "root_class": "manifest-entry" } }
+  ]
+}

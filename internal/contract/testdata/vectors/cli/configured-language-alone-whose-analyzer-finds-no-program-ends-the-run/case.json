@@ -1,0 +1,22 @@
+{
+  "description": "A language analysis.languages names is analyzed whatever its front end finds, also where it is the only language in scope: over a compiler configuration that names no input, the TypeScript front end's setup failure no-program ends the run with exit code 3 and that class line, and no merged report is written, as languages.json states.",
+  "products": [
+    "potence"
+  ],
+  "rename": {
+    "tsconfig.json.txt": "tsconfig.json"
+  },
+  "argv": [
+    "analyze",
+    "--target=@TARGET@",
+    "--formats=json"
+  ],
+  "worker": true,
+  "expect": {
+    "exit": 3,
+    "report": "absent",
+    "stderr_contains": [
+      "setup failure: no-program: no configuration discovery derived could be built"
+    ]
+  }
+}

@@ -1,0 +1,152 @@
+package run
+
+import (
+	"go.escarcelle.dev/potence/internal/exhaust"
+	"go.escarcelle.dev/potence/internal/frontends/golang/config"
+	"go.escarcelle.dev/potence/internal/frontends/golang/exempt"
+	"go.escarcelle.dev/potence/internal/frontends/golang/facts"
+	"go.escarcelle.dev/potence/internal/frontends/golang/findings"
+	"go.escarcelle.dev/potence/internal/frontends/golang/inventory"
+	"go.escarcelle.dev/potence/internal/frontends/golang/scope"
+	"go.escarcelle.dev/potence/internal/report"
+)
+
+// Prepared is the exemption stage under one mode: one exemption set per
+// configuration, over the resolver the load built. No suppression record changes
+// it, so the rounds of a baseline write share one.
+type Prepared struct {
+	*Loaded
+
+	// unseen is every production declaration outside programs may call
+	// ([findings.Unseen]).
+	unseen map[inventory.SymbolID]bool
+
+	// filled is every field a class keeps only at the class possible and no class
+	// retains ([exempt.Computed.Filled]).
+	filled map[inventory.SymbolID]bool
+
+	// arriving is every enumerated member whose type's values may arise other
+	// than by a member's name ([exempt.Computed.Arriving]).
+	arriving map[inventory.SymbolID]bool
+
+	// mayRead is every field a reader the reference graph does not see may read
+	// under some configuration ([exempt.MayRead]).
+	mayRead map[inventory.SymbolID]bool
+
+	// Locals is every constant a function body declares that a class retains
+	// ([exempt.Computed.Locals]).
+	Locals []exempt.RetainedLocal
+
+	Exemptions []exempt.Exemption
+
+	// testEvidence is the exemption evidence a test file carries, which the mode
+	// does not hold and the sweep counts as test references.
+	testEvidence []exempt.Exemption
+
+	// testLocals is the constants of function bodies only a test file's evidence speaks for.
+	testLocals []exempt.RetainedLocal
+
+	// unread is every entry of the tree some configuration's rule N could not
+	// read ([exempt.Computed.Unread]), each once.
+	unread []string
+
+	// Mode is the reference mode every later stage of the run reads.
+	Mode facts.Mode
+}
+
+// Prepare runs the exemption classes of every configuration under the production
+// mode where production is set and the plain mode otherwise. The classes compute
+// under the mode the sweep runs in: a test that marshals a value is evidence of a use
+// that test makes, which a production sweep does not count.
+func (l *Loaded) Prepare(production bool) (*Prepared, error) {
+	p, prepareErr := l.prepare(production)
+	if err := refused(l.mark, prepareErr); err != nil {
+		return nil, err
+	}
+	return p, nil
+}
+
+func (l *Loaded) prepare(production bool) (*Prepared, error) {
+	p := &Prepared{
+		Loaded: l,
+		Mode: facts.Mode{
+			Production:              production,
+			ConsumerTestsProduction: l.req.Config.Analysis.ConsumerTestsProduction,
+		},
+		filled:   make(map[inventory.SymbolID]bool),
+		arriving: make(map[inventory.SymbolID]bool),
+		mayRead:  make(map[inventory.SymbolID]bool),
+	}
+	options := exemptOptions(&l.req.Config)
+	for i := range l.loads.Len() {
+		one, err := l.loads.At(i)
+		if err != nil {
+			return nil, err
+		}
+		program, err := exempt.NewProgram(&exempt.Loaded{
+			Result:     one.Result,
+			Resolve:    one.Resolve,
+			Facts:      one.Facts,
+			Symbols:    one.Symbols,
+			Root:       l.Root,
+			Read:       exhaust.ReadFile,
+			ReadDir:    exhaust.ReadDir,
+			Stat:       exhaust.Stat,
+			References: l.Merged.References,
+			Options:    options,
+			Mode:       p.Mode,
+		})
+		if err != nil {
+			return nil, err
+		}
+		computed, err := exempt.Compute(program, exempt.Detectors)
+		if err != nil {
+			return nil, err
+		}
+		p.add(&computed)
+		for _, id := range exempt.MayRead(program, l.Merged.Tests.Support) {
+			p.mayRead[id] = true
+		}
+	}
+	p.Exemptions = l.Merged.Uncalled.Withdrawn(p.Exemptions)
+	p.testEvidence = l.Merged.Uncalled.Withdrawn(p.testEvidence)
+	var err error
+	p.unseen, err = findings.Unseen(&findings.Input{Config: &l.req.Config, Merged: l.Merged, Per: l.loads, Root: l.Root, Consumers: l.consumers()})
+	if err != nil {
+		return nil, err
+	}
+	return p, nil
+}
+
+// add records what the classes computed over one configuration.
+func (p *Prepared) add(computed *exempt.Computed) {
+	p.Exemptions = append(p.Exemptions, computed.Held...)
+	p.testEvidence = append(p.testEvidence, computed.TestEvidence...)
+	for i := range computed.Filled {
+		p.filled[computed.Filled[i].ID] = true
+	}
+	p.Locals = append(p.Locals, computed.Locals...)
+	p.testLocals = append(p.testLocals, computed.TestLocals...)
+	for _, id := range computed.Arriving {
+		p.arriving[id] = true
+	}
+	for _, path := range computed.Unread {
+		if !scope.Listed(p.unread, path) {
+			p.unread = append(p.unread, path)
+		}
+	}
+}
+
+// exemptOptions is the whole of the configuration that reaches an exemption class.
+func exemptOptions(cfg *config.Config) exempt.Options {
+	return exempt.Options{
+		Disabled: cfg.Exemptions.Disabled,
+		TemplateDelimiters: exempt.Delimiters{
+			Left:  cfg.Analysis.TemplateDelimiters.Left,
+			Right: cfg.Analysis.TemplateDelimiters.Right,
+		},
+		TemplateDirs:     cfg.Analysis.TemplateDirs,
+		IncludeGenerated: cfg.Analysis.IncludeGenerated,
+		PublishedAPI:     cfg.Target.Kind == report.TargetKindLibrary,
+	}
+}

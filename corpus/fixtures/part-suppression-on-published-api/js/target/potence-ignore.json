@@ -1,0 +1,11 @@
+{
+  "description": "One entry holding the unused parameter of entry.",
+  "ignore": [
+    {
+      "code": "PT1401",
+      "symbol": "js://@example/lib/lib.ts#entry",
+      "path": "lib.ts",
+      "reason": "The next release reads key."
+    }
+  ]
+}
