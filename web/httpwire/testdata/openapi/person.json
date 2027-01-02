@@ -1,0 +1,74 @@
+{
+  "components": {
+    "securitySchemes": {
+      "session": {
+        "in": "cookie",
+        "name": "sid",
+        "type": "apiKey"
+      }
+    }
+  },
+  "info": {
+    "title": "person fixture",
+    "version": "1"
+  },
+  "openapi": "3.1.0",
+  "paths": {
+    "/api/archive/export": {
+      "post": {
+        "description": "Export an archive.",
+        "operationId": "archive.export",
+        "responses": {
+          "200": {
+            "content": {
+              "application/zip": {
+                "schema": {}
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "Export an archive"
+      }
+    },
+    "/api/keys/rotate": {
+      "post": {
+        "description": "Rotate a key.",
+        "operationId": "keys.rotate",
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "Rotate a key"
+      }
+    },
+    "/api/settings/change": {
+      "post": {
+        "description": "Save settings.",
+        "operationId": "settings.change",
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "Save settings"
+      }
+    }
+  }
+}

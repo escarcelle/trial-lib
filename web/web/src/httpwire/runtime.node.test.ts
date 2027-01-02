@@ -1,0 +1,54 @@
+import { describe, expect, it } from "vitest";
+import { decodeEnvelope, ifMatchHeader, parseInstant } from "./index.js";
+import { ENVELOPE_FIXTURES, serveTransportCase, TRANSPORT_FIXTURE } from "./testing/index.js";
+
+// The README names Node.js as a supported runtime: both entries run here with no DOM.
+describe("both entries in Node.js", () => {
+  it("decodes every envelope fixture as marked", () => {
+    for (const f of ENVELOPE_FIXTURES) {
+      expect(decodeEnvelope(new TextEncoder().encode(f.body)) !== undefined, f.name).toBe(f.valid);
+    }
+  });
+
+  it("reads instants and writes the If-Match header", () => {
+    expect(parseInstant("2026-11-18T10:00:00.123456789+01:00")).toBe(
+      Date.UTC(2026, 10, 18, 9, 0, 0, 123),
+    );
+    expect(ifMatchHeader("0123456789abcdef.18446744073709551615")).toBe(
+      '"0123456789abcdef.18446744073709551615"',
+    );
+  });
+
+  it("serves every transport case whose answers a server writes", async () => {
+    const written = TRANSPORT_FIXTURE.cases.filter(
+      (c) =>
+        c.exchanges.length > 0 &&
+        c.exchanges.every((x) => ["answer", "refuse", "raw"].includes(x.answer.kind)),
+    );
+    expect(written.length).toBeGreaterThan(0);
+    for (const c of written) {
+      const s = serveTransportCase(c);
+      for (const x of c.exchanges) {
+        const res = await s.fetch(new URL(x.request.path, "http://api.test").href, {
+          mode: "same-origin",
+          cache: "no-store",
+          redirect: "manual",
+          credentials: "same-origin",
+          method: x.request.method,
+          headers: x.request.headers,
+          ...(c.spec.body?.kind === "json" ? { body: JSON.stringify(c.spec.body.value) } : {}),
+        });
+        await res.arrayBuffer();
+        const a = x.answer;
+        const status =
+          a.kind === "refuse"
+            ? TRANSPORT_FIXTURE.errorCodes[a.code]?.status
+            : "status" in a
+              ? a.status
+              : 0;
+        expect(res.status, c.name).toBe(status);
+      }
+      expect(s.sent, c.name).toHaveLength(c.exchanges.length);
+    }
+  });
+});

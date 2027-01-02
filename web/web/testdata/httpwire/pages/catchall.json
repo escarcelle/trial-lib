@@ -1,0 +1,53 @@
+{
+  "pages": {
+    "about": "/about",
+    "app": "/"
+  },
+  "apiPrefix": "/api/one",
+  "cases": [
+    {
+      "params": {},
+      "path": "/",
+      "name": "app"
+    },
+    {
+      "params": {},
+      "path": "/about",
+      "name": "about"
+    },
+    {
+      "params": {},
+      "path": "/about/",
+      "name": "app"
+    },
+    {
+      "params": {},
+      "path": "/anything/at/all",
+      "name": "app"
+    },
+    {
+      "path": "/x/../about",
+      "refused": true,
+      "serverOnly": true
+    },
+    {
+      "params": {},
+      "path": "/api",
+      "name": "app"
+    },
+    {
+      "path": "/api/one"
+    },
+    {
+      "path": "/api/one/"
+    },
+    {
+      "path": "/api/one/x"
+    },
+    {
+      "params": {},
+      "path": "/api/onex",
+      "name": "app"
+    }
+  ]
+}
