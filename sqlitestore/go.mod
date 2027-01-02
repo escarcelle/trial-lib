@@ -3,9 +3,8 @@ module github.com/escarcelle/trial-lib/sqlitestore
 go 1.27.5
 
 require (
-	github.com/escarcelle/trial-lib/core v1.0.0-dev.0
-	github.com/escarcelle/trial-lib/process/health v1.0.0-dev.0
-	github.com/escarcelle/trial-lib/process/measure v1.0.0-dev.0
+	github.com/escarcelle/trial-lib/core v0.0.0-20270102192453-0f7a21854161
+	github.com/escarcelle/trial-lib/process v0.0.0-20270102192528-06616e137708
 	golang.org/x/sys v0.51.0
 	modernc.org/sqlite v1.64.0
 )
