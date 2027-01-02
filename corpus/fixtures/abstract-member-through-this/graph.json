@@ -1,0 +1,202 @@
+{
+  "js": {
+    "edges": [
+      {
+        "from": "js://@example/target/main.ts#",
+        "to": "js://@example/target/main.ts#out",
+        "kind": "requires",
+        "tier": "caller",
+        "reason": "exports"
+      },
+      {
+        "from": "js://@example/target/main.ts#LambdaProcessor",
+        "to": "js://@example/target/main.ts#",
+        "kind": "requires",
+        "tier": "caller",
+        "reason": "file-declaration"
+      },
+      {
+        "from": "js://@example/target/main.ts#LambdaProcessor",
+        "to": "js://@example/target/main.ts#Processor",
+        "kind": "runtime",
+        "use": "read",
+        "tier": "caller",
+        "reason": "reference"
+      },
+      {
+        "from": "js://@example/target/main.ts#LambdaProcessor.cookies",
+        "to": "js://@example/target/main.ts#",
+        "kind": "requires",
+        "tier": "caller",
+        "reason": "file-declaration"
+      },
+      {
+        "from": "js://@example/target/main.ts#LambdaProcessor.spare",
+        "to": "js://@example/target/main.ts#",
+        "kind": "requires",
+        "tier": "caller",
+        "reason": "file-declaration"
+      },
+      {
+        "from": "js://@example/target/main.ts#Processor",
+        "to": "js://@example/target/main.ts#",
+        "kind": "requires",
+        "tier": "caller",
+        "reason": "file-declaration"
+      },
+      {
+        "from": "js://@example/target/main.ts#Processor.cookies",
+        "to": "js://@example/target/main.ts#",
+        "kind": "requires",
+        "tier": "caller",
+        "reason": "file-declaration"
+      },
+      {
+        "from": "js://@example/target/main.ts#Processor.cookies",
+        "to": "js://@example/target/main.ts#LambdaProcessor.cookies",
+        "kind": "runtime",
+        "use": "read",
+        "tier": "caller",
+        "reason": "reference"
+      },
+      {
+        "from": "js://@example/target/main.ts#Processor.run",
+        "to": "js://@example/target/main.ts#",
+        "kind": "requires",
+        "tier": "caller",
+        "reason": "file-declaration"
+      },
+      {
+        "from": "js://@example/target/main.ts#Processor.run",
+        "to": "js://@example/target/main.ts#Processor.cookies",
+        "kind": "runtime",
+        "use": "call",
+        "tier": "caller",
+        "reason": "reference"
+      },
+      {
+        "from": "js://@example/target/main.ts#out",
+        "to": "js://@example/target/main.ts#",
+        "kind": "requires",
+        "tier": "caller",
+        "reason": "file-declaration"
+      },
+      {
+        "from": "js://@example/target/main.ts#out",
+        "to": "js://@example/target/main.ts#LambdaProcessor",
+        "kind": "runtime",
+        "use": "read",
+        "tier": "caller",
+        "reason": "reference"
+      },
+      {
+        "from": "js://@example/target/main.ts#out",
+        "to": "js://@example/target/main.ts#Processor.run",
+        "kind": "runtime",
+        "use": "call",
+        "tier": "caller",
+        "reason": "reference"
+      }
+    ],
+    "roots": [
+      {
+        "ref": "js://@example/target/main.ts#",
+        "reason": "manifest-entry",
+        "tier": "caller",
+        "caller": "observed",
+        "gives": [
+          "reached",
+          "used",
+          "escaped"
+        ]
+      },
+      {
+        "ref": "js://@example/target/main.ts#out",
+        "reason": "manifest-entry",
+        "tier": "caller",
+        "caller": "observed",
+        "gives": [
+          "reached",
+          "used",
+          "escaped"
+        ]
+      }
+    ],
+    "candidates": [
+      {
+        "ref": "js://@example/target/main.ts#",
+        "code": "PT1602"
+      },
+      {
+        "ref": "js://@example/target/main.ts#LambdaProcessor",
+        "code": "PT1002"
+      },
+      {
+        "ref": "js://@example/target/main.ts#LambdaProcessor",
+        "code": "PT1102"
+      },
+      {
+        "ref": "js://@example/target/main.ts#LambdaProcessor.cookies",
+        "code": "PT1003"
+      },
+      {
+        "ref": "js://@example/target/main.ts#LambdaProcessor.cookies",
+        "code": "PT1102"
+      },
+      {
+        "ref": "js://@example/target/main.ts#LambdaProcessor.spare",
+        "code": "PT1003"
+      },
+      {
+        "ref": "js://@example/target/main.ts#LambdaProcessor.spare",
+        "code": "PT1102"
+      },
+      {
+        "ref": "js://@example/target/main.ts#Processor",
+        "code": "PT1002"
+      },
+      {
+        "ref": "js://@example/target/main.ts#Processor",
+        "code": "PT1102"
+      },
+      {
+        "ref": "js://@example/target/main.ts#Processor.cookies",
+        "code": "PT1003"
+      },
+      {
+        "ref": "js://@example/target/main.ts#Processor.cookies",
+        "code": "PT1102"
+      },
+      {
+        "ref": "js://@example/target/main.ts#Processor.run",
+        "code": "PT1003"
+      },
+      {
+        "ref": "js://@example/target/main.ts#Processor.run",
+        "code": "PT1102"
+      },
+      {
+        "ref": "js://@example/target/main.ts#out",
+        "code": "PT1001"
+      },
+      {
+        "ref": "js://@example/target/main.ts#out",
+        "code": "PT1102"
+      }
+    ],
+    "coverage": [
+      {
+        "subject": "main.ts",
+        "configuration": "tsconfig.json",
+        "state": "loaded"
+      }
+    ],
+    "live": [
+      "js://@example/target/main.ts#LambdaProcessor.cookies",
+      "js://@example/target/main.ts#Processor.cookies"
+    ],
+    "dead": [
+      "js://@example/target/main.ts#LambdaProcessor.spare"
+    ]
+  }
+}

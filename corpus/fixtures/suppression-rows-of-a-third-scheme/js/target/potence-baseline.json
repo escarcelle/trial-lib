@@ -1,0 +1,17 @@
+{
+  "description": "One row of a language this analyzer does not read and one of this language.",
+  "baseline": [
+    {
+      "code": "PT1301",
+      "symbol": "rb://app/ping#Ping.number",
+      "path": "app/ping.rb",
+      "reason": "recorded by potence 2.0.0"
+    },
+    {
+      "code": "PT1002",
+      "symbol": "js://@example/target/main.ts#baselined",
+      "path": "main.ts",
+      "reason": "recorded by potence-js 1.0.0"
+    }
+  ]
+}

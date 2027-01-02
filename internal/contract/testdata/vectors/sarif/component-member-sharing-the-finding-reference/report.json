@@ -1,0 +1,132 @@
+{
+  "schema_version": "11.0.0",
+  "contract_version": "9.0.0",
+  "analyzer": {
+    "name": "potence-js",
+    "version": "1.0.0",
+    "languages": [
+      "js"
+    ]
+  },
+  "target": {
+    "kind": "application",
+    "root": ".",
+    "identity": "@example/app"
+  },
+  "configurations": [
+    {
+      "id": "linux-amd64",
+      "os": "linux",
+      "arch": "amd64",
+      "tags": []
+    }
+  ],
+  "configurations_not_built": [],
+  "consumers": {
+    "declared": 0,
+    "loaded": [],
+    "unavailable": []
+  },
+  "findings": [
+    {
+      "code": "PT1001",
+      "kind": "unused-exported",
+      "language": "js",
+      "position": {
+        "path": "examples/a/src/hooks.ts",
+        "line": 1,
+        "column": 17,
+        "end_line": 3
+      },
+      "symbol": {
+        "ref": "js://@example/plugin/src/hooks.ts#setup",
+        "kind": "function",
+        "name": "setup",
+        "exported": true,
+        "size_lines": 3
+      },
+      "reachability_class": "certain",
+      "confidence": "certain",
+      "test_only": false,
+      "generated": false,
+      "component": {
+        "id": "potence-js/c-1",
+        "root": true,
+        "symbol_count": 3,
+        "deletable_lines": 7
+      },
+      "retained_by": [],
+      "configurations": [
+        "linux-amd64"
+      ],
+      "consumers_loaded": [],
+      "fixability": "deletable",
+      "severity": "deny",
+      "message": "exported function has no reference in the target",
+      "details": {},
+      "liveness_relation": "reference-counting"
+    }
+  ],
+  "components": [
+    {
+      "id": "potence-js/c-1",
+      "members": [
+        {
+          "ref": "js://@example/plugin/src/hooks.ts#setup",
+          "name": "setup",
+          "position": {
+            "path": "examples/a/src/hooks.ts",
+            "line": 1,
+            "column": 17,
+            "end_line": 3
+          }
+        },
+        {
+          "ref": "js://@example/plugin/src/hooks.ts#suffix",
+          "name": "suffix",
+          "position": {
+            "path": "examples/a/src/hooks.ts",
+            "line": 5,
+            "column": 7,
+            "end_line": 5
+          }
+        },
+        {
+          "ref": "js://@example/plugin/src/hooks.ts#setup",
+          "name": "setup",
+          "position": {
+            "path": "examples/b/src/hooks.ts",
+            "line": 1,
+            "column": 17,
+            "end_line": 3
+          }
+        }
+      ]
+    }
+  ],
+  "stale_suppressions": [],
+  "excluded_by_cgo": [],
+  "test_file_rules": [],
+  "type_error_skips": [],
+  "notes": [],
+  "unanswered_questions": [],
+  "conventions_applied": [],
+  "totals": {
+    "findings": 1,
+    "by_severity": {
+      "allow": 0,
+      "warn": 0,
+      "deny": 1
+    },
+    "deletable_lines": 7,
+    "suppressions_in_effect": 0,
+    "reasons_recorded": 0,
+    "stale_suppressions": 0,
+    "omitted": 0,
+    "withheld": {
+      "certain": 0,
+      "probable": 0,
+      "possible": 0
+    }
+  }
+}

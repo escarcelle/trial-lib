@@ -1,0 +1,47 @@
+{
+  "name": "test-support-helper-chain-at-possible",
+  "description": "The helper chain of test-support-helper-chain analyzed with every finding asked for. A helper a test calls and a helper only that helper calls are test code the test's references keep live, a production function only the second helper calls is reported as test-only use at certain in a component of its own, and a helper function nothing calls is reported at certain, while the test that calls the first helper is not a test of dead code.",
+  "languages": [
+    "go",
+    "js"
+  ],
+  "target_kind": "application",
+  "min_confidence": "possible",
+  "expect": [
+    {
+      "symbol": "Live",
+      "report": "none"
+    },
+    {
+      "symbol": "Seed",
+      "report": "PT1102",
+      "confidence": "certain",
+      "reachability_class": "certain",
+      "symbol_kind": "function",
+      "liveness_relation": "reference-counting",
+      "component": {
+        "root": true
+      }
+    },
+    {
+      "symbol": "NewService",
+      "report": "none"
+    },
+    {
+      "symbol": "Open",
+      "report": "none"
+    },
+    {
+      "symbol": "Unused",
+      "report": "PT1001",
+      "confidence": "certain",
+      "reachability_class": "certain",
+      "symbol_kind": "function",
+      "liveness_relation": "reference-counting"
+    }
+  ],
+  "witnesses": [
+    { "live": "Live", "dead": "Seed", "reason": { "root_class": "main" }, "languages": ["go"] },
+    { "live": "Live", "dead": "Seed", "reason": { "root_class": "manifest-entry" }, "languages": ["js"] }
+  ]
+}

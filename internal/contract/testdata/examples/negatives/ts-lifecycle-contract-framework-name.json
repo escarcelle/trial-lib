@@ -1,0 +1,13 @@
+{
+  "contract_version": "9.0.0",
+  "target": { "kind": "application" },
+  "js": {
+    "lifecycle_contracts": [
+      {
+        "framework": "elements",
+        "components": [{ "global": "CustomElementRegistry.define" }],
+        "members": ["connectedCallback"]
+      }
+    ]
+  }
+}

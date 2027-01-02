@@ -1,0 +1,22 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "description": "What potence needs beside the settings that every repository of escarcelle shares.",
+  "packageRules": [
+    {
+      "description": "The starter projects stay at the versions the framework rows were checked against. Each has a committed record, so a version moves only in the request that records it anew. The weekly run tries every new release.",
+      "matchFileNames": ["internal/frontends/js/npm/starters/package.json"],
+      "enabled": false
+    },
+    {
+      "description": "From 2.17 on create-remix writes no project, so the starter of the Remix row has to come from a version before it, also when a repair of a hole would raise it.",
+      "matchPackageNames": ["create-remix"],
+      "allowedVersions": "<2.17.0"
+    },
+    {
+      "description": "The package runs on Node.js 24, and the types of a newer one would let code use what 24 lacks. Raise both together.",
+      "matchFileNames": ["internal/frontends/js/npm/package.json"],
+      "matchPackageNames": ["@types/node"],
+      "allowedVersions": "24.x"
+    }
+  ]
+}

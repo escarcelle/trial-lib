@@ -1,0 +1,3 @@
+analyzer potence 1.0.0
+potence-edges.json:1:1 PT9005 stale-cross-language-edge deny js
+1 findings, 0 stale, 0 omitted

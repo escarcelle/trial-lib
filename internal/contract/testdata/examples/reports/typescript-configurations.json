@@ -1,0 +1,40 @@
+{
+  "schema_version": "11.0.0",
+  "contract_version": "9.0.0",
+  "analyzer": {
+    "name": "potence-js",
+    "version": "1.0.0",
+    "languages": ["js"]
+  },
+  "target": { "kind": "application", "root": ".", "identity": "@example/app" },
+  "configurations": [
+    { "id": "packages/app/tsconfig.json", "project": "packages/app/tsconfig.json" },
+    { "id": "tsconfig.json", "project": "tsconfig.json" }
+  ],
+  "configurations_not_built": [],
+  "consumers": { "declared": 0, "loaded": [], "unavailable": [] },
+  "findings": [],
+  "stale_suppressions": [],
+  "excluded_by_cgo": [],
+  "test_file_rules": [{ "rule": "test-file-pattern-1", "matched": 12 }],
+  "type_error_skips": [],
+  "notes": [],
+  "unanswered_questions": [{ "configuration": "packages/app/tsconfig.json", "questions": 3, "declarations": 2 }],
+  "conventions_applied": [
+    { "name": "file-routes", "package": "@example/router", "version": "2.1.0", "manifest": "package.json" }
+  ],
+  "totals": {
+    "findings": 0,
+    "by_severity": { "allow": 0, "warn": 0, "deny": 0 },
+    "deletable_lines": 0,
+    "suppressions_in_effect": 0,
+    "reasons_recorded": 0,
+    "stale_suppressions": 0,
+    "omitted": 0,
+    "withheld": {
+      "certain": 0,
+      "probable": 0,
+      "possible": 0
+    }
+  }
+}

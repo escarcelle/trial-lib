@@ -1,0 +1,42 @@
+{
+  "name": "declaration-file-beside-an-edge-side",
+  "description": "A source module with a declaration file beside it whose declaration a side of a declared cross-language edge names. The other side's language is not analyzed, so code it holds may call the side: the side naming dispatch is held live, and so is helper, which dispatch calls, while idle, which calls dispatch and which nothing calls, keeps its finding. The declaration file, which no import reaches, is reported as never imported.",
+  "languages": [
+    "js"
+  ],
+  "target_kind": "application",
+  "entry_files": [
+    "bridge.js",
+    "peer.js"
+  ],
+  "rules": [
+    "references-js.45"
+  ],
+  "expect": [
+    {
+      "symbol": "dispatch",
+      "report": "none"
+    },
+    {
+      "symbol": "idle",
+      "report": "PT1002",
+      "confidence": "certain",
+      "reachability_class": "certain",
+      "symbol_kind": "function"
+    },
+    {
+      "symbol": "helper",
+      "report": "none"
+    },
+    {
+      "symbol": "declarations",
+      "report": "PT1602",
+      "confidence": "certain",
+      "reachability_class": "certain",
+      "symbol_kind": "file"
+    }
+  ],
+  "witnesses": [
+    { "live": "dispatch", "dead": "idle", "reason": { "boundary": "edge-side" } }
+  ]
+}

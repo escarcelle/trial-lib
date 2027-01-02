@@ -1,0 +1,12 @@
+{
+  "target": { "kind": "application" },
+  "roots": {
+    "patterns": [
+      "js://@example/configured-roots/a/one.ts#one",
+      "js://@example/configured-roots/*#deep",
+      "js://@example/configured-roots/a/one.ts#Keyed.?",
+      "js://@example/configured-roots/a/gone.ts#gone",
+      "js://@example/configured-roots/*#nothing?"
+    ]
+  }
+}

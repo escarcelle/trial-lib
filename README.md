@@ -1,5 +1,150 @@
-# trial-lib
+# potence
 
-[![Mutation](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/escarcelle/trial-lib/badges/mutation.json)](https://github.com/escarcelle/trial-lib/issues?q=is%3Aissue+%22Changes+that+no+test+notices%22)
+[![Go Reference](https://pkg.go.dev/badge/go.escarcelle.dev/potence.svg)](https://pkg.go.dev/go.escarcelle.dev/potence) [![Go version](https://img.shields.io/github/go-mod/go-version/escarcelle/potence)](https://github.com/escarcelle/potence/blob/dev/go.mod) [![Mutation](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/escarcelle/potence/badges/mutation.json)](https://github.com/escarcelle/potence/issues?q=is%3Aissue+%22Changes+that+no+test+notices%22)
 
-Throwaway: it tries the [CI of escarcelle](https://github.com/escarcelle/ci) with a small Go library in two modules. Nothing here is meant for use. Requests called "check ... as it will be" are other repositories that go through the checks before they move here. They are closed when the checks have answered.
+This README may describe changes that are not released yet. For the newest stable release, which is called deadset, follow the [README on the `main` branch](https://github.com/escarcelle/potence/blob/main/README.md).
+
+potence finds dead code in repositories that mix Go and TypeScript, and counts a Go type as used while the TypeScript generated from it is in use.
+
+It reads Go, TypeScript and JavaScript into one graph and decides once, for all of them, what is dead. potence supports Linux only, builds as a static binary with no C toolchain, needs Go 1.27.5 or later and is licensed under GPL-3.0-or-later. TypeScript and JavaScript are read by a worker, `potence-js`, which needs Node.js 24.11 or later.
+
+## Why use it
+
+potence is built for a CI gate on dead code where Go and TypeScript meet.
+
+- It detects the languages from file names and starts the worker only where it needs it, so a Go-only tree never needs Node.js.
+- You pair a Go declaration with its generated TypeScript in `potence-edges.json`, and potence reports the pair only when neither side is used.
+- It also checks the repositories that use a library, so an export they call is not reported as dead.
+- It writes one report as text, JSON, GitHub annotations, SARIF 2.1.0 or your own template.
+- It only reports, makes no network request and starts only the Go toolchain and its own worker. The repository it checks cannot name another program to run.
+
+potence is pre-release, so the report shape, exit codes and configuration keys can still change.
+
+## Install
+
+```sh
+go install go.escarcelle.dev/potence/cmd/potence@latest
+potence version
+```
+
+The first line it prints names the version. That is all a Go repository needs.
+
+To check TypeScript or JavaScript, install the worker of that version too, which is a package on npm:
+
+```sh
+npm install --global --ignore-scripts @escarcelle/potence-js@<version>
+```
+
+Without Go on your machine, take the finished program for Linux from the page of a [release](https://github.com/escarcelle/potence/releases). Only a repository with Go code needs Go itself.
+
+potence runs only a worker of its own version, so install both again when you update. [Installing from a checkout](docs/install-dev.md) is for a commit that has no version.
+
+potence was called deadset until January 2027. [Upgrading](docs/migrating.md) says how to change a repository that used it.
+
+## Usage
+
+Create a `potence.json` at the root that names the target kind, `application` or `library`, and run `analyze` there:
+
+```sh
+echo '{ "target": { "kind": "application" } }' > potence.json
+potence analyze
+```
+
+On a Go module with one uncalled function, the run prints:
+
+```text
+main.go:5:6: function unused: unexported function unused has no reference in the target [certain] (PT1002)
+summary: 1 finding (0 allow, 0 warn, 1 deny), 1 deletable line, 0 suppressions in effect, 0 reasons recorded, 0 stale suppressions, 0 omitted
+remediation: for each failing finding about a declaration: delete the symbol, or wire it up so the program uses it; or record an adjudication with its reason in an inline directive, a potence-ignore.json entry or a potence-baseline.json row
+```
+
+It exits with 1. A run with no target kind exits with 2, and one that needs the worker and does not find it on `PATH` exits with 3.
+
+### Pairing a Go type with its generated TypeScript
+
+A Go type that only its generated TypeScript client uses has no reference in Go. Declare the pair in `potence-edges.json` at the target root:
+
+```json
+{
+  "description": "The wire type the server relays, paired with the TypeScript interface generated from it.",
+  "edges": {
+    "wire/ServerEvent": {
+      "because": "generated",
+      "provides": "go://example.com/server/internal/wire#ServerEvent",
+      "used_by": "js://@example/web/src/wire/types.gen.ts#ServerEvent"
+    }
+  }
+}
+```
+
+Each edge sits under its own identifier, so one identifier names one edge. potence reports the pair only when both sides are unused. A TypeScript file whose leading comments mark it generated keeps every declaration in it, so set `analysis.generated_files` to `include` in `potence.json` for potence to judge the generated side. An edge with a side potence does not find is reported as `PT9005`. [Cross-language edges](docs/edges.md) describes the format.
+
+### Checking a library against its consumers
+
+List a library and its consumers, each a local directory, in a scope document:
+
+```sh
+potence analyze --target=lib --scope=scope.json
+```
+
+```json
+{
+  "target": { "path": "lib" },
+  "consumers": [{ "path": "app" }, { "path": "web" }]
+}
+```
+
+With every declared consumer loaded, the library's findings are `certain`. With no scope document, exported API findings are hidden by default. Because potence never fetches a consumer, check each one out first. [Libraries and their consumers](docs/scope.md) gives the rules.
+
+## API
+
+potence is a command, and its interface is its verbs, the JSON report and the exit codes.
+
+- `analyze` reads every language in scope, prints the report and exits with the verdict.
+- `explain` prints why one declaration is kept or reported, across languages.
+- `print-config` prints the resolved configuration with the source of each setting, and `version` prints the potence and contract versions.
+- `print-languages` prints the languages a run puts in scope, as JSON, without analyzing anything.
+- The run exits 0 when nothing fails it and 1 for a failing finding or a stale suppression. It exits 2 on a usage error or a `--fix` flag, and 3 when it cannot produce an answer.
+
+The report follows version 9.0.0 of the [potence contract](contract/). [Commands and configuration](docs/commands.md) lists the flags, the configuration sources, the output files and the exit codes.
+
+## Measured accuracy
+
+deadset v1.9.0, as potence was called then, was measured with its analyzers deadset-go v1.24.0 and deadset-ts v5.2.0. It ran beside the dead-code tools that Go and TypeScript projects run, on the author's repositories and on 16 open-source projects. Precision is the share of judged findings that are correct. Misses count the known dead code\* that a row does not report.
+
+| Projects | Language | potence at the default | Other tools combined | `possible` findings alone |
+| --- | --- | --- | --- | --- |
+| Author's repositories | Go | 90% precision, 36 misses | 17% precision, 1,547 misses | 3% precision |
+| Author's repositories | TypeScript | 69% to 74% precision, 177 misses | 97% precision, 714 misses | 36% precision |
+| Open-source projects | Go | 77% to 80% precision, 61 misses | 23% to 24% precision, 740 misses | 10% precision |
+| Open-source projects | TypeScript | 28% to 43% precision, 208 misses | 21% to 42% precision, 683 misses | 0% precision |
+
+\* Known dead code is every finding that one of the tools reported and that was judged correct by reading the code. Dead code that no tool reported is not counted, so the real misses of every row are higher. The [measurement on removed code](docs/benchmarks.md#results-on-removed-code) uses what a later commit deleted instead.
+
+Every finding at the default was `certain`, so that column is also the measured accuracy of `certain`. `possible` findings are a library's API with no declared consumer, code only tests use, and the tests of that API. The other tools' misses include kinds of dead code they do not check. They also include the open-source projects with no knip configuration, where knip did not run. [Benchmarks](docs/benchmarks.md) gives the full tables, each tool on its own kinds, the method and the known gaps.
+
+## Related projects
+
+potence implements version 9.0.0 of the [potence contract](contract/), which defines the issue codes, the report schema and the exit codes.
+
+## Documentation
+
+- [Commands and configuration](docs/commands.md) lists the flags, the configuration sources, the output files and the exit codes, for wiring potence into CI or a script.
+- [Libraries and their consumers](docs/scope.md) explains the scope document and how each consumer is read.
+- [Benchmarks](docs/benchmarks.md) gives the measured precision and misses of each confidence level beside other dead-code tools, for judging how far to trust a finding.
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## Disclaimer
+
+This project is built with care and follows security best practices, but it is intended for personal / self-hosted use. No guarantees of fitness for production environments. Use at your own risk.
+
+This project was built with AI assistance. The human maintainer defines architecture, supervises implementation, and makes all final decisions.
+
+## License
+
+GPL-3.0-or-later. See [LICENSE](LICENSE).
+
+Third-party attributions of the JavaScript and TypeScript worker are in [its THIRD_PARTY_NOTICES.md](internal/frontends/js/npm/THIRD_PARTY_NOTICES.md).

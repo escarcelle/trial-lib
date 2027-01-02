@@ -1,0 +1,25 @@
+{
+  "description": "A language analysis.languages names is analyzed whatever its front end finds: where the TypeScript front end ends with the setup failure no-program over a Go module whose only JavaScript file git ignores, the run ends with exit code 3 and that class line, and no merged report is written.",
+  "products": [
+    "potence"
+  ],
+  "rename": {
+    "go.mod.txt": "go.mod",
+    "main.go.txt": "main.go",
+    "gitignore.txt": ".gitignore"
+  },
+  "argv": [
+    "analyze",
+    "--target=@TARGET@",
+    "--formats=json"
+  ],
+  "worker": true,
+  "expect": {
+    "exit": 3,
+    "report": "absent",
+    "stderr_contains": [
+      "setup failure: no-program: ",
+      " holds no compiler configuration"
+    ]
+  }
+}

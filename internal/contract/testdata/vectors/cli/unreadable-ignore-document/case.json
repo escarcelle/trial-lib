@@ -1,0 +1,15 @@
+{
+  "description": "An ignore file at the target root that is a directory is a document the run cannot read: nothing is read from it, and the run ends with exit code 3 and the setup failure unreadable-document naming it, before any report is written.",
+  "products": ["potence"],
+  "rename": {
+    "potence-ignore.json.d/README.txt": "potence-ignore.json/README.txt",
+    "go.mod.txt": "go.mod",
+    "main.go.txt": "main.go"
+  },
+  "argv": ["analyze", "--target=@TARGET@"],
+  "expect": {
+    "exit": 3,
+    "stderr_contains": ["setup failure: unreadable-document: potence-ignore.json"],
+    "report": "absent"
+  }
+}

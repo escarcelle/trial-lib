@@ -1,0 +1,108 @@
+package exempt
+
+import (
+	"go/ast"
+	"go/types"
+	"slices"
+
+	"go.escarcelle.dev/potence/internal/frontends/golang/facts"
+	"golang.org/x/tools/go/packages"
+)
+
+// typeArgumentArrival is what the type arguments of one instantiation carry: every
+// one of a generic that reaches a destination by its declaration alone, a generic
+// function of a destination package, and a generic function, method or type of a
+// package outside the program whose own imports name a standard decoder, which
+// reaches a decoding entry point of each such decoder whether or not the generic's
+// body decodes it. Such a package, and one whose own imports name reflect, can ask a
+// type argument, and each type its fields reach, for the methods by which it satisfies
+// an interface of that package's import closure. Otherwise it is the ones
+// [encodingFlow.madeOutside] fills.
+func (f *encodingFlow) typeArgumentArrival(info *types.Info, id *ast.Ident) (arrival, bool) {
+	d, reaches := f.typeArgumentDestination(info.Uses[id])
+	if !reaches {
+		return f.madeOutside(info, id)
+	}
+	return arrival{d: d, types: slices.Collect(info.Instances[id].TypeArgs.Types()), at: id.Pos()}, true
+}
+
+// madeOutside is the type arguments of one instantiated generic function outside the
+// program that bind a type parameter its results mention and none of its parameters
+// does, recorded as filled: no argument hands the value over, so the callee makes
+// it, filling it where the analysis cannot see, as a decoding client does.
+func (f *encodingFlow) madeOutside(info *types.Info, id *ast.Ident) (arrival, bool) {
+	fn, isFunc := info.Uses[id].(*types.Func)
+	if !isFunc || fn.Pkg() == nil || f.own[fn.Pkg().Path()] || namedDestination(fn.Pkg().Path()) {
+		return arrival{}, false
+	}
+	sig := fn.Signature()
+	passed := make(map[*types.TypeParam]bool)
+	for param := range sig.Params().Variables() {
+		for _, tp := range facts.TypeParamsIn(param.Type()) {
+			passed[tp] = true
+		}
+	}
+	made := make(map[*types.TypeParam]bool)
+	for result := range sig.Results().Variables() {
+		for _, tp := range facts.TypeParamsIn(result.Type()) {
+			made[tp] = !passed[tp]
+		}
+	}
+	a := arrival{d: destination{detail: "made by " + fn.FullName(), reach: reach{}.filling()}, at: id.Pos()}
+	args := info.Instances[id].TypeArgs
+	for i := range sig.TypeParams().Len() {
+		if i < args.Len() && made[sig.TypeParams().At(i)] {
+			a.types = append(a.types, args.At(i))
+		}
+	}
+	return a, len(a.types) > 0
+}
+
+// typeArgumentDestination is what a type argument of one instantiated generic
+// reaches, and false for a generic that reaches no destination by its declaration.
+func (f *encodingFlow) typeArgumentDestination(object types.Object) (destination, bool) {
+	if object == nil || object.Pkg() == nil {
+		return destination{}, false
+	}
+	if fn, isFunc := object.(*types.Func); isFunc {
+		if d, reaches := f.encodingDestination(fn); reaches {
+			d.detail = "passed as a type argument to " + fn.FullName()
+			return d, true
+		}
+	}
+	pkg := object.Pkg()
+	if f.own[pkg.Path()] {
+		return destination{}, false
+	}
+	var decoded reach
+	decodes := slices.Contains(f.imports[pkg.Path()], reflectPackage)
+	for _, path := range f.imports[pkg.Path()] {
+		if row := destinations[path]; row.methods&reachDecoding != 0 {
+			decoded = decoded.union(entryPoint(&row, "Decode", f.strict[path]))
+			decodes = true
+		}
+	}
+	if !decodes {
+		return destination{}, false
+	}
+	decoded.outside = joinPackages(decoded.outside, []*types.Package{pkg})
+	return destination{detail: "passed as a type argument to " + pkg.Path() + "." + object.Name(), reach: decoded}, true
+}
+
+// sourceImports is, for every package the program's import graph holds, the paths
+// its own import declarations name, in path order.
+func sourceImports(pkgs []*packages.Package) map[string][]string {
+	held := make(map[string][]string)
+	packages.Visit(pkgs, nil, func(p *packages.Package) {
+		if _, seen := held[p.PkgPath]; seen {
+			return
+		}
+		imports := make([]string, 0, len(p.Imports))
+		for _, imported := range p.Imports {
+			imports = append(imports, imported.PkgPath)
+		}
+		slices.Sort(imports)
+		held[p.PkgPath] = imports
+	})
+	return held
+}

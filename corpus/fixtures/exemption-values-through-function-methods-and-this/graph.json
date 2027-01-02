@@ -1,0 +1,562 @@
+{
+  "js": {
+    "edges": [
+      {
+        "from": "js://@example/target/src/main.ts#",
+        "to": "js://@example/target/src/main.ts#ByApply",
+        "kind": "requires",
+        "tier": "caller",
+        "reason": "exports"
+      },
+      {
+        "from": "js://@example/target/src/main.ts#",
+        "to": "js://@example/target/src/main.ts#ByApply",
+        "kind": "runtime",
+        "use": "read",
+        "tier": "caller",
+        "reason": "reference"
+      },
+      {
+        "from": "js://@example/target/src/main.ts#",
+        "to": "js://@example/target/src/main.ts#ByBind",
+        "kind": "requires",
+        "tier": "caller",
+        "reason": "exports"
+      },
+      {
+        "from": "js://@example/target/src/main.ts#",
+        "to": "js://@example/target/src/main.ts#ByBind",
+        "kind": "runtime",
+        "use": "read",
+        "tier": "caller",
+        "reason": "reference"
+      },
+      {
+        "from": "js://@example/target/src/main.ts#",
+        "to": "js://@example/target/src/main.ts#ByCall",
+        "kind": "requires",
+        "tier": "caller",
+        "reason": "exports"
+      },
+      {
+        "from": "js://@example/target/src/main.ts#",
+        "to": "js://@example/target/src/main.ts#ByCall",
+        "kind": "runtime",
+        "use": "read",
+        "tier": "caller",
+        "reason": "reference"
+      },
+      {
+        "from": "js://@example/target/src/main.ts#",
+        "to": "js://@example/target/src/main.ts#ByLeft",
+        "kind": "requires",
+        "tier": "caller",
+        "reason": "exports"
+      },
+      {
+        "from": "js://@example/target/src/main.ts#",
+        "to": "js://@example/target/src/main.ts#ByLeft",
+        "kind": "runtime",
+        "use": "read",
+        "tier": "caller",
+        "reason": "reference"
+      },
+      {
+        "from": "js://@example/target/src/main.ts#",
+        "to": "js://@example/target/src/main.ts#ByRight",
+        "kind": "requires",
+        "tier": "caller",
+        "reason": "exports"
+      },
+      {
+        "from": "js://@example/target/src/main.ts#",
+        "to": "js://@example/target/src/main.ts#ByRight",
+        "kind": "runtime",
+        "use": "read",
+        "tier": "caller",
+        "reason": "reference"
+      },
+      {
+        "from": "js://@example/target/src/main.ts#",
+        "to": "js://@example/target/src/main.ts#ByWrapper",
+        "kind": "requires",
+        "tier": "caller",
+        "reason": "exports"
+      },
+      {
+        "from": "js://@example/target/src/main.ts#",
+        "to": "js://@example/target/src/main.ts#ByWrapper",
+        "kind": "runtime",
+        "use": "read",
+        "tier": "caller",
+        "reason": "reference"
+      },
+      {
+        "from": "js://@example/target/src/main.ts#",
+        "to": "js://@example/target/src/main.ts#Record",
+        "kind": "requires",
+        "tier": "caller",
+        "reason": "exports"
+      },
+      {
+        "from": "js://@example/target/src/main.ts#",
+        "to": "js://@example/target/src/main.ts#Record",
+        "kind": "runtime",
+        "use": "read",
+        "tier": "caller",
+        "reason": "reference"
+      },
+      {
+        "from": "js://@example/target/src/main.ts#",
+        "to": "js://@example/target/src/main.ts#Record.save",
+        "kind": "runtime",
+        "use": "discard-result",
+        "tier": "caller",
+        "reason": "reference"
+      },
+      {
+        "from": "js://@example/target/src/main.ts#",
+        "to": "js://@example/target/src/main.ts#install",
+        "kind": "runtime",
+        "use": "read",
+        "tier": "caller",
+        "reason": "reference"
+      },
+      {
+        "from": "js://@example/target/src/main.ts#ByApply",
+        "to": "js://@example/target/src/main.ts#",
+        "kind": "requires",
+        "tier": "caller",
+        "reason": "file-declaration"
+      },
+      {
+        "from": "js://@example/target/src/main.ts#ByApply.connectedCallback",
+        "to": "js://@example/target/src/main.ts#",
+        "kind": "requires",
+        "tier": "caller",
+        "reason": "file-declaration"
+      },
+      {
+        "from": "js://@example/target/src/main.ts#ByBind",
+        "to": "js://@example/target/src/main.ts#",
+        "kind": "requires",
+        "tier": "caller",
+        "reason": "file-declaration"
+      },
+      {
+        "from": "js://@example/target/src/main.ts#ByBind.connectedCallback",
+        "to": "js://@example/target/src/main.ts#",
+        "kind": "requires",
+        "tier": "caller",
+        "reason": "file-declaration"
+      },
+      {
+        "from": "js://@example/target/src/main.ts#ByCall",
+        "to": "js://@example/target/src/main.ts#",
+        "kind": "requires",
+        "tier": "caller",
+        "reason": "file-declaration"
+      },
+      {
+        "from": "js://@example/target/src/main.ts#ByCall.connectedCallback",
+        "to": "js://@example/target/src/main.ts#",
+        "kind": "requires",
+        "tier": "caller",
+        "reason": "file-declaration"
+      },
+      {
+        "from": "js://@example/target/src/main.ts#ByLeft",
+        "to": "js://@example/target/src/main.ts#",
+        "kind": "requires",
+        "tier": "caller",
+        "reason": "file-declaration"
+      },
+      {
+        "from": "js://@example/target/src/main.ts#ByLeft.connectedCallback",
+        "to": "js://@example/target/src/main.ts#",
+        "kind": "requires",
+        "tier": "caller",
+        "reason": "file-declaration"
+      },
+      {
+        "from": "js://@example/target/src/main.ts#ByRight",
+        "to": "js://@example/target/src/main.ts#",
+        "kind": "requires",
+        "tier": "caller",
+        "reason": "file-declaration"
+      },
+      {
+        "from": "js://@example/target/src/main.ts#ByRight.connectedCallback",
+        "to": "js://@example/target/src/main.ts#",
+        "kind": "requires",
+        "tier": "caller",
+        "reason": "file-declaration"
+      },
+      {
+        "from": "js://@example/target/src/main.ts#ByWrapper",
+        "to": "js://@example/target/src/main.ts#",
+        "kind": "requires",
+        "tier": "caller",
+        "reason": "file-declaration"
+      },
+      {
+        "from": "js://@example/target/src/main.ts#ByWrapper.connectedCallback",
+        "to": "js://@example/target/src/main.ts#",
+        "kind": "requires",
+        "tier": "caller",
+        "reason": "file-declaration"
+      },
+      {
+        "from": "js://@example/target/src/main.ts#Record",
+        "to": "js://@example/target/src/main.ts#",
+        "kind": "requires",
+        "tier": "caller",
+        "reason": "file-declaration"
+      },
+      {
+        "from": "js://@example/target/src/main.ts#Record.latest",
+        "to": "js://@example/target/src/main.ts#",
+        "kind": "requires",
+        "tier": "caller",
+        "reason": "file-declaration"
+      },
+      {
+        "from": "js://@example/target/src/main.ts#Record.save",
+        "to": "js://@example/target/src/main.ts#",
+        "kind": "requires",
+        "tier": "caller",
+        "reason": "file-declaration"
+      },
+      {
+        "from": "js://@example/target/src/main.ts#Record.save",
+        "to": "js://@example/target/src/main.ts#Record.latest",
+        "kind": "runtime",
+        "use": "call",
+        "tier": "caller",
+        "reason": "reference"
+      },
+      {
+        "from": "js://@example/target/src/main.ts#Record.save",
+        "to": "js://@example/target/src/main.ts#Record.toJSON",
+        "kind": "runtime",
+        "use": "other",
+        "tier": "exemption",
+        "reason": "serialization-contract"
+      },
+      {
+        "from": "js://@example/target/src/main.ts#Record.toJSON",
+        "to": "js://@example/target/src/main.ts#",
+        "kind": "requires",
+        "tier": "caller",
+        "reason": "file-declaration"
+      },
+      {
+        "from": "js://@example/target/src/main.ts#install",
+        "to": "js://@example/target/src/main.ts#",
+        "kind": "requires",
+        "tier": "caller",
+        "reason": "file-declaration"
+      }
+    ],
+    "roots": [
+      {
+        "ref": "js://@example/target/src/main.ts#",
+        "reason": "manifest-entry",
+        "tier": "caller",
+        "caller": "observed",
+        "gives": [
+          "reached",
+          "used",
+          "escaped"
+        ]
+      },
+      {
+        "ref": "js://@example/target/src/main.ts#ByApply",
+        "reason": "manifest-entry",
+        "tier": "caller",
+        "caller": "observed",
+        "gives": [
+          "reached",
+          "used",
+          "escaped"
+        ]
+      },
+      {
+        "ref": "js://@example/target/src/main.ts#ByApply.connectedCallback",
+        "reason": "framework-lifecycle",
+        "tier": "exemption",
+        "caller": "observed",
+        "gives": [
+          "reached",
+          "used"
+        ]
+      },
+      {
+        "ref": "js://@example/target/src/main.ts#ByBind",
+        "reason": "manifest-entry",
+        "tier": "caller",
+        "caller": "observed",
+        "gives": [
+          "reached",
+          "used",
+          "escaped"
+        ]
+      },
+      {
+        "ref": "js://@example/target/src/main.ts#ByBind.connectedCallback",
+        "reason": "framework-lifecycle",
+        "tier": "exemption",
+        "caller": "observed",
+        "gives": [
+          "reached",
+          "used"
+        ]
+      },
+      {
+        "ref": "js://@example/target/src/main.ts#ByCall",
+        "reason": "manifest-entry",
+        "tier": "caller",
+        "caller": "observed",
+        "gives": [
+          "reached",
+          "used",
+          "escaped"
+        ]
+      },
+      {
+        "ref": "js://@example/target/src/main.ts#ByCall.connectedCallback",
+        "reason": "framework-lifecycle",
+        "tier": "exemption",
+        "caller": "observed",
+        "gives": [
+          "reached",
+          "used"
+        ]
+      },
+      {
+        "ref": "js://@example/target/src/main.ts#ByLeft",
+        "reason": "manifest-entry",
+        "tier": "caller",
+        "caller": "observed",
+        "gives": [
+          "reached",
+          "used",
+          "escaped"
+        ]
+      },
+      {
+        "ref": "js://@example/target/src/main.ts#ByRight",
+        "reason": "manifest-entry",
+        "tier": "caller",
+        "caller": "observed",
+        "gives": [
+          "reached",
+          "used",
+          "escaped"
+        ]
+      },
+      {
+        "ref": "js://@example/target/src/main.ts#ByRight.connectedCallback",
+        "reason": "framework-lifecycle",
+        "tier": "exemption",
+        "caller": "observed",
+        "gives": [
+          "reached",
+          "used"
+        ]
+      },
+      {
+        "ref": "js://@example/target/src/main.ts#ByWrapper",
+        "reason": "manifest-entry",
+        "tier": "caller",
+        "caller": "observed",
+        "gives": [
+          "reached",
+          "used",
+          "escaped"
+        ]
+      },
+      {
+        "ref": "js://@example/target/src/main.ts#ByWrapper.connectedCallback",
+        "reason": "framework-lifecycle",
+        "tier": "exemption",
+        "caller": "observed",
+        "gives": [
+          "reached",
+          "used"
+        ]
+      },
+      {
+        "ref": "js://@example/target/src/main.ts#Record",
+        "reason": "manifest-entry",
+        "tier": "caller",
+        "caller": "observed",
+        "gives": [
+          "reached",
+          "used",
+          "escaped"
+        ]
+      }
+    ],
+    "candidates": [
+      {
+        "ref": "js://@example/target/src/main.ts#",
+        "code": "PT1602"
+      },
+      {
+        "ref": "js://@example/target/src/main.ts#ByApply",
+        "code": "PT1001"
+      },
+      {
+        "ref": "js://@example/target/src/main.ts#ByApply",
+        "code": "PT1102"
+      },
+      {
+        "ref": "js://@example/target/src/main.ts#ByApply.connectedCallback",
+        "code": "PT1003"
+      },
+      {
+        "ref": "js://@example/target/src/main.ts#ByApply.connectedCallback",
+        "code": "PT1102"
+      },
+      {
+        "ref": "js://@example/target/src/main.ts#ByBind",
+        "code": "PT1001"
+      },
+      {
+        "ref": "js://@example/target/src/main.ts#ByBind",
+        "code": "PT1102"
+      },
+      {
+        "ref": "js://@example/target/src/main.ts#ByBind.connectedCallback",
+        "code": "PT1003"
+      },
+      {
+        "ref": "js://@example/target/src/main.ts#ByBind.connectedCallback",
+        "code": "PT1102"
+      },
+      {
+        "ref": "js://@example/target/src/main.ts#ByCall",
+        "code": "PT1001"
+      },
+      {
+        "ref": "js://@example/target/src/main.ts#ByCall",
+        "code": "PT1102"
+      },
+      {
+        "ref": "js://@example/target/src/main.ts#ByCall.connectedCallback",
+        "code": "PT1003"
+      },
+      {
+        "ref": "js://@example/target/src/main.ts#ByCall.connectedCallback",
+        "code": "PT1102"
+      },
+      {
+        "ref": "js://@example/target/src/main.ts#ByLeft",
+        "code": "PT1001"
+      },
+      {
+        "ref": "js://@example/target/src/main.ts#ByLeft",
+        "code": "PT1102"
+      },
+      {
+        "ref": "js://@example/target/src/main.ts#ByLeft.connectedCallback",
+        "code": "PT1003"
+      },
+      {
+        "ref": "js://@example/target/src/main.ts#ByLeft.connectedCallback",
+        "code": "PT1102"
+      },
+      {
+        "ref": "js://@example/target/src/main.ts#ByRight",
+        "code": "PT1001"
+      },
+      {
+        "ref": "js://@example/target/src/main.ts#ByRight",
+        "code": "PT1102"
+      },
+      {
+        "ref": "js://@example/target/src/main.ts#ByRight.connectedCallback",
+        "code": "PT1003"
+      },
+      {
+        "ref": "js://@example/target/src/main.ts#ByRight.connectedCallback",
+        "code": "PT1102"
+      },
+      {
+        "ref": "js://@example/target/src/main.ts#ByWrapper",
+        "code": "PT1001"
+      },
+      {
+        "ref": "js://@example/target/src/main.ts#ByWrapper",
+        "code": "PT1102"
+      },
+      {
+        "ref": "js://@example/target/src/main.ts#ByWrapper.connectedCallback",
+        "code": "PT1003"
+      },
+      {
+        "ref": "js://@example/target/src/main.ts#ByWrapper.connectedCallback",
+        "code": "PT1102"
+      },
+      {
+        "ref": "js://@example/target/src/main.ts#Record",
+        "code": "PT1001"
+      },
+      {
+        "ref": "js://@example/target/src/main.ts#Record",
+        "code": "PT1102"
+      },
+      {
+        "ref": "js://@example/target/src/main.ts#Record.latest",
+        "code": "PT1003"
+      },
+      {
+        "ref": "js://@example/target/src/main.ts#Record.latest",
+        "code": "PT1102"
+      },
+      {
+        "ref": "js://@example/target/src/main.ts#Record.save",
+        "code": "PT1003"
+      },
+      {
+        "ref": "js://@example/target/src/main.ts#Record.save",
+        "code": "PT1102"
+      },
+      {
+        "ref": "js://@example/target/src/main.ts#Record.toJSON",
+        "code": "PT1003"
+      },
+      {
+        "ref": "js://@example/target/src/main.ts#Record.toJSON",
+        "code": "PT1102"
+      },
+      {
+        "ref": "js://@example/target/src/main.ts#install",
+        "code": "PT1002"
+      },
+      {
+        "ref": "js://@example/target/src/main.ts#install",
+        "code": "PT1102"
+      }
+    ],
+    "coverage": [
+      {
+        "subject": "src/main.ts",
+        "configuration": "tsconfig.json",
+        "state": "loaded"
+      }
+    ],
+    "live": [
+      "js://@example/target/src/main.ts#ByApply.connectedCallback",
+      "js://@example/target/src/main.ts#ByBind.connectedCallback",
+      "js://@example/target/src/main.ts#ByCall.connectedCallback",
+      "js://@example/target/src/main.ts#ByRight.connectedCallback",
+      "js://@example/target/src/main.ts#ByWrapper.connectedCallback",
+      "js://@example/target/src/main.ts#Record.toJSON"
+    ],
+    "dead": [
+      "js://@example/target/src/main.ts#ByLeft.connectedCallback"
+    ]
+  }
+}

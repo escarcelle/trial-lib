@@ -1,0 +1,6 @@
+{
+  "target": { "kind": "application" },
+  "roots": {
+    "patterns": ["js://@example/configured-roots/a/one.ts#one", "js://@example/configured-roots/none.ts#*"]
+  }
+}

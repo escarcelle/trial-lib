@@ -1,0 +1,12 @@
+{
+  "target": {
+    "kind": "application"
+  },
+  "js": {
+    "component_extensions": [".vue", ".html"]
+  },
+  "provenance": {
+    "target.kind": "repository: repository.json",
+    "js.component_extensions": "repository: repository.json"
+  }
+}
