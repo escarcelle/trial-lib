@@ -3,21 +3,14 @@ module github.com/escarcelle/trial-lib/toast
 go 1.27.5
 
 require (
-	github.com/escarcelle/trial-lib/apptest v1.0.0-dev.0
-	github.com/escarcelle/trial-lib/outbound/callgate v1.0.0-dev.0
-	github.com/escarcelle/trial-lib/core v1.0.0-dev.0
-	github.com/escarcelle/trial-lib/process/health v1.0.0-dev.0
-	github.com/escarcelle/trial-lib/process/measure v1.0.0-dev.0
-	github.com/escarcelle/trial-lib/process/scheduler v1.0.0-dev.0
-	github.com/escarcelle/trial-lib/sqlitestore v1.0.0-dev.0
-	github.com/escarcelle/trial-lib/outbound/webpush v1.0.0-dev.0
+	github.com/escarcelle/trial-lib/core v0.0.0-20270102192453-0f7a21854161
+	github.com/escarcelle/trial-lib/outbound v0.0.0-20270102192528-06616e137708
+	github.com/escarcelle/trial-lib/process v0.0.0-20270102192528-06616e137708
+	github.com/escarcelle/trial-lib/sqlitestore v0.0.0-20270102192617-1b1a05e9d96e
 	golang.org/x/text v0.45.0
 )
 
 require (
-	github.com/escarcelle/trial-lib/outbound/httpclient v1.0.0-dev.0 // indirect
-	github.com/escarcelle/trial-lib/outbound/proxyrule v1.0.0-dev.0 // indirect
-	github.com/escarcelle/trial-lib/outbound/ssrf v1.0.0-dev.0 // indirect
 	github.com/dustin/go-humanize v1.1.0 // indirect
 	github.com/google/uuid v1.6.0 // indirect
 	github.com/mattn/go-isatty v0.0.24 // indirect
