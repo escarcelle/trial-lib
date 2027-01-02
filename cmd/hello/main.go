@@ -14,5 +14,5 @@ func main() {
 		fmt.Println(version)
 		return
 	}
-	fmt.Println("Hello.")
+	fmt.Println("Hello, whoever you are.")
 }
