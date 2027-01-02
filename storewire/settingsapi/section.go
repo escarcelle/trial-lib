@@ -508,7 +508,7 @@ func both[E comparable](lists ...[]E) (out []E) {
 	return out
 }
 
-func viewed[T any](st settings.Stored[T], err error) (View[T], error) { return ViewOf(st), err } //nolint:gocritic // the store gives it by value
+func viewed[T any](st settings.Stored[T], err error) (View[T], error) { return ViewOf(st), err }
 
 // put saves body in tx. A repeat of a save that has landed changes nothing.
 func (s *Section[T, S]) put(ctx context.Context, tx *sqlitestore.Tx, set *Set, body Save[T, S], tag string) (settings.Stored[T], error) {

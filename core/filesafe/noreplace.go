@@ -288,7 +288,7 @@ func twoNames(call uintptr, fromDir *os.File, from string, toDir *os.File, to st
 		return syscall.EINVAL
 	}
 	for {
-		_, _, errno := syscall.Syscall6(call, fromDir.Fd(), uintptr(unsafe.Pointer(oldName)), toDir.Fd(), uintptr(unsafe.Pointer(newName)), flags, 0) //nolint:gosec // two C strings for the kernel
+		_, _, errno := syscall.Syscall6(call, fromDir.Fd(), uintptr(unsafe.Pointer(oldName)), toDir.Fd(), uintptr(unsafe.Pointer(newName)), flags, 0)
 		if errno != syscall.EINTR {
 			runtime.KeepAlive(fromDir)
 			runtime.KeepAlive(toDir)

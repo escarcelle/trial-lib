@@ -113,7 +113,7 @@ type Needs[C Codes] struct {
 }
 
 // New refuses a Config that cannot work.
-func New[C Codes](c Config) (*Needs[C], error) { //nolint:gocritic // once, at the start
+func New[C Codes](c Config) (*Needs[C], error) {
 	if c.Open == nil || c.File == "" || c.Conditions == nil || c.Caller == nil {
 		return nil, errors.New("needsapi: Config needs Open, File, Conditions and Caller")
 	}

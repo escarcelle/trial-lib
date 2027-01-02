@@ -57,7 +57,7 @@ func room(dir string) (int64, error) {
 	if err := unix.Statfs(dir, &s); err != nil {
 		return 0, err
 	}
-	return int64(min(s.Bavail, 1<<40)) * s.Bsize, nil //nolint:gosec // bounded
+	return int64(min(s.Bavail, 1<<40)) * s.Bsize, nil
 }
 
 // taken is what a file takes on the disk.

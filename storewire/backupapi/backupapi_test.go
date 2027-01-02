@@ -737,7 +737,7 @@ func TestWhatCannotComeBack(t *testing.T) {
 	}
 	// Somebody else could have changed it: the list says it, and nobody has to agree.
 	own := filepath.Join(a.root, "backups")
-	if err := errors.Join(os.Chmod(own, 0o755), os.Chmod(filepath.Join(own, files[0].Name), 0o666)); err != nil { //nolint:gosec // that is the case
+	if err := errors.Join(os.Chmod(own, 0o755), os.Chmod(filepath.Join(own, files[0].Name), 0o666)); err != nil {
 		t.Fatal(err)
 	}
 	if r := as[backupapi.Runs](t, http.StatusOK, a.call(t, http.MethodGet, "backups/runs", "")); !r.OthersCanChange || !r.OthersCanRead || len(r.Runs[0].Asks) != 0 {
@@ -1118,7 +1118,7 @@ func TestABackupToBeginWith(t *testing.T) {
 			if err := os.Chmod(filepath.Join(a.root, "place/nas"), 0); err != nil {
 				t.Fatal(err)
 			}
-			t.Cleanup(func() { _ = os.Chmod(filepath.Join(a.root, "place/nas"), 0o700) }) //nolint:gosec // a folder
+			t.Cleanup(func() { _ = os.Chmod(filepath.Join(a.root, "place/nas"), 0o700) })
 		}, true},
 		"a chosen share that is not mounted": {func(t *testing.T, a *app) {
 			if got := a.call(t, http.MethodPost, "backups/move", `{"folder":"nas"}`); got.status != http.StatusNoContent {

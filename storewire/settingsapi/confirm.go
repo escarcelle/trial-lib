@@ -488,7 +488,7 @@ func confirm(ctx context.Context, tx *sqlitestore.Tx, effect Effect, who string,
 		return err
 	}
 	now := time.Now().UnixMilli()
-	_, err = tx.ExecContext(ctx, "insert into settingsapi_confirmed values(?, ?, ?, ?, ?) on conflict do "+again, effect, now, who, now, string(text)) //nolint:gosec // again is a text of this file
+	_, err = tx.ExecContext(ctx, "insert into settingsapi_confirmed values(?, ?, ?, ?, ?) on conflict do "+again, effect, now, who, now, string(text))
 	return err
 }
 

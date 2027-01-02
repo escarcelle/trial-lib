@@ -20,7 +20,7 @@ func (s statOf) Sys() any { return &syscall.Stat_t{Uid: s.uid} }
 
 func TestPrivateFileRules_owner(t *testing.T) {
 	t.Parallel()
-	me := uint32(os.Geteuid()) //nolint:gosec // a uid fits
+	me := uint32(os.Geteuid())
 	const stranger, named = 41234, 41235
 	rules := newPrivateFileRules([]PrivateFileOption{nil, WithOwners(1), WithOwners(named)})
 	for _, c := range []struct {

@@ -63,7 +63,7 @@ type SectionState struct {
 	Deletes []SectionLoss `json:"deletes,omitzero"`
 }
 
-func stateOf[T any](name, title string, st settings.Stored[T]) SectionState { //nolint:gocritic // the store gives it by value
+func stateOf[T any](name, title string, st settings.Stored[T]) SectionState {
 	out := SectionState{Name: name, Title: title, Saved: savedOf(st.At, st.Who), Invalid: len(st.Invalid) > 0, Offered: st.Offered != nil}
 	for _, state := range st.Secrets {
 		out.SecretMissing = out.SecretMissing || state == settings.Again
