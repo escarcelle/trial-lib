@@ -1,0 +1,6 @@
+package-lock.json
+coverage/
+reports/
+.vitest-cache/
+src/httpwire/testing/transport-cases.ts
+src/**/*.golden.json
