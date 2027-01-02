@@ -18,7 +18,7 @@ type errorHandler struct {
 	tell func(event string)
 }
 
-func (h errorHandler) Handle(ctx context.Context, r slog.Record) error { //nolint:gocritic // the interface passes the record by value
+func (h errorHandler) Handle(ctx context.Context, r slog.Record) error {
 	if r.Level >= slog.LevelError {
 		event := r.Message
 		if !eventName.MatchString(event) {

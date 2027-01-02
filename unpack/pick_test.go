@@ -621,7 +621,7 @@ func TestTarBlock(t *testing.T) {
 		if i >= 148 && i < 156 {
 			c = ' '
 		}
-		sum += int64(int8(c)) //nolint:gosec // the sign is the point
+		sum += int64(int8(c))
 	}
 	copy(b[148:], strconv.FormatInt(1<<18|sum, 8)[1:]+"\x00 ")
 	if !tarBlock(b) {

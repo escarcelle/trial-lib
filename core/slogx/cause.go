@@ -13,7 +13,7 @@ type causeHandler struct {
 	own  bool // the logger has a cause of its own, in the group that is open
 }
 
-func (h causeHandler) Handle(ctx context.Context, r slog.Record) error { //nolint:gocritic // the interface passes the record by value
+func (h causeHandler) Handle(ctx context.Context, r slog.Record) error {
 	var failed error
 	own := h.own
 	r.Attrs(func(a slog.Attr) bool {

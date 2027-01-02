@@ -100,7 +100,7 @@ func TestCauseWordsStay(t *testing.T) {
 		"unknown", "not_found", "exists", "permission", "full", "too_large", "read_only", "not_directory", "not_regular",
 		"symlink", "not_owned", "mode", "raced", "busy", "exhausted", "io", "unsupported", "canceled",
 	} {
-		if got := filesafe.Cause(c).String(); got != want { //nolint:gosec // 18 of them
+		if got := filesafe.Cause(c).String(); got != want {
 			t.Errorf("cause %d is %q, want %q", c, got, want)
 		}
 	}

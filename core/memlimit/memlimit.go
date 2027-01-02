@@ -167,7 +167,7 @@ func inUse() int64 {
 	if live[0].Value.Kind() != metrics.KindUint64 {
 		return 0
 	}
-	return int64(min(live[0].Value.Uint64(), math.MaxInt64)) //nolint:gosec // bounded in the same line
+	return int64(min(live[0].Value.Uint64(), math.MaxInt64))
 }
 
 func tell(logger *slog.Logger, used, limit int64) {
