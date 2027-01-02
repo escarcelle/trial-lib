@@ -1,0 +1,12 @@
+{
+  "languages": [
+    {
+      "language": "go",
+      "provenance": "detected"
+    },
+    {
+      "language": "js",
+      "provenance": "detected"
+    }
+  ]
+}

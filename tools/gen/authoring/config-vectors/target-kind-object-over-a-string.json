@@ -1,0 +1,11 @@
+{
+  "target": {
+    "kind": {
+      "go": "application",
+      "js": "library"
+    }
+  },
+  "provenance": {
+    "target.kind": "repository: repository.json"
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "description": "Recorded findings: a run fails only on a finding this document does not hold.",
+  "baseline": [
+    {
+      "code": "PT1",
+      "symbol": "go://example.com/app#Unused",
+      "path": "catalog.go",
+      "reason": "recorded by potence 1.20.2"
+    },
+    {
+      "code": "PT1003",
+      "symbol": "js://@example/app/src/panel.ts#Panel.#frame",
+      "path": "src/panel.ts",
+      "reason": "recorded by potence-js 3.12.0"
+    }
+  ]
+}

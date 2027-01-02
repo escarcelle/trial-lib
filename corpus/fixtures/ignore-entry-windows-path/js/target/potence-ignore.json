@@ -1,0 +1,17 @@
+{
+  "description": "One entry whose path uses Windows separators and one whose path uses solidi.",
+  "ignore": [
+    {
+      "code": "PT1002",
+      "symbol": "js://@example/target/src/legacy/catalog.ts#spare",
+      "path": "src\\legacy\\catalog.ts",
+      "reason": "Kept for the generator."
+    },
+    {
+      "code": "PT1002",
+      "symbol": "js://@example/target/src/legacy/catalog.ts#kept",
+      "path": "src/legacy/catalog.ts",
+      "reason": "Kept for the generator."
+    }
+  ]
+}

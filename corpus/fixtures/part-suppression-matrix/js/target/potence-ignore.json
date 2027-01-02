@@ -1,0 +1,35 @@
+{
+  "description": "One entry per part kind, each holding the part of one function.",
+  "ignore": [
+    {
+      "code": "PT1401",
+      "symbol": "js://@example/target/parts.ts#parameterEntry",
+      "path": "parts.ts",
+      "reason": "The parameter is kept on purpose."
+    },
+    {
+      "code": "PT1403",
+      "symbol": "js://@example/target/parts.ts#resultEntry",
+      "path": "parts.ts",
+      "reason": "The result is kept on purpose."
+    },
+    {
+      "code": "PT1405",
+      "symbol": "js://@example/target/parts.ts#statementEntry",
+      "path": "parts.ts",
+      "reason": "The statement is kept on purpose."
+    },
+    {
+      "code": "PT1404",
+      "symbol": "js://@example/target/parts.ts#storeEntry",
+      "path": "parts.ts",
+      "reason": "The store is kept on purpose."
+    },
+    {
+      "code": "PT1406",
+      "symbol": "js://@example/target/parts.ts#caseEntry",
+      "path": "parts.ts",
+      "reason": "The case is kept on purpose."
+    }
+  ]
+}

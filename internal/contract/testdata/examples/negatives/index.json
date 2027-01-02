@@ -1,0 +1,327 @@
+{
+  "description": "One row per document under examples/negatives/. Each document is a refused instance: it violates exactly one constraint of the schema the row names, and every other constraint of that schema holds, so a validator that reports a violation at a second instance location is reporting a defect in the document rather than in the constraint under test. file is the document's name in this directory; schema is the path of the schema the document is validated against, relative to the root of this repository; constraint is the JSON Schema keyword that refuses the document; instance_path is the JSON Pointer (RFC 6901) of the value the constraint refuses, which is the empty string when the value is the whole document; violates says in one sentence what the document does wrong. Every document in this directory has exactly one row here, and every row names a document that is present.",
+  "negatives": [
+    {
+      "file": "analysis-language-unknown.json",
+      "schema": "contract/config.schema.json",
+      "constraint": "enum",
+      "instance_path": "/analysis/languages/1",
+      "violates": "the languages to analyze name one contract/languages.json does not list, and an analysis names only a language the suite analyzes"
+    },
+    {
+      "file": "census-languages-empty.json",
+      "schema": "contract/census.schema.json",
+      "constraint": "minItems",
+      "instance_path": "/languages",
+      "violates": "the census names no language in scope, and a tree in which the census finds none ends the verb with the setup failure no-program instead"
+    },
+    {
+      "file": "component-id-unprefixed.json",
+      "schema": "contract/report.schema.json",
+      "constraint": "pattern",
+      "instance_path": "/findings/0/component/id",
+      "violates": "the component identifier omits the prefix that keeps two analyzers from colliding"
+    },
+    {
+      "file": "configuration-mixed-shape.json",
+      "schema": "contract/config.schema.json",
+      "constraint": "oneOf",
+      "instance_path": "/analysis/configurations/0",
+      "violates": "a declared configuration carries the members of both shapes, a platform and a project, and an entry is one shape or the other"
+    },
+    {
+      "file": "configurations-empty.json",
+      "schema": "contract/report.schema.json",
+      "constraint": "minItems",
+      "instance_path": "/configurations",
+      "violates": "the report names no configuration, so no finding could name one it holds in"
+    },
+    {
+      "file": "edges-identifier-form.json",
+      "schema": "contract/edges.schema.json",
+      "constraint": "propertyNames",
+      "instance_path": "/edges",
+      "violates": "an edge is written under an identifier holding a space, outside the form every evaluation of the edge names it by"
+    },
+    {
+      "file": "edges-object-absent.json",
+      "schema": "contract/edges.schema.json",
+      "constraint": "required",
+      "instance_path": "",
+      "violates": "the edges document leaves out the edges object, which it holds even when it declares no edge"
+    },
+    {
+      "file": "edges-reference-wildcard.json",
+      "schema": "contract/edges.schema.json",
+      "constraint": "pattern",
+      "instance_path": "/edges/wire~1ServerEvent/provides",
+      "violates": "a side of an edge carries a wildcard, so it names more than the one symbol an edge may name"
+    },
+    {
+      "file": "edges-unknown-member.json",
+      "schema": "contract/edges.schema.json",
+      "constraint": "additionalProperties",
+      "instance_path": "/edges/wire~1ServerEvent",
+      "violates": "an edge carries a line, a key outside the closed key list of an edge"
+    },
+    {
+      "file": "exemption-class-unknown.json",
+      "schema": "contract/config.schema.json",
+      "constraint": "enum",
+      "instance_path": "/exemptions/disabled/1",
+      "violates": "an exemption class is switched off by a name contract/exemptions.json does not declare, so the switch names no class"
+    },
+    {
+      "file": "finding-details-missing-for-code.json",
+      "schema": "contract/report.schema.json",
+      "constraint": "required",
+      "instance_path": "/findings/0/details",
+      "violates": "PT1501 carries an empty details and states no narrower visibility"
+    },
+    {
+      "file": "finding-details-under-wrong-code.json",
+      "schema": "contract/report.schema.json",
+      "constraint": "not",
+      "instance_path": "/findings/0/details",
+      "violates": "PT1001 carries narrower_visibility, which only the too-visible codes carry"
+    },
+    {
+      "file": "finding-retained-by-populated.json",
+      "schema": "contract/report.schema.json",
+      "constraint": "maxItems",
+      "instance_path": "/findings/0/retained_by",
+      "violates": "a reported finding names an exemption class, which only a retained-symbol listing does"
+    },
+    {
+      "file": "finding-symbol-kind-outside-vocabulary.json",
+      "schema": "contract/finding.schema.json",
+      "constraint": "enum",
+      "instance_path": "/symbol/kind",
+      "violates": "the symbol kind is a word the closed vocabulary does not carry"
+    },
+    {
+      "file": "liveness-relation-on-a-configured-declaration.json",
+      "schema": "contract/finding.schema.json",
+      "constraint": "not",
+      "instance_path": "",
+      "violates": "a finding about a configured declaration carries a liveness relation, which only a finding about a declaration carries"
+    },
+    {
+      "file": "liveness-relation-on-a-configured-root.json",
+      "schema": "contract/finding.schema.json",
+      "constraint": "not",
+      "instance_path": "",
+      "violates": "a finding about a configured root carries a liveness relation, which only a finding about a declaration carries"
+    },
+    {
+      "file": "liveness-relation-on-a-stale-edge.json",
+      "schema": "contract/finding.schema.json",
+      "constraint": "not",
+      "instance_path": "",
+      "violates": "a finding about a declared cross-language edge carries a liveness relation, which only a finding about a declaration carries"
+    },
+    {
+      "file": "liveness-relation-on-an-unused-parameter.json",
+      "schema": "contract/finding.schema.json",
+      "constraint": "not",
+      "instance_path": "",
+      "violates": "a finding about a parameter carries a liveness relation, which only a finding about a declaration carries"
+    },
+    {
+      "file": "message-ends-with-full-stop.json",
+      "schema": "contract/report.schema.json",
+      "constraint": "pattern",
+      "instance_path": "/findings/0/message",
+      "violates": "the message ends with a full stop, so a consumer cannot append a clause to it"
+    },
+    {
+      "file": "position-column-zero.json",
+      "schema": "contract/report.schema.json",
+      "constraint": "minimum",
+      "instance_path": "/findings/0/position/column",
+      "violates": "a position column is zero, and a column is counted from one"
+    },
+    {
+      "file": "report-analyzed-without-kind.json",
+      "schema": "contract/report.schema.json",
+      "constraint": "required",
+      "instance_path": "/target",
+      "violates": "a report of an analyzed language omits the target kind"
+    },
+    {
+      "file": "report-configuration-mixed-shape.json",
+      "schema": "contract/report.schema.json",
+      "constraint": "oneOf",
+      "instance_path": "/configurations/0",
+      "violates": "a configuration the analysis ran carries the members of both shapes, a platform and a project, and an entry is one shape or the other"
+    },
+    {
+      "file": "report-convention-name-not-a-word-list.json",
+      "schema": "contract/report.schema.json",
+      "constraint": "pattern",
+      "instance_path": "/conventions_applied/0/name",
+      "violates": "the applied convention row's name is not lowercase words joined by hyphens, so the configuration cannot spell it to disable the row"
+    },
+    {
+      "file": "report-note-kind-outside-vocabulary.json",
+      "schema": "contract/report.schema.json",
+      "constraint": "enum",
+      "instance_path": "/notes/0/kind",
+      "violates": "the note's kind is outside the closed set of notes the report carries"
+    },
+    {
+      "file": "report-type-error-skip-line-zero.json",
+      "schema": "contract/report.schema.json",
+      "constraint": "minimum",
+      "instance_path": "/type_error_skips/0/line",
+      "violates": "the type-error skip names line 0, and lines are counted from 1"
+    },
+    {
+      "file": "report-unanswered-questions-zero.json",
+      "schema": "contract/report.schema.json",
+      "constraint": "minimum",
+      "instance_path": "/unanswered_questions/0/questions",
+      "violates": "the entry counts no unanswered question, and a configuration whose every question was answered has no entry"
+    },
+    {
+      "file": "report-unknown-member.json",
+      "schema": "contract/report.schema.json",
+      "constraint": "additionalProperties",
+      "instance_path": "",
+      "violates": "the envelope carries a member the schema does not declare"
+    },
+    {
+      "file": "reporters-max-findings-above-maximum.json",
+      "schema": "contract/config.schema.json",
+      "constraint": "maximum",
+      "instance_path": "/reporters/max_findings",
+      "violates": "the most findings a rendering prints is one above the largest integer every JSON reader holds exactly"
+    },
+    {
+      "file": "scope-consumer-role-target.json",
+      "schema": "contract/scope.schema.json",
+      "constraint": "enum",
+      "instance_path": "/consumers/0/role",
+      "violates": "a module the document places among the consumers declares the target's role, so the document contradicts itself about which module the analysis reports on"
+    },
+    {
+      "file": "scope-key-case-variant.json",
+      "schema": "contract/scope.schema.json",
+      "constraint": "additionalProperties",
+      "instance_path": "",
+      "violates": "the scope spells a declared key in another case, and the closed key list compares keys as bytes, so the spelling names no declared key"
+    },
+    {
+      "file": "scope-target-absent.json",
+      "schema": "contract/scope.schema.json",
+      "constraint": "required",
+      "instance_path": "",
+      "violates": "the scope names consumers and no target, so the analysis has nothing to report on"
+    },
+    {
+      "file": "scope-target-id-empty.json",
+      "schema": "contract/scope.schema.json",
+      "constraint": "minLength",
+      "instance_path": "/target/id",
+      "violates": "the target's name is empty, which names no module; a document that leaves the name to the load omits the member"
+    },
+    {
+      "file": "scope-target-id-null.json",
+      "schema": "contract/scope.schema.json",
+      "constraint": "type",
+      "instance_path": "/target/id",
+      "violates": "the target's name is null rather than a string; a document that leaves the name to the load omits the member"
+    },
+    {
+      "file": "scope-target-path-empty.json",
+      "schema": "contract/scope.schema.json",
+      "constraint": "minLength",
+      "instance_path": "/target/path",
+      "violates": "the target's path is empty, so it names no directory to load"
+    },
+    {
+      "file": "scope-unknown-member.json",
+      "schema": "contract/scope.schema.json",
+      "constraint": "additionalProperties",
+      "instance_path": "",
+      "violates": "the scope carries a member the closed key list does not declare"
+    },
+    {
+      "file": "scope-workspace-not-a-string.json",
+      "schema": "contract/scope.schema.json",
+      "constraint": "type",
+      "instance_path": "/workspace",
+      "violates": "the workspace member is a Boolean rather than the path of a workspace file"
+    },
+    {
+      "file": "severity-key-of-a-fixed-kind.json",
+      "schema": "contract/config.schema.json",
+      "constraint": "propertyNames",
+      "instance_path": "/severity",
+      "violates": "a severity is set for a kind whose severity the Contract fixes, and only a kind the Contract leaves configurable takes one"
+    },
+    {
+      "file": "stale-suppression-code-not-ds1703.json",
+      "schema": "contract/report.schema.json",
+      "constraint": "const",
+      "instance_path": "/stale_suppressions/0/code",
+      "violates": "a stale-suppression record names another code, and the kind is fixed"
+    },
+    {
+      "file": "target-kind-language-left-out.json",
+      "schema": "contract/config.schema.json",
+      "constraint": "oneOf",
+      "instance_path": "/target/kind",
+      "violates": "a target kind written per language leaves the TypeScript code out, and a kind is never defaulted"
+    },
+    {
+      "file": "target-kind-mixed-without-language-kinds.json",
+      "schema": "contract/report.schema.json",
+      "constraint": "required",
+      "instance_path": "/target",
+      "violates": "the target kind is mixed and the target names no kind for each language"
+    },
+    {
+      "file": "target-language-kinds-beside-one-kind.json",
+      "schema": "contract/report.schema.json",
+      "constraint": "not",
+      "instance_path": "/target",
+      "violates": "the target names one kind for every language and a kind for each language as well"
+    },
+    {
+      "file": "target-root-absolute.json",
+      "schema": "contract/report.schema.json",
+      "constraint": "pattern",
+      "instance_path": "/target/root",
+      "violates": "the target root is an absolute path, which two machines would not write alike"
+    },
+    {
+      "file": "ts-injection-registration-unknown-member.json",
+      "schema": "contract/config.schema.json",
+      "constraint": "oneOf",
+      "instance_path": "/js/injection_registrations/0",
+      "violates": "a registration entry carries a member none of the three declaration shapes declares, so it names no declaration"
+    },
+    {
+      "file": "ts-lifecycle-contract-framework-name.json",
+      "schema": "contract/config.schema.json",
+      "constraint": "additionalProperties",
+      "instance_path": "/js/lifecycle_contracts/0",
+      "violates": "a lifecycle contract names its framework by a name, and a contract states its framework by the declarations that make a class a component"
+    },
+    {
+      "file": "ts-lifecycle-contract-no-component-route.json",
+      "schema": "contract/config.schema.json",
+      "constraint": "anyOf",
+      "instance_path": "/js/lifecycle_contracts/0",
+      "violates": "a lifecycle contract names no declaration and no base class that makes a class a component, so it retains nothing"
+    },
+    {
+      "file": "ts-serializer-unknown-member.json",
+      "schema": "contract/config.schema.json",
+      "constraint": "oneOf",
+      "instance_path": "/js/serializers/0",
+      "violates": "a serializer entry carries a member none of the three declaration shapes declares, so it names no declaration"
+    }
+  ]
+}

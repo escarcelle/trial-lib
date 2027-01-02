@@ -1,0 +1,332 @@
+{
+  "js": {
+    "edges": [
+      {
+        "from": "js://@example/target/clock.test.ts#",
+        "to": "js://@example/target/clock.test.ts#testClock",
+        "kind": "requires",
+        "tier": "caller",
+        "reason": "exports"
+      },
+      {
+        "from": "js://@example/target/clock.test.ts#",
+        "to": "js://@example/target/clock.ts#",
+        "kind": "runtime",
+        "use": "other",
+        "tier": "caller",
+        "reason": "reference",
+        "test": true
+      },
+      {
+        "from": "js://@example/target/clock.test.ts#testClock",
+        "to": "js://@example/target/clock.test.ts#",
+        "kind": "requires",
+        "tier": "caller",
+        "reason": "file-declaration"
+      },
+      {
+        "from": "js://@example/target/clock.test.ts#testClock",
+        "to": "js://@example/target/clock.ts#",
+        "kind": "requires",
+        "use": "other",
+        "tier": "caller",
+        "reason": "file-reference",
+        "test": true
+      },
+      {
+        "from": "js://@example/target/clock.test.ts#testClock",
+        "to": "js://@example/target/clock.ts#fixedNow",
+        "kind": "runtime",
+        "use": "read",
+        "tier": "caller",
+        "reason": "reference",
+        "test": true
+      },
+      {
+        "from": "js://@example/target/clock.test.ts#testClock",
+        "to": "js://@example/target/clock.ts#now",
+        "kind": "runtime",
+        "use": "call",
+        "tier": "caller",
+        "reason": "reference",
+        "test": true
+      },
+      {
+        "from": "js://@example/target/clock.ts#",
+        "to": "js://@example/target/clock.ts#fixedNow",
+        "kind": "requires",
+        "tier": "caller",
+        "reason": "exports"
+      },
+      {
+        "from": "js://@example/target/clock.ts#",
+        "to": "js://@example/target/clock.ts#now",
+        "kind": "requires",
+        "tier": "caller",
+        "reason": "exports"
+      },
+      {
+        "from": "js://@example/target/clock.ts#",
+        "to": "js://@example/target/clock.ts#stale",
+        "kind": "requires",
+        "tier": "caller",
+        "reason": "exports"
+      },
+      {
+        "from": "js://@example/target/clock.ts#deadOnly",
+        "to": "js://@example/target/clock.ts#",
+        "kind": "requires",
+        "tier": "caller",
+        "reason": "file-declaration"
+      },
+      {
+        "from": "js://@example/target/clock.ts#fixedNow",
+        "to": "js://@example/target/clock.ts#",
+        "kind": "requires",
+        "tier": "caller",
+        "reason": "file-declaration"
+      },
+      {
+        "from": "js://@example/target/clock.ts#now",
+        "to": "js://@example/target/clock.ts#",
+        "kind": "requires",
+        "tier": "caller",
+        "reason": "file-declaration"
+      },
+      {
+        "from": "js://@example/target/clock.ts#stale",
+        "to": "js://@example/target/clock.ts#",
+        "kind": "requires",
+        "tier": "caller",
+        "reason": "file-declaration"
+      },
+      {
+        "from": "js://@example/target/clock.ts#stale",
+        "to": "js://@example/target/clock.ts#deadOnly",
+        "kind": "runtime",
+        "use": "read",
+        "tier": "caller",
+        "reason": "reference"
+      },
+      {
+        "from": "js://@example/target/clock.ts#stale",
+        "to": "js://@example/target/clock.ts#fixedNow",
+        "kind": "runtime",
+        "use": "read",
+        "tier": "caller",
+        "reason": "reference"
+      },
+      {
+        "from": "js://@example/target/main.ts#",
+        "to": "js://@example/target/clock.ts#",
+        "kind": "requires",
+        "use": "other",
+        "tier": "caller",
+        "reason": "file-reference"
+      },
+      {
+        "from": "js://@example/target/main.ts#",
+        "to": "js://@example/target/clock.ts#",
+        "kind": "runtime",
+        "use": "other",
+        "tier": "caller",
+        "reason": "reference"
+      },
+      {
+        "from": "js://@example/target/main.ts#",
+        "to": "js://@example/target/clock.ts#now",
+        "kind": "runtime",
+        "use": "call",
+        "tier": "caller",
+        "reason": "reference"
+      }
+    ],
+    "roots": [
+      {
+        "ref": "js://@example/target/clock.test.ts#",
+        "reason": "test-runner",
+        "tier": "caller",
+        "caller": "observed",
+        "gives": [
+          "reached",
+          "used",
+          "escaped"
+        ]
+      },
+      {
+        "ref": "js://@example/target/clock.test.ts#",
+        "reason": "test-runner",
+        "tier": "caller",
+        "caller": "observed",
+        "gives": [
+          "test"
+        ]
+      },
+      {
+        "ref": "js://@example/target/clock.test.ts#fixedNow:import",
+        "reason": "import-read",
+        "tier": "caller",
+        "caller": "observed",
+        "gives": [
+          "reached"
+        ]
+      },
+      {
+        "ref": "js://@example/target/clock.test.ts#now:import",
+        "reason": "import-read",
+        "tier": "caller",
+        "caller": "observed",
+        "gives": [
+          "reached"
+        ]
+      },
+      {
+        "ref": "js://@example/target/clock.test.ts#testClock",
+        "reason": "test-runner",
+        "tier": "caller",
+        "caller": "observed",
+        "gives": [
+          "test"
+        ]
+      },
+      {
+        "ref": "js://@example/target/clock.ts#",
+        "reason": "test-reference",
+        "tier": "caller",
+        "caller": "observed",
+        "gives": [
+          "test"
+        ]
+      },
+      {
+        "ref": "js://@example/target/clock.ts#fixedNow",
+        "reason": "test-reference",
+        "tier": "caller",
+        "caller": "observed",
+        "gives": [
+          "test"
+        ]
+      },
+      {
+        "ref": "js://@example/target/clock.ts#now",
+        "reason": "test-reference",
+        "tier": "caller",
+        "caller": "observed",
+        "gives": [
+          "test"
+        ]
+      },
+      {
+        "ref": "js://@example/target/main.ts#",
+        "reason": "manifest-entry",
+        "tier": "caller",
+        "caller": "observed",
+        "gives": [
+          "reached",
+          "used",
+          "escaped"
+        ]
+      },
+      {
+        "ref": "js://@example/target/main.ts#now:import",
+        "reason": "import-read",
+        "tier": "caller",
+        "caller": "observed",
+        "gives": [
+          "reached"
+        ]
+      }
+    ],
+    "candidates": [
+      {
+        "ref": "js://@example/target/clock.test.ts#",
+        "code": "PT1602"
+      },
+      {
+        "ref": "js://@example/target/clock.test.ts#fixedNow:import",
+        "code": "PT1004"
+      },
+      {
+        "ref": "js://@example/target/clock.test.ts#now:import",
+        "code": "PT1004"
+      },
+      {
+        "ref": "js://@example/target/clock.test.ts#testClock",
+        "code": "PT1001"
+      },
+      {
+        "ref": "js://@example/target/clock.test.ts#testClock",
+        "code": "PT1103"
+      },
+      {
+        "ref": "js://@example/target/clock.ts#",
+        "code": "PT1602"
+      },
+      {
+        "ref": "js://@example/target/clock.ts#deadOnly",
+        "code": "PT1002"
+      },
+      {
+        "ref": "js://@example/target/clock.ts#deadOnly",
+        "code": "PT1102"
+      },
+      {
+        "ref": "js://@example/target/clock.ts#fixedNow",
+        "code": "PT1001"
+      },
+      {
+        "ref": "js://@example/target/clock.ts#fixedNow",
+        "code": "PT1102"
+      },
+      {
+        "ref": "js://@example/target/clock.ts#now",
+        "code": "PT1001"
+      },
+      {
+        "ref": "js://@example/target/clock.ts#now",
+        "code": "PT1102"
+      },
+      {
+        "ref": "js://@example/target/clock.ts#stale",
+        "code": "PT1001"
+      },
+      {
+        "ref": "js://@example/target/clock.ts#stale",
+        "code": "PT1102"
+      },
+      {
+        "ref": "js://@example/target/main.ts#",
+        "code": "PT1602"
+      },
+      {
+        "ref": "js://@example/target/main.ts#now:import",
+        "code": "PT1004"
+      }
+    ],
+    "coverage": [
+      {
+        "subject": "clock.test.ts",
+        "configuration": "tsconfig.json",
+        "state": "loaded"
+      },
+      {
+        "subject": "clock.ts",
+        "configuration": "tsconfig.json",
+        "state": "loaded"
+      },
+      {
+        "subject": "main.ts",
+        "configuration": "tsconfig.json",
+        "state": "loaded"
+      }
+    ],
+    "live": [
+      "js://@example/target/clock.test.ts#testClock",
+      "js://@example/target/clock.ts#fixedNow"
+    ],
+    "dead": [
+      "js://@example/target/clock.ts#deadOnly",
+      "js://@example/target/clock.ts#stale"
+    ]
+  }
+}

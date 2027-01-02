@@ -1,0 +1,21 @@
+{
+  "description": "A tree holding JavaScript sources and a manifest but no compiler configuration puts TypeScript in scope, because a file one of the TypeScript row's extensions names puts it in scope without a marker, as its front end forms a program from such files.",
+  "products": [
+    "potence"
+  ],
+  "argv": [
+    "print-languages",
+    "--target=@TARGET@"
+  ],
+  "expect": {
+    "exit": 0,
+    "stdout_json": {
+      "languages": [
+        {
+          "language": "js",
+          "provenance": "detected"
+        }
+      ]
+    }
+  }
+}

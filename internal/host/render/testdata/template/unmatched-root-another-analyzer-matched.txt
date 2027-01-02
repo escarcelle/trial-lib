@@ -1,0 +1,4 @@
+analyzer potence 1.0.0
+potence.json:1:1 PT9004 unmatched-root deny go
+potence.json:1:1 PT9004 unmatched-root deny js
+2 findings, 0 stale, 0 omitted

@@ -1,0 +1,336 @@
+{
+  "js": {
+    "edges": [
+      {
+        "from": "js://@example/target/main.ts#",
+        "to": "js://@example/target/shims.d.ts#",
+        "kind": "requires",
+        "use": "other",
+        "tier": "caller",
+        "reason": "file-reference"
+      },
+      {
+        "from": "js://@example/target/main.ts#",
+        "to": "js://@example/target/shims.d.ts#'virtual:icons'",
+        "kind": "runtime",
+        "use": "read",
+        "tier": "caller",
+        "reason": "reference"
+      },
+      {
+        "from": "js://@example/target/main.ts#",
+        "to": "js://@example/target/shims.d.ts#'virtual:icons'.count",
+        "kind": "runtime",
+        "use": "read",
+        "tier": "caller",
+        "reason": "reference"
+      },
+      {
+        "from": "js://@example/target/main.ts#",
+        "to": "js://@example/target/shims.d.ts#'virtual:theme'",
+        "kind": "runtime",
+        "use": "read",
+        "tier": "caller",
+        "reason": "reference"
+      },
+      {
+        "from": "js://@example/target/main.ts#",
+        "to": "js://@example/target/shims.d.ts#'virtual:theme'.version",
+        "kind": "runtime",
+        "use": "read",
+        "tier": "caller",
+        "reason": "reference"
+      },
+      {
+        "from": "js://@example/target/shims.d.ts#'virtual:icons'",
+        "to": "js://@example/target/shims.d.ts#",
+        "kind": "requires",
+        "tier": "caller",
+        "reason": "file-declaration"
+      },
+      {
+        "from": "js://@example/target/shims.d.ts#'virtual:icons'",
+        "to": "js://@example/target/shims.d.ts#'virtual:icons'.count",
+        "kind": "requires",
+        "tier": "caller",
+        "reason": "exports"
+      },
+      {
+        "from": "js://@example/target/shims.d.ts#'virtual:icons'",
+        "to": "js://@example/target/shims.d.ts#'virtual:icons'.default:alias",
+        "kind": "requires",
+        "tier": "caller",
+        "reason": "exports"
+      },
+      {
+        "from": "js://@example/target/shims.d.ts#'virtual:icons'.count",
+        "to": "js://@example/target/shims.d.ts#",
+        "kind": "requires",
+        "tier": "caller",
+        "reason": "file-declaration"
+      },
+      {
+        "from": "js://@example/target/shims.d.ts#'virtual:icons'.count",
+        "to": "js://@example/target/shims.d.ts#'virtual:icons'",
+        "kind": "runtime",
+        "use": "read",
+        "tier": "caller",
+        "reason": "reference"
+      },
+      {
+        "from": "js://@example/target/shims.d.ts#'virtual:icons'.count",
+        "to": "js://@example/target/shims.d.ts#'virtual:icons'.icons",
+        "kind": "runtime",
+        "use": "read",
+        "tier": "caller",
+        "reason": "reference"
+      },
+      {
+        "from": "js://@example/target/shims.d.ts#'virtual:icons'.default:alias",
+        "to": "js://@example/target/shims.d.ts#",
+        "kind": "requires",
+        "tier": "caller",
+        "reason": "file-declaration"
+      },
+      {
+        "from": "js://@example/target/shims.d.ts#'virtual:icons'.default:alias",
+        "to": "js://@example/target/shims.d.ts#'virtual:icons'",
+        "kind": "runtime",
+        "use": "read",
+        "tier": "caller",
+        "reason": "reference"
+      },
+      {
+        "from": "js://@example/target/shims.d.ts#'virtual:icons'.default:alias",
+        "to": "js://@example/target/shims.d.ts#'virtual:icons'.icons",
+        "kind": "runtime",
+        "use": "read",
+        "tier": "caller",
+        "reason": "reference"
+      },
+      {
+        "from": "js://@example/target/shims.d.ts#'virtual:icons'.icons",
+        "to": "js://@example/target/shims.d.ts#",
+        "kind": "requires",
+        "tier": "caller",
+        "reason": "file-declaration"
+      },
+      {
+        "from": "js://@example/target/shims.d.ts#'virtual:theme'",
+        "to": "js://@example/target/shims.d.ts#",
+        "kind": "requires",
+        "tier": "caller",
+        "reason": "file-declaration"
+      },
+      {
+        "from": "js://@example/target/shims.d.ts#'virtual:theme'",
+        "to": "js://@example/target/shims.d.ts#'virtual:theme'.default:alias",
+        "kind": "requires",
+        "tier": "caller",
+        "reason": "exports"
+      },
+      {
+        "from": "js://@example/target/shims.d.ts#'virtual:theme'",
+        "to": "js://@example/target/shims.d.ts#'virtual:theme'.version",
+        "kind": "requires",
+        "tier": "caller",
+        "reason": "exports"
+      },
+      {
+        "from": "js://@example/target/shims.d.ts#'virtual:theme'.default:alias",
+        "to": "js://@example/target/shims.d.ts#",
+        "kind": "requires",
+        "tier": "caller",
+        "reason": "file-declaration"
+      },
+      {
+        "from": "js://@example/target/shims.d.ts#'virtual:theme'.default:alias",
+        "to": "js://@example/target/shims.d.ts#'virtual:theme'",
+        "kind": "runtime",
+        "use": "read",
+        "tier": "caller",
+        "reason": "reference"
+      },
+      {
+        "from": "js://@example/target/shims.d.ts#'virtual:theme'.default:alias",
+        "to": "js://@example/target/shims.d.ts#'virtual:theme'.theme",
+        "kind": "runtime",
+        "use": "read",
+        "tier": "caller",
+        "reason": "reference"
+      },
+      {
+        "from": "js://@example/target/shims.d.ts#'virtual:theme'.theme",
+        "to": "js://@example/target/shims.d.ts#",
+        "kind": "requires",
+        "tier": "caller",
+        "reason": "file-declaration"
+      },
+      {
+        "from": "js://@example/target/shims.d.ts#'virtual:theme'.version",
+        "to": "js://@example/target/shims.d.ts#",
+        "kind": "requires",
+        "tier": "caller",
+        "reason": "file-declaration"
+      },
+      {
+        "from": "js://@example/target/shims.d.ts#'virtual:theme'.version",
+        "to": "js://@example/target/shims.d.ts#'virtual:theme'",
+        "kind": "runtime",
+        "use": "read",
+        "tier": "caller",
+        "reason": "reference"
+      },
+      {
+        "from": "js://@example/target/shims.d.ts#'virtual:theme'.version",
+        "to": "js://@example/target/shims.d.ts#'virtual:theme'.theme",
+        "kind": "runtime",
+        "use": "read",
+        "tier": "caller",
+        "reason": "reference"
+      }
+    ],
+    "roots": [
+      {
+        "ref": "js://@example/target/main.ts#",
+        "reason": "manifest-entry",
+        "tier": "caller",
+        "caller": "observed",
+        "gives": [
+          "reached",
+          "used",
+          "escaped"
+        ]
+      },
+      {
+        "ref": "js://@example/target/main.ts#count:import",
+        "reason": "import-read",
+        "tier": "caller",
+        "caller": "observed",
+        "gives": [
+          "reached"
+        ]
+      },
+      {
+        "ref": "js://@example/target/main.ts#version:import",
+        "reason": "import-read",
+        "tier": "caller",
+        "caller": "observed",
+        "gives": [
+          "reached"
+        ]
+      },
+      {
+        "ref": "js://@example/target/shims.d.ts#",
+        "reason": "held-by-inclusion",
+        "tier": "caller",
+        "caller": "observed",
+        "gives": [
+          "evaluated"
+        ]
+      }
+    ],
+    "candidates": [
+      {
+        "ref": "js://@example/target/main.ts#",
+        "code": "PT1602"
+      },
+      {
+        "ref": "js://@example/target/main.ts#count:import",
+        "code": "PT1004"
+      },
+      {
+        "ref": "js://@example/target/main.ts#version:import",
+        "code": "PT1004"
+      },
+      {
+        "ref": "js://@example/target/shims.d.ts#",
+        "code": "PT1602"
+      },
+      {
+        "ref": "js://@example/target/shims.d.ts#'virtual:icons'",
+        "code": "PT1002"
+      },
+      {
+        "ref": "js://@example/target/shims.d.ts#'virtual:icons'",
+        "code": "PT1102"
+      },
+      {
+        "ref": "js://@example/target/shims.d.ts#'virtual:icons'.count",
+        "code": "PT1001"
+      },
+      {
+        "ref": "js://@example/target/shims.d.ts#'virtual:icons'.count",
+        "code": "PT1102"
+      },
+      {
+        "ref": "js://@example/target/shims.d.ts#'virtual:icons'.default:alias",
+        "code": "PT1001"
+      },
+      {
+        "ref": "js://@example/target/shims.d.ts#'virtual:icons'.default:alias",
+        "code": "PT1102"
+      },
+      {
+        "ref": "js://@example/target/shims.d.ts#'virtual:icons'.icons",
+        "code": "PT1002"
+      },
+      {
+        "ref": "js://@example/target/shims.d.ts#'virtual:icons'.icons",
+        "code": "PT1102"
+      },
+      {
+        "ref": "js://@example/target/shims.d.ts#'virtual:theme'",
+        "code": "PT1002"
+      },
+      {
+        "ref": "js://@example/target/shims.d.ts#'virtual:theme'",
+        "code": "PT1102"
+      },
+      {
+        "ref": "js://@example/target/shims.d.ts#'virtual:theme'.default:alias",
+        "code": "PT1001"
+      },
+      {
+        "ref": "js://@example/target/shims.d.ts#'virtual:theme'.default:alias",
+        "code": "PT1102"
+      },
+      {
+        "ref": "js://@example/target/shims.d.ts#'virtual:theme'.theme",
+        "code": "PT1002"
+      },
+      {
+        "ref": "js://@example/target/shims.d.ts#'virtual:theme'.theme",
+        "code": "PT1102"
+      },
+      {
+        "ref": "js://@example/target/shims.d.ts#'virtual:theme'.version",
+        "code": "PT1001"
+      },
+      {
+        "ref": "js://@example/target/shims.d.ts#'virtual:theme'.version",
+        "code": "PT1102"
+      }
+    ],
+    "coverage": [
+      {
+        "subject": "main.ts",
+        "configuration": "tsconfig.json",
+        "state": "loaded"
+      },
+      {
+        "subject": "shims.d.ts",
+        "configuration": "tsconfig.json",
+        "state": "loaded"
+      }
+    ],
+    "live": [
+      "js://@example/target/shims.d.ts#'virtual:icons'.count",
+      "js://@example/target/shims.d.ts#'virtual:theme'.version"
+    ],
+    "dead": [
+      "js://@example/target/shims.d.ts#'virtual:icons'.default:alias",
+      "js://@example/target/shims.d.ts#'virtual:theme'.default:alias"
+    ]
+  }
+}

@@ -1,0 +1,36 @@
+{
+  "name": "overloaded-function-reaching-a-position",
+  "description": "An overloaded function passed for a function-typed parameter reaches it through every one of its overloads, so each member of the values the position passes it that any overload's parameter declares is read, and a member no overload declares is reported.",
+  "languages": [
+    "js"
+  ],
+  "target_kind": "application",
+  "disabled_exemptions": [
+    {
+      "class": "serialization-contract",
+      "reason": "Isolates PT1003, PT1301; serialization-contract's open retention is pinned by its own fixtures."
+    }
+  ],
+  "expect": [
+    {
+      "symbol": "Key.order",
+      "report": "PT1003",
+      "confidence": "certain",
+      "reachability_class": "certain"
+    },
+    {
+      "symbol": "Tab.order",
+      "report": "none"
+    },
+    {
+      "symbol": "Tab.title",
+      "report": "PT1301",
+      "confidence": "certain",
+      "reachability_class": "certain",
+      "symbol_kind": "type-member"
+    }
+  ],
+  "witnesses": [
+    { "live": "Tab.order", "dead": "Key.order", "reason": { "root_class": "manifest-entry" } }
+  ]
+}

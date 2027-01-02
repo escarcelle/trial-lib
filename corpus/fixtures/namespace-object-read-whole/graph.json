@@ -1,0 +1,244 @@
+{
+  "js": {
+    "edges": [
+      {
+        "from": "js://@example/target/decoders.ts#",
+        "to": "js://@example/target/decoders.ts#decodeA",
+        "kind": "requires",
+        "tier": "caller",
+        "reason": "exports"
+      },
+      {
+        "from": "js://@example/target/decoders.ts#",
+        "to": "js://@example/target/decoders.ts#decodeB",
+        "kind": "requires",
+        "tier": "caller",
+        "reason": "exports"
+      },
+      {
+        "from": "js://@example/target/decoders.ts#decodeA",
+        "to": "js://@example/target/decoders.ts#",
+        "kind": "requires",
+        "tier": "caller",
+        "reason": "file-declaration"
+      },
+      {
+        "from": "js://@example/target/decoders.ts#decodeB",
+        "to": "js://@example/target/decoders.ts#",
+        "kind": "requires",
+        "tier": "caller",
+        "reason": "file-declaration"
+      },
+      {
+        "from": "js://@example/target/main.ts#",
+        "to": "js://@example/target/decoders.ts#",
+        "kind": "requires",
+        "use": "other",
+        "tier": "caller",
+        "reason": "file-reference"
+      },
+      {
+        "from": "js://@example/target/main.ts#",
+        "to": "js://@example/target/decoders.ts#",
+        "kind": "runtime",
+        "use": "other",
+        "tier": "caller",
+        "reason": "reference"
+      },
+      {
+        "from": "js://@example/target/main.ts#",
+        "to": "js://@example/target/decoders.ts#",
+        "kind": "runtime",
+        "use": "read",
+        "tier": "caller",
+        "reason": "reference"
+      },
+      {
+        "from": "js://@example/target/main.ts#",
+        "to": "js://@example/target/decoders.ts#decodeA",
+        "kind": "runtime",
+        "use": "read",
+        "tier": "caller",
+        "reason": "reference"
+      },
+      {
+        "from": "js://@example/target/main.ts#",
+        "to": "js://@example/target/decoders.ts#decodeB",
+        "kind": "runtime",
+        "use": "read",
+        "tier": "caller",
+        "reason": "reference"
+      },
+      {
+        "from": "js://@example/target/main.ts#",
+        "to": "js://@example/target/named.ts#",
+        "kind": "requires",
+        "use": "other",
+        "tier": "caller",
+        "reason": "file-reference"
+      },
+      {
+        "from": "js://@example/target/main.ts#",
+        "to": "js://@example/target/named.ts#",
+        "kind": "runtime",
+        "use": "other",
+        "tier": "caller",
+        "reason": "reference"
+      },
+      {
+        "from": "js://@example/target/main.ts#",
+        "to": "js://@example/target/named.ts#",
+        "kind": "runtime",
+        "use": "read",
+        "tier": "caller",
+        "reason": "reference"
+      },
+      {
+        "from": "js://@example/target/main.ts#",
+        "to": "js://@example/target/named.ts#used",
+        "kind": "runtime",
+        "use": "call",
+        "tier": "caller",
+        "reason": "reference"
+      },
+      {
+        "from": "js://@example/target/named.ts#",
+        "to": "js://@example/target/named.ts#spare",
+        "kind": "requires",
+        "tier": "caller",
+        "reason": "exports"
+      },
+      {
+        "from": "js://@example/target/named.ts#",
+        "to": "js://@example/target/named.ts#used",
+        "kind": "requires",
+        "tier": "caller",
+        "reason": "exports"
+      },
+      {
+        "from": "js://@example/target/named.ts#spare",
+        "to": "js://@example/target/named.ts#",
+        "kind": "requires",
+        "tier": "caller",
+        "reason": "file-declaration"
+      },
+      {
+        "from": "js://@example/target/named.ts#used",
+        "to": "js://@example/target/named.ts#",
+        "kind": "requires",
+        "tier": "caller",
+        "reason": "file-declaration"
+      }
+    ],
+    "roots": [
+      {
+        "ref": "js://@example/target/main.ts#",
+        "reason": "manifest-entry",
+        "tier": "caller",
+        "caller": "observed",
+        "gives": [
+          "reached",
+          "used",
+          "escaped"
+        ]
+      },
+      {
+        "ref": "js://@example/target/main.ts#decoders:import",
+        "reason": "import-read",
+        "tier": "caller",
+        "caller": "observed",
+        "gives": [
+          "reached"
+        ]
+      },
+      {
+        "ref": "js://@example/target/main.ts#named:import",
+        "reason": "import-read",
+        "tier": "caller",
+        "caller": "observed",
+        "gives": [
+          "reached"
+        ]
+      }
+    ],
+    "candidates": [
+      {
+        "ref": "js://@example/target/decoders.ts#",
+        "code": "PT1602"
+      },
+      {
+        "ref": "js://@example/target/decoders.ts#decodeA",
+        "code": "PT1001"
+      },
+      {
+        "ref": "js://@example/target/decoders.ts#decodeA",
+        "code": "PT1102"
+      },
+      {
+        "ref": "js://@example/target/decoders.ts#decodeB",
+        "code": "PT1001"
+      },
+      {
+        "ref": "js://@example/target/decoders.ts#decodeB",
+        "code": "PT1102"
+      },
+      {
+        "ref": "js://@example/target/main.ts#",
+        "code": "PT1602"
+      },
+      {
+        "ref": "js://@example/target/main.ts#decoders:import",
+        "code": "PT1004"
+      },
+      {
+        "ref": "js://@example/target/main.ts#named:import",
+        "code": "PT1004"
+      },
+      {
+        "ref": "js://@example/target/named.ts#",
+        "code": "PT1602"
+      },
+      {
+        "ref": "js://@example/target/named.ts#spare",
+        "code": "PT1001"
+      },
+      {
+        "ref": "js://@example/target/named.ts#spare",
+        "code": "PT1102"
+      },
+      {
+        "ref": "js://@example/target/named.ts#used",
+        "code": "PT1001"
+      },
+      {
+        "ref": "js://@example/target/named.ts#used",
+        "code": "PT1102"
+      }
+    ],
+    "coverage": [
+      {
+        "subject": "decoders.ts",
+        "configuration": "tsconfig.json",
+        "state": "loaded"
+      },
+      {
+        "subject": "main.ts",
+        "configuration": "tsconfig.json",
+        "state": "loaded"
+      },
+      {
+        "subject": "named.ts",
+        "configuration": "tsconfig.json",
+        "state": "loaded"
+      }
+    ],
+    "live": [
+      "js://@example/target/decoders.ts#decodeA",
+      "js://@example/target/decoders.ts#decodeB",
+      "js://@example/target/named.ts#used"
+    ],
+    "dead": [
+      "js://@example/target/named.ts#spare"
+    ]
+  }
+}

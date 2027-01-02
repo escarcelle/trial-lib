@@ -1,0 +1,59 @@
+package core
+
+import (
+	"slices"
+
+	"go.escarcelle.dev/potence/internal/graph"
+)
+
+// facts is every fact in graph.md's order; a factSet bit is its index here.
+var facts = graph.Facts()
+
+var nfacts = len(facts)
+
+type factSet uint16
+
+var allFacts factSet = 1<<nfacts - 1
+
+var (
+	factReached   = slices.Index(facts, graph.FactReached)
+	factTest      = slices.Index(facts, graph.FactTest)
+	factEvaluated = slices.Index(facts, graph.FactEvaluated)
+	factTestWhole = slices.Index(facts, graph.FactTestWhole)
+	factUsed      = slices.Index(facts, graph.FactUsed)
+)
+
+func setOf(fs []graph.Fact) factSet {
+	var s factSet
+	for _, f := range fs {
+		s |= 1 << slices.Index(facts, f)
+	}
+	return s
+}
+
+func (s factSet) has(f int) bool { return s&(1<<f) != 0 }
+
+// tiers is every tier, strongest first; a tier's number is its index here,
+// and none, one past the last, stands for a fact a node does not hold.
+var tiers = graph.Tiers()
+
+var (
+	tierCaller    = tierOf(graph.TierCaller)
+	tierExemption = tierOf(graph.TierExemption)
+	tierQuestion  = tierOf(graph.TierQuestion)
+	tierMark      = tierOf(graph.TierMark)
+	none          = tierOf("")
+)
+
+// tierOf is t's place in tiers, or none for a tier outside them; a
+// builder-checked tier is always one of them.
+func tierOf(t graph.Tier) uint8 {
+	var i uint8
+	for int(i) < len(tiers) && tiers[i] != t {
+		i++
+	}
+	return i
+}
+
+// hazards is every hazard; a node's hazard bit is its index here.
+var hazards = graph.Hazards()
