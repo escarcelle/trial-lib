@@ -471,7 +471,7 @@
     "cross_origin_refused": {
       "no_effect": true,
       "pre_lookup": true,
-      "remediation": "Send the request from a page served by this server's own origin.",
+      "remediation": "Send the request from a page served by this server's own origin. If the page is this server's own, enter its address in the settings, with its port.",
       "status": 403
     },
     "forwarded_proto_required": {
@@ -483,7 +483,7 @@
     "host_not_allowed": {
       "no_effect": true,
       "pre_lookup": true,
-      "remediation": "Use one of the server's configured host names.",
+      "remediation": "Use one of the server's configured host names or its IP address, or enter this name in the server's settings.",
       "status": 403
     },
     "idempotency_key_unsupported": {

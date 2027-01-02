@@ -3,21 +3,16 @@ module github.com/escarcelle/trial-lib/storewire
 go 1.27.5
 
 require (
-	github.com/escarcelle/trial-lib/core v1.0.0-dev.0
-	github.com/escarcelle/trial-lib/process/health v1.0.0-dev.0
-	github.com/escarcelle/trial-lib/outbound/httpclient v1.0.0-dev.0
-	github.com/escarcelle/trial-lib/web/httpserver v1.0.0-dev.0
-	github.com/escarcelle/trial-lib/web/httpwire v1.0.0-dev.0
-	github.com/escarcelle/trial-lib/sqlitestore v1.0.0-dev.0
+	github.com/escarcelle/trial-lib/core v0.0.0-20270102202216-d007f51d5af9
+	github.com/escarcelle/trial-lib/outbound v0.0.0-20270102202321-f37e3c47e867
+	github.com/escarcelle/trial-lib/process v0.0.0-20270102202321-f37e3c47e867
+	github.com/escarcelle/trial-lib/sqlitestore v0.0.0-20270102202437-795e30cd7022
+	github.com/escarcelle/trial-lib/web v0.0.0-20270102202437-795e30cd7022
 )
 
 require (
-	github.com/escarcelle/trial-lib/process/measure v1.0.0-dev.0 // indirect
-	github.com/escarcelle/trial-lib/outbound/proxyrule v1.0.0-dev.0 // indirect
-	github.com/escarcelle/trial-lib/web/sse v1.0.0-dev.0 // indirect
-	github.com/escarcelle/trial-lib/outbound/ssrf v1.0.0-dev.0 // indirect
-	github.com/escarcelle/trial-lib/textfold v1.0.0-dev.0 // indirect
 	github.com/dustin/go-humanize v1.1.0 // indirect
+	github.com/escarcelle/trial-lib/textfold v0.0.0-20270102202216-d007f51d5af9 // indirect
 	github.com/google/uuid v1.6.0 // indirect
 	github.com/mattn/go-isatty v0.0.24 // indirect
 	github.com/ncruces/go-strftime v1.3.0 // indirect
