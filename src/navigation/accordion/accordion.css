@@ -1,0 +1,94 @@
+/* An accordion: native <details> in one outlined box, divided by lines, the
+ * boxed form of the disclosure look, whose chevron disclosure.css draws. A
+ * section with its own menu is a .cp-accordion-section holding the details
+ * and the menu's button, which sits beside the summary and not in it, so
+ * pressing it never opens or shuts the section. */
+.cp-accordion {
+  display: grid;
+
+  /* Held to its column: anywhere lets a summary's flex item shrink below
+   * its longest word, which break-word does not, and the zero track keeps
+   * a body with a fixed min-content (a code block) from widening the box. */
+  grid-template-columns: minmax(0, 1fr);
+  overflow-wrap: anywhere;
+}
+
+.cp-accordion > :not(:first-child) {
+  border-block-start: var(--cp-line-w) solid var(--cp-line);
+}
+
+/* The title, its count and its chip wrap as whole pieces, so a narrow box
+ * puts the chip under the title rather than breaking either. The end
+ * padding keeps the chevron's room, which sits outside the flow. */
+:is(.cp-accordion, .cp-accordion-section) > details > summary {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--cp-space-1) var(--cp-space-2);
+  min-block-size: var(--cp-control-h);
+  padding-block: var(--cp-space-1);
+  padding-inline: var(--cp-space-4) calc(var(--cp-space-4) + var(--cp-icon-ui) + var(--cp-space-2));
+  border-radius: calc(var(--cp-radius-surface) - var(--cp-line-w));
+  font-weight: var(--cp-weight-medium);
+}
+
+/* A summary spans the box, so its ring is drawn inside it. */
+:is(.cp-accordion, .cp-accordion-section) > details > summary:focus-visible {
+  outline-offset: calc(-1 * var(--cp-focus-w));
+}
+
+/* The chevron ends the summary, by a wrapped title's first line and level
+ * with a menu button. */
+:is(.cp-accordion, .cp-accordion-section) > details > summary::before {
+  position: absolute;
+  inset-block-start: calc((var(--cp-control-h) - var(--cp-icon-ui)) / 2);
+  inset-inline-end: var(--cp-space-4);
+  inline-size: var(--cp-icon-ui);
+  block-size: var(--cp-icon-ui);
+  color: var(--cp-ink-muted);
+}
+
+:is(.cp-accordion, .cp-accordion-section) > details[open] > summary::before {
+  rotate: 180deg;
+}
+
+:is(.cp-accordion, .cp-accordion-section) > details > summary + * {
+  padding: 0 var(--cp-space-4) var(--cp-space-4);
+  color: var(--cp-ink-muted);
+  font-size: var(--cp-text-sm);
+  line-height: var(--cp-leading-body);
+}
+
+.cp-accordion-section {
+  --cp-accordion-menu-w: max(
+    var(--cp-hit-min),
+    calc(var(--cp-icon-ui) + 2 * var(--cp-space-2) + 2 * var(--cp-line-w))
+  );
+
+  position: relative;
+}
+
+/* 1.5rem clears the chevron and leaves a gap before it. */
+.cp-accordion-section > .cp-button {
+  position: absolute;
+  inset-block-start: calc((var(--cp-control-h) - var(--cp-control-h-sm)) / 2);
+  inset-inline-end: calc(var(--cp-space-4) + 1.5rem);
+}
+
+/* Keeps the menu button's width free before the chevron, so a long title
+ * or chip wraps short of the button instead of running under it. */
+.cp-accordion-section > details > summary {
+  padding-inline-end: calc(
+    var(--cp-space-4) + 1.5rem + var(--cp-accordion-menu-w) + var(--cp-space-2)
+  );
+}
+
+/* A link alone on its line is no inline target (WCAG 2.5.8), so an item
+ * of a tight stack in a section makes the tier's hit height, its line
+ * centred. */
+/* stylelint-disable-next-line selector-max-combinators, selector-max-compound-selectors -- a tight stack's items in a section's body */
+:is(.cp-accordion, .cp-accordion-section) > details > summary + * .cp-stack[data-gap="tight"] > li {
+  min-block-size: var(--cp-hit-min);
+  align-content: center;
+}

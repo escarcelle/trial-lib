@@ -1,0 +1,75 @@
+# testing
+
+`@escarcelle/ui/testing`
+
+Checks for an app's own tests that its screens are drawn with the design language only.
+
+An app keeps only its colour seeds, its own tones and glyphs, and its logo. Every element, class and rule a screen needs is ui's. Each check answers a list of findings, empty when the page or sheet passes, so a test asserts it equals `[]`:
+
+```ts
+import { checkCSS, checkDOM, checkSeeds } from "@escarcelle/ui/testing";
+```
+
+A finding is `{ rule, where, detail }`. `rule` is `class`, `style`, `element`, `css`, `icon` or `seed`. `where` is a node's selector, a sheet's URL or a rule's selector, and `detail` says what was found.
+
+## checkDOM, on a rendered screen
+
+`checkDOM(root, { styles, icons, authored })` walks `root`, a document, an element or a shadow root of any window, and every open shadow root under it, then the sheets of `root`'s document and of those shadow roots. It reports:
+
+- `class`: a class outside `SYSTEM_CLASSES`. A `language-<tag>` class on a `<code>` element, the mark the [HTML spec](https://html.spec.whatwg.org/multipage/text-level-semantics.html#the-code-element) gives a code element's language and the one [markdown](../content/markdown.md) writes, passes.
+- `style`: an inline property outside `STYLE_PROPERTIES`. A listed shorthand covers the longhands the running engine expands it to.
+- `element`: a custom element or an `is=` name outside `ELEMENTS`, an `iframe`, `frame`, `object`, `embed` or `fencedframe`, whose document the check does not walk into, and a `<canvas>`, since ui draws none.
+- `icon`: a `data-cp-icon` outside `ICONS`, and an `<svg>` outside ui's drawings (`.cp-qr`, `.cp-sparkline`, `.cp-state-history`, `.cp-chart`) and the app's `.cp-mark`. It also reports an inline `--cp-icon-image` on an element with no `data-cp-icon`, or whose `url()` is not the URL the app's `createIcons` resolves for that glyph. An `<svg>` is one drawing, so its shapes are not reported again.
+- `css`: a `<style>` element under `root`, a linked sheet or a dev server's injected `<style>` anywhere in the document whose file is neither ui's stylesheet nor in `styles`, and every adopted sheet, since ui adopts none.
+
+`styles` lists the app's style entries as its build names them, such as `["/src/app.css"]`, resolved against the document. Never read them from the sheets already on the page, or an extra sheet becomes an entry. ui's stylesheet needs no entry when it is loaded from `node_modules`: imported from a script, whose `<style>` a dev server names by its path through `node_modules`, or linked on the page's own origin through `node_modules/@escarcelle/ui/css/system.css`. A renamed or copied sheet, such as `/static/system.css` or a hashed build name, is an entry like any other, and a link from another origin is reported. `icons` is the option the app passes to [`createIcons`](../foundations/icons.md), `{ base }` or `{ url }`. With no `icons`, every `--cp-icon-image` is reported. A node's `where` is `tag:nth-child(n)` steps from its tree's root, continued into an open shadow root after ` >>> `. A closed shadow root is out of the check's reach.
+
+```ts
+it("draws the library screen with the design language only", () => {
+  const screen = renderLibrary(document.body);
+  expect(checkDOM(screen, { styles: ["/src/app.css"], icons: { base: "/icons/" } })).toEqual([]);
+});
+```
+
+The served page is checked once more before any script runs, since ui's modules write inline properties an app's own markup may not. `authored: true` passes only the properties marked `"app"`:
+
+```ts
+const html = await readFile("static-src/index.html", "utf8");
+const page = new DOMParser().parseFromString(html, "text/html");
+expect(checkDOM(page, { authored: true, styles: ["/src/app.css"] })).toEqual([]);
+```
+
+## The eslint plugin, over every source
+
+The checks above read what runs. An app's sources are read by [`@escarcelle/ui/eslint`](../eslint/eslint.md), which reports a class, glyph, inline style, sheet or custom element in a branch no screen test renders. An app adds that page's preset to `eslint.config.js`. The app's page, `index.html`, is read by `checkDOM` with `authored: true`.
+
+## checkCSS, on the app's stylesheet
+
+`checkCSS(css, { glyphs })` reads the app's stylesheet source, as its bundler reads it, and passes only:
+
+- `@import` of `@escarcelle/ui/css/system`, by the package name or a path through `node_modules` on the page's own origin, and a leading `@charset`.
+- A `:root` rule setting seeds in `SEED_PROPERTIES` to bare numbers ([colour](../design-colour.md#seeds)).
+- A `[data-tone="<name>"]` rule for a tone of the app's own, any name but `accent`, `neutral`, `danger`, `warning` and `success`, setting only `--cp-tone-h` and `--cp-tone-c` to bare numbers ([tones](../design-colour.md#tones)).
+- A `[data-cp-icon="<glyph>"]` rule for a glyph in `glyphs` that ui ships, setting only `--cp-icon-image` to a `url()` of the package's `icons/svg/<glyph>.svg` ([icons](../foundations/icons.md#with-no-script)).
+
+Every other rule, at-rule or `!important` is a `css` finding, with the rule's selector or at-rule name as `where`. A brace, semicolon or comment opener inside a string or a comment is no structure. An attribute selector is read as the browser reads it, quoted or not and spaced or not.
+
+## checkSeeds, on the app's colours
+
+`checkSeeds(css)` reads the same stylesheet's `:root` seeds and `[data-tone]` rules and reports, as `seed` findings, every colour they draw outside sRGB or under its contrast floor, in the light and dark themes and in both contrast modes: each family's twelve steps, the header the brand draws (the accent's, unless the app sets a brand), and each tone of the app's own, its declarations read in source order whatever its selector's spelling. A seed the app leaves out takes ui's default. A seed that is no bare number is `checkCSS`'s finding, and the default stands for it here.
+
+```ts
+const css = await readFile("static-src/src/app.css", "utf8");
+expect(checkCSS(css, { glyphs: ["telescope"] })).toEqual([]);
+expect(checkSeeds(css)).toEqual([]);
+```
+
+## The lists
+
+- `SYSTEM_CLASSES`: every class a selector of `css/system.css` names.
+- `STYLE_PROPERTIES`: each property ui's modules write inline, marked `"ui"`, and each custom property the stylesheet reads and nothing in ui declares or writes, marked `"app"`: the ones an app may set.
+- `SEED_PROPERTIES`: the seeds an app may set on `:root`.
+- `ELEMENTS`: the custom elements ui defines, none today.
+- `ICONS`: every glyph `icons/svg/` holds.
+
+They are constants generated from the stylesheet and sources of each release, so the checks read no file and match the version installed.

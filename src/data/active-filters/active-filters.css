@@ -1,0 +1,22 @@
+/* The filters in force (@escarcelle/ui/active-filters): a wrapping row of
+ * chips, each with its Remove, then Clear filters. */
+.cp-active-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--cp-space-2);
+}
+
+/* At the coarse sizes, wrapped rows sit far enough apart that the chips' remove
+ * targets, the tier's hit size around a 1.5rem button, never overlap. */
+@container style(--cp-targets: coarse) {
+  .cp-active-filters {
+    row-gap: calc(var(--cp-hit-min) - 1.5rem);
+  }
+}
+
+/* A filter's chip arrives with the page's results, not under a press here,
+ * so it does not pop in; it still shrinks away when removed. */
+.cp-active-filters > .cp-token:not([data-cp-leaving]) {
+  animation: none;
+}

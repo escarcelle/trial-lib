@@ -1,0 +1,142 @@
+/* Facts: a native <dl>, the labels muted in one column and the values in
+ * the next, in one column under 40rem as .cp-pairs stacks, or in a panel
+ * narrower than 24rem, such as a side column's card. A compared fact,
+ * data-variant="compare", holds a .cp-state word and a <small> note in its
+ * <dd>, the three in aligned columns. */
+.cp-facts {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: var(--cp-space-1) var(--cp-space-5);
+  margin: 0;
+  font-size: var(--cp-text-sm);
+}
+
+.cp-facts > dt {
+  color: var(--cp-ink-muted);
+}
+
+.cp-facts > dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+/* Facts kept past their source (markKept): muted values, the .cp-kept line
+ * after the list saying when they were true. */
+.cp-facts[data-kept] > dd {
+  color: var(--cp-ink-muted);
+}
+
+.cp-facts[data-variant="compare"] {
+  grid-template-columns: max-content auto minmax(0, 1fr);
+  gap: var(--cp-space-1) var(--cp-space-3);
+  align-items: baseline;
+}
+
+/* Each label starts a row, so a fact with no note keeps the next in line. */
+.cp-facts[data-variant="compare"] > dt {
+  grid-column: 1;
+}
+
+.cp-facts[data-variant="compare"] > dd {
+  display: contents;
+}
+
+/* The word is the fact's value, so it reads at the list's size, its glyph
+ * at a control's. */
+.cp-facts .cp-state {
+  font-size: inherit;
+}
+
+.cp-facts .cp-state > .cp-icon {
+  --cp-icon-size: var(--cp-icon-ui);
+}
+
+.cp-facts .cp-state[data-cp-state]::before {
+  inline-size: var(--cp-icon-ui);
+  block-size: var(--cp-icon-ui);
+}
+
+.cp-facts[data-variant="compare"] > dd > small {
+  color: var(--cp-ink-muted);
+  font-size: var(--cp-text-xs);
+}
+
+@media (width < 40rem) {
+  .cp-facts {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+
+  .cp-facts > dd:not(:last-child) {
+    margin-block-end: var(--cp-space-3);
+  }
+
+  /* Each label on its own line, its word and note on the next. */
+  .cp-facts[data-variant="compare"] {
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 0 var(--cp-space-3);
+  }
+
+  .cp-facts[data-variant="compare"] > dt {
+    grid-column: 1 / -1;
+  }
+
+  .cp-facts[data-variant="compare"] > dd:not(:last-child) > * {
+    margin-block-end: var(--cp-space-3);
+  }
+}
+
+/* A panel holding facts is their container, as a flush panel is a table's. */
+.cp-panel:has(> .cp-facts) {
+  container: cp-facts / inline-size;
+}
+
+@container cp-facts (width < 24rem) {
+  .cp-facts {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+
+  .cp-facts > dd:not(:last-child) {
+    margin-block-end: var(--cp-space-3);
+  }
+
+  .cp-facts[data-variant="compare"] {
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 0 var(--cp-space-3);
+  }
+
+  .cp-facts[data-variant="compare"] > dt {
+    grid-column: 1 / -1;
+  }
+
+  .cp-facts[data-variant="compare"] > dd:not(:last-child) > * {
+    margin-block-end: var(--cp-space-3);
+  }
+}
+
+/* A box named cp-facts, such as a batch report, stacks the facts it holds
+ * below 24rem as a phone does, whatever the viewport. */
+@container cp-facts (width < 24rem) {
+  .cp-facts {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+
+  .cp-facts > dd:not(:last-child) {
+    margin-block-end: var(--cp-space-3);
+  }
+
+  .cp-facts[data-variant="compare"] {
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 0 var(--cp-space-3);
+  }
+
+  .cp-facts[data-variant="compare"] > dt {
+    grid-column: 1 / -1;
+  }
+
+  .cp-facts[data-variant="compare"] > dd:not(:last-child) > * {
+    margin-block-end: var(--cp-space-3);
+  }
+}

@@ -1,0 +1,75 @@
+/* Chip: a tone's wash, its glyph and its word; colour is never alone. */
+.cp-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--cp-space-1);
+  min-block-size: min(1.375rem, var(--cp-mark-max, 1.375rem));
+  padding-inline: var(--cp-space-2);
+  border-radius: var(--cp-radius-chip);
+  background: var(--cp-tone-3);
+  color: var(--cp-tone-11);
+  font-size: var(--cp-text-xs);
+  font-weight: var(--cp-weight-medium);
+  text-wrap-style: balance;
+  max-inline-size: 100%;
+}
+
+/* In a table a chip keeps one line: a table wider than its panel scrolls
+ * inside it, so the column keeps the chip's whole width. */
+.cp-table .cp-chip {
+  white-space: nowrap;
+}
+
+.cp-header .cp-chip[data-tone="neutral"]:not([popover] *) {
+  background: var(--cp-shell-hover);
+  color: var(--cp-shell-ink);
+}
+
+/* A chip that toggles its tip, as a share legend's, is a button drawn as
+ * any chip. As specific as .cp-chip, so the forced-colours border wins. */
+:where(button).cp-chip {
+  border: 0;
+  padding-block: 0;
+  line-height: inherit;
+  letter-spacing: inherit;
+  word-spacing: inherit;
+}
+
+.cp-chip .cp-icon {
+  --cp-icon-size: min(var(--cp-icon-sm), var(--cp-mark-max, var(--cp-icon-sm)));
+}
+
+/* flashChip() sets data-cp-flash and removes it when the flash ends. The
+ * keyframes read the tone, so a chip whose tone changes mid-flash flashes
+ * its new one. */
+.cp-chip[data-cp-flash] {
+  animation:
+    cp-chip-flash 900ms var(--cp-ease-out),
+    cp-chip-pop 900ms var(--cp-ease-out);
+}
+
+@keyframes cp-chip-flash {
+  0%,
+  18% {
+    background: var(--cp-tone-9);
+    color: var(--cp-tone-on);
+  }
+}
+
+@keyframes cp-chip-pop {
+  18% {
+    scale: 1.1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cp-chip[data-cp-flash] {
+    animation: cp-chip-flash 900ms var(--cp-ease-out);
+  }
+}
+
+@media (forced-colors: active) {
+  .cp-chip {
+    border: var(--cp-line-w) solid CanvasText;
+  }
+}

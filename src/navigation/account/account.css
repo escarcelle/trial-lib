@@ -1,0 +1,37 @@
+/* The header's account button: the avatar alone, ringed in the header's
+ * ink so it stands off the bar whatever its harmony colour. The ring is
+ * its hover and its open state, so the button paints no fill. */
+.cp-button.cp-account {
+  inline-size: var(--cp-control-h);
+  block-size: var(--cp-control-h);
+  padding: 0.125rem;
+  border-radius: 50%;
+  background: transparent;
+}
+
+/* The avatar fills the button, so the button is as tall as the header's
+ * other controls on each pointer tier, and is round so its corner nests
+ * in the round button's. */
+.cp-button.cp-account > .cp-avatar {
+  inline-size: 100%;
+  block-size: 100%;
+  border-radius: 50%;
+  box-shadow: 0 0 0 2px oklch(from var(--cp-shell-ink) l c h / 70%);
+  transition: box-shadow var(--cp-dur-micro) var(--cp-ease-out);
+}
+
+.cp-account[aria-expanded="true"] > .cp-avatar {
+  box-shadow: 0 0 0 3px var(--cp-shell-ink);
+}
+
+@media (any-hover: hover) {
+  @container style(--cp-pointer: fine) {
+    .cp-button.cp-account:hover:enabled {
+      background: transparent;
+    }
+
+    .cp-account:hover > .cp-avatar {
+      box-shadow: 0 0 0 3px var(--cp-shell-ink);
+    }
+  }
+}

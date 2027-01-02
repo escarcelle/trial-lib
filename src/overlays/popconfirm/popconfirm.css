@@ -1,0 +1,12 @@
+/* A small confirmation (@escarcelle/ui/popconfirm): a question and its two
+ * answers in a .cp-popover[data-variant="panel"] by the button that asked,
+ * narrower and closer-set than a panel. After popover.css. */
+.cp-popover.cp-popconfirm {
+  inline-size: 16rem;
+  padding: var(--cp-space-3) var(--cp-space-4);
+}
+
+.cp-popconfirm p {
+  margin: 0;
+  font-size: var(--cp-text-sm);
+}
