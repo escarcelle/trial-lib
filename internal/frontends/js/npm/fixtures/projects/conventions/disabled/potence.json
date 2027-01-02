@@ -1,0 +1,13 @@
+{
+  "target": {
+    "kind": "application"
+  },
+  "js": {
+    "disabled_conventions": [
+      "next"
+    ],
+    "entry_files": [
+      "app/page.tsx"
+    ]
+  }
+}

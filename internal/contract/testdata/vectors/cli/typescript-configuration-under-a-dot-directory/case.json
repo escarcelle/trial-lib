@@ -1,0 +1,24 @@
+{
+  "description": "A compiler configuration in a directory whose name starts with a full stop puts TypeScript in scope, because the TypeScript row of languages.json skips only node_modules and .git, the directories its front end's discovery leaves unread.",
+  "products": [
+    "potence"
+  ],
+  "rename": {
+    "dot-config/tsconfig.json": ".config/tsconfig.json"
+  },
+  "argv": [
+    "print-languages",
+    "--target=@TARGET@"
+  ],
+  "expect": {
+    "exit": 0,
+    "stdout_json": {
+      "languages": [
+        {
+          "language": "js",
+          "provenance": "detected"
+        }
+      ]
+    }
+  }
+}

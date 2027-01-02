@@ -1,0 +1,29 @@
+{
+  "description": "The print-languages verb prints the plan analyze makes: a Go module that also holds JavaScript sources puts both Go and TypeScript in scope, each by its own row of languages.json, so the census names both as detected, in that file's order.",
+  "products": [
+    "potence"
+  ],
+  "rename": {
+    "go.mod.txt": "go.mod",
+    "main.go.txt": "main.go"
+  },
+  "argv": [
+    "print-languages",
+    "--target=@TARGET@"
+  ],
+  "expect": {
+    "exit": 0,
+    "stdout_json": {
+      "languages": [
+        {
+          "language": "go",
+          "provenance": "detected"
+        },
+        {
+          "language": "js",
+          "provenance": "detected"
+        }
+      ]
+    }
+  }
+}

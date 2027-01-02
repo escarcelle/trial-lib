@@ -1,0 +1,4 @@
+{
+  "target": { "kind": "application" },
+  "severity": { "PT2999": "warn" }
+}

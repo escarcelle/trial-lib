@@ -1,0 +1,7 @@
+{
+  "contract_version": "9.0.0",
+  "target": { "kind": "application" },
+  "js": {
+    "serializers": [{ "global": "structuredClone", "returns": "string" }]
+  }
+}

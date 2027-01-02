@@ -1,0 +1,87 @@
+{
+  "description": "The criteria of the cross-language edge harness. Each variant is the target tree its txtar archive holds, and every archive declares one edge pairing a Go declaration with the TypeScript declaration generated from it, a type with a type or a field with a property. The host runs over each tree with a scope document naming the target by its Go module path. criterion is what the report says: a finding for every symbol in reported, no finding for a symbol in not_reported, and, where shared_component is true, every reported symbol in one component; each symbol is a side of the edge or a member of one.",
+  "variants": [
+    {
+      "archive": "unreferenced-client-used.txtar",
+      "criterion": {
+        "reported": [],
+        "not_reported": [
+          "go://example.com/server/internal/wire#ServerEvent",
+          "js://@example/web/src/wire/types.gen.ts#ServerEvent"
+        ],
+        "shared_component": false
+      }
+    },
+    {
+      "archive": "unreferenced-client-unused.txtar",
+      "criterion": {
+        "reported": [
+          "go://example.com/server/internal/wire#ServerEvent",
+          "js://@example/web/src/wire/types.gen.ts#ServerEvent"
+        ],
+        "not_reported": [],
+        "shared_component": true
+      }
+    },
+    {
+      "archive": "package-local-client-used.txtar",
+      "criterion": {
+        "reported": [],
+        "not_reported": [
+          "go://example.com/server/internal/wire#ServerEvent",
+          "js://@example/web/src/wire/types.gen.ts#ServerEvent"
+        ],
+        "shared_component": false
+      }
+    },
+    {
+      "archive": "package-local-client-unused.txtar",
+      "criterion": {
+        "reported": [],
+        "not_reported": [
+          "go://example.com/server/internal/wire#ServerEvent",
+          "js://@example/web/src/wire/types.gen.ts#ServerEvent"
+        ],
+        "shared_component": false
+      }
+    },
+    {
+      "archive": "write-only-field-client-used.txtar",
+      "criterion": {
+        "reported": [],
+        "not_reported": [
+          "go://example.com/server/internal/wire#ServerEvent.Kind",
+          "js://@example/web/src/wire/types.gen.ts#ServerEvent.kind"
+        ],
+        "shared_component": false
+      }
+    },
+    {
+      "archive": "write-only-field-client-unused.txtar",
+      "criterion": {
+        "reported": [
+          "go://example.com/server/internal/wire#ServerEvent.Kind",
+          "js://@example/web/src/wire/types.gen.ts#ServerEvent.kind"
+        ],
+        "not_reported": [],
+        "shared_component": true
+      }
+    },
+    {
+      "archive": "json-relayed-client-used.txtar",
+      "criterion": {
+        "reported": [
+          "js://@example/web/src/wire/types.gen.ts#ServerEvent.kind"
+        ],
+        "not_reported": [
+          "go://example.com/server/internal/wire#ServerEvent",
+          "go://example.com/server/internal/wire#ServerEvent.Kind",
+          "go://example.com/server/internal/wire#ServerEvent.Seq",
+          "js://@example/web/src/wire/types.gen.ts#ServerEvent",
+          "js://@example/web/src/wire/types.gen.ts#ServerEvent.seq"
+        ],
+        "shared_component": false
+      }
+    }
+  ]
+}

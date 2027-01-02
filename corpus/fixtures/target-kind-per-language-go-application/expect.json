@@ -1,0 +1,42 @@
+{
+  "name": "target-kind-per-language-go-application",
+  "description": "A target kind written per language names the Go code an application and the TypeScript code a library, so the Go analysis applies the application's rules: a package nothing imports is reported with its declarations, at possible because no build links it, and carries the published-package note, as published-package-note pins under one kind for the whole target. An analyzer that reads the TypeScript member, or that treats the target as a library because one language is, withholds them.",
+  "languages": [
+    "go"
+  ],
+  "target_kind": {
+    "go": "application",
+    "js": "library"
+  },
+  "min_confidence": "possible",
+  "notes": [
+    {
+      "kind": "published-package",
+      "path": "client"
+    }
+  ],
+  "expect": [
+    {
+      "symbol": "Run",
+      "report": "none"
+    },
+    {
+      "symbol": "ClientFile",
+      "report": "PT1602",
+      "confidence": "possible",
+      "reachability_class": "certain",
+      "symbol_kind": "file"
+    },
+    {
+      "symbol": "Fetch",
+      "report": "PT1001",
+      "confidence": "possible",
+      "reachability_class": "possible",
+      "symbol_kind": "function",
+      "liveness_relation": "reference-counting"
+    }
+  ],
+  "witnesses": [
+    { "live": "Run", "dead": "Fetch", "reason": { "root_class": "main" } }
+  ]
+}

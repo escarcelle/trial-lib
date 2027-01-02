@@ -1,0 +1,4 @@
+{
+  "target": { "kind": "application" },
+  "js": { "component_extensions": [".vue", ".json"] }
+}

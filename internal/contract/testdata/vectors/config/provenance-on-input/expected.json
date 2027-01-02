@@ -1,0 +1,129 @@
+{
+  "contract_version": "9.0.0",
+  "target": {
+    "kind": "library"
+  },
+  "analysis": {
+    "languages": ["go", "js"],
+    "min_confidence": "probable",
+    "generated_files": "include",
+    "consumer_tests": "production",
+    "configurations": [
+      {
+        "id": "linux-amd64",
+        "os": "linux",
+        "arch": "amd64",
+        "tags": []
+      },
+      {
+        "id": "linux-arm64",
+        "os": "linux",
+        "arch": "arm64",
+        "tags": ["netgo"]
+      }
+    ],
+    "matrix": {
+      "complete": true
+    },
+    "template_dirs": ["templates"],
+    "template_delimiters": {
+      "left": "<%",
+      "right": "%>"
+    }
+  },
+  "consumers": {
+    "complete": true
+  },
+  "roots": {
+    "patterns": ["go://example.com/app#Catalog.*"]
+  },
+  "severity": {
+    "PT14": "allow",
+    "PT1501": "warn"
+  },
+  "exemptions": {
+    "disabled": ["template-field"]
+  },
+  "reporters": {
+    "formats": ["text", "sarif"],
+    "sort": "size",
+    "cascade": "roots",
+    "max_findings": 200,
+    "fail_on": "warn"
+  },
+  "go": {},
+  "js": {
+    "test_files": ["**/*.test.ts"],
+    "entry_files": ["src/cli.ts"],
+    "component_extensions": [".vue", ".svelte", ".astro"],
+    "disabled_conventions": [],
+    "injection_registrations": [
+      {
+        "module": "@example/container",
+        "name": "Container.bind"
+      },
+      {
+        "module": "@example/container",
+        "name": "Module"
+      }
+    ],
+    "lifecycle_contracts": [
+      {
+        "components": [
+          {
+            "module": "@example/ui/decorators.js",
+            "name": "element"
+          },
+          {
+            "global": "CustomElementRegistry.define"
+          }
+        ],
+        "bases": [
+          {
+            "global": "HTMLElement"
+          }
+        ],
+        "members": ["connectedCallback", "disconnectedCallback", "observedAttributes:static"]
+      }
+    ],
+    "serializers": [
+      {
+        "symbol": "js://@example/app/src/wire.ts#encode"
+      },
+      {
+        "global": "structuredClone"
+      }
+    ],
+    "roots_complete": false
+  },
+  "provenance": {
+    "contract_version": "repository: repository.json",
+    "target.kind": "repository: repository.json",
+    "analysis.languages": "repository: repository.json",
+    "analysis.min_confidence": "repository: repository.json",
+    "analysis.generated_files": "repository: repository.json",
+    "analysis.consumer_tests": "repository: repository.json",
+    "analysis.configurations": "repository: repository.json",
+    "analysis.matrix.complete": "repository: repository.json",
+    "analysis.template_dirs": "repository: repository.json",
+    "analysis.template_delimiters": "repository: repository.json",
+    "consumers.complete": "repository: repository.json",
+    "roots.patterns": "repository: repository.json",
+    "severity.PT14": "repository: repository.json",
+    "severity.PT1501": "repository: repository.json",
+    "exemptions.disabled": "repository: repository.json",
+    "reporters.formats": "repository: repository.json",
+    "reporters.sort": "repository: repository.json",
+    "reporters.cascade": "repository: repository.json",
+    "reporters.max_findings": "repository: repository.json",
+    "reporters.fail_on": "repository: repository.json",
+    "js.test_files": "repository: repository.json",
+    "js.entry_files": "repository: repository.json",
+    "js.component_extensions": "repository: repository.json",
+    "js.disabled_conventions": "repository: repository.json",
+    "js.injection_registrations": "repository: repository.json",
+    "js.lifecycle_contracts": "repository: repository.json",
+    "js.serializers": "repository: repository.json",
+    "js.roots_complete": "repository: repository.json"
+  }
+}

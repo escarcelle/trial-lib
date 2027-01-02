@@ -1,0 +1,4 @@
+{
+  "target": { "kind": "application" },
+  "js": { "entry_files": ["src/route.ts"] }
+}

@@ -1,0 +1,38 @@
+{
+  "name": "test-reached-code-test-file-helpers",
+  "description": "A declaration of a test file that a test reaches, a helper and the variable it reads, is test code a test uses, so it is not reported, whatever the test it serves is reported as.",
+  "languages": [
+    "go"
+  ],
+  "target_kind": "application",
+  "min_confidence": "possible",
+  "expect": [
+    {
+      "symbol": "Sample",
+      "report": "PT1102",
+      "confidence": "possible",
+      "reachability_class": "possible",
+      "symbol_kind": "function",
+      "liveness_relation": "reference-counting"
+    },
+    {
+      "symbol": "base",
+      "report": "none"
+    },
+    {
+      "symbol": "helper",
+      "report": "none"
+    },
+    {
+      "symbol": "TestSample",
+      "report": "PT1103",
+      "confidence": "possible",
+      "reachability_class": "certain",
+      "symbol_kind": "function",
+      "liveness_relation": "reference-counting"
+    }
+  ],
+  "witnesses": [
+    { "live": "base", "dead": "Sample", "reason": { "root_class": "test" } }
+  ]
+}

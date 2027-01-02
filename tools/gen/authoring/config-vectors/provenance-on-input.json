@@ -1,0 +1,98 @@
+{
+  "target": {
+    "kind": "library"
+  },
+  "analysis": {
+    "languages": ["go", "js"],
+    "generated_files": "include",
+    "consumer_tests": "production",
+    "configurations": [
+      {
+        "id": "linux-amd64",
+        "os": "linux",
+        "arch": "amd64",
+        "tags": []
+      },
+      {
+        "id": "linux-arm64",
+        "os": "linux",
+        "arch": "arm64",
+        "tags": ["netgo"]
+      }
+    ],
+    "matrix": {
+      "complete": true
+    },
+    "template_dirs": ["templates"],
+    "template_delimiters": {
+      "left": "<%",
+      "right": "%>"
+    }
+  },
+  "consumers": {
+    "complete": true
+  },
+  "roots": {
+    "patterns": ["go://example.com/app#Catalog.*"]
+  },
+  "severity": {
+    "PT1501": "warn",
+    "PT14": "allow"
+  },
+  "exemptions": {
+    "disabled": ["template-field"]
+  },
+  "reporters": {
+    "formats": ["text", "sarif"],
+    "sort": "size",
+    "max_findings": 200,
+    "fail_on": "warn"
+  },
+  "js": {
+    "test_files": ["**/*.test.ts"],
+    "entry_files": ["src/cli.ts"],
+    "injection_registrations": [
+      {
+        "module": "@example/container",
+        "name": "Container.bind"
+      },
+      {
+        "module": "@example/container",
+        "name": "Module"
+      }
+    ],
+    "lifecycle_contracts": [
+      {
+        "components": [
+          {
+            "module": "@example/ui/decorators.js",
+            "name": "element"
+          },
+          {
+            "global": "CustomElementRegistry.define"
+          }
+        ],
+        "bases": [
+          {
+            "global": "HTMLElement"
+          }
+        ],
+        "members": ["connectedCallback", "disconnectedCallback", "observedAttributes:static"]
+      }
+    ],
+    "serializers": [
+      {
+        "symbol": "js://@example/app/src/wire.ts#encode"
+      },
+      {
+        "global": "structuredClone"
+      }
+    ]
+  },
+  "x-input": {
+    "target.kind": "flag: --target-kind",
+    "analysis.min_confidence": "central: central.json",
+    "analysis.generated_files": "default",
+    "severity.PT1501": "central: central.json"
+  }
+}

@@ -1,0 +1,439 @@
+{
+  "js": {
+    "edges": [
+      {
+        "from": "js://@example/target/main.ts#",
+        "to": "js://@example/target/main.ts#isTerminal",
+        "kind": "runtime",
+        "use": "call",
+        "tier": "caller",
+        "reason": "reference"
+      },
+      {
+        "from": "js://@example/target/main.ts#",
+        "to": "js://@example/target/phase.ts#",
+        "kind": "requires",
+        "use": "other",
+        "tier": "caller",
+        "reason": "file-reference"
+      },
+      {
+        "from": "js://@example/target/main.ts#",
+        "to": "js://@example/target/phase.ts#",
+        "kind": "runtime",
+        "use": "other",
+        "tier": "caller",
+        "reason": "reference"
+      },
+      {
+        "from": "js://@example/target/main.ts#",
+        "to": "js://@example/target/phase.ts#Phase",
+        "kind": "runtime",
+        "use": "read",
+        "tier": "caller",
+        "reason": "reference"
+      },
+      {
+        "from": "js://@example/target/main.ts#",
+        "to": "js://@example/target/phase.ts#Phase.Failed",
+        "kind": "runtime",
+        "use": "read",
+        "tier": "caller",
+        "reason": "reference"
+      },
+      {
+        "from": "js://@example/target/main.ts#",
+        "to": "js://@example/target/phase.ts#Tier",
+        "kind": "runtime",
+        "use": "read",
+        "tier": "caller",
+        "reason": "reference"
+      },
+      {
+        "from": "js://@example/target/main.ts#",
+        "to": "js://@example/target/phase.ts#Tier.Top",
+        "kind": "runtime",
+        "use": "read",
+        "tier": "caller",
+        "reason": "reference"
+      },
+      {
+        "from": "js://@example/target/main.ts#isTerminal",
+        "to": "js://@example/target/main.ts#",
+        "kind": "requires",
+        "tier": "caller",
+        "reason": "file-declaration"
+      },
+      {
+        "from": "js://@example/target/main.ts#isTerminal",
+        "to": "js://@example/target/phase.ts#",
+        "kind": "requires",
+        "use": "other",
+        "tier": "caller",
+        "reason": "file-reference"
+      },
+      {
+        "from": "js://@example/target/main.ts#isTerminal",
+        "to": "js://@example/target/phase.ts#Phase",
+        "kind": "runtime",
+        "use": "read",
+        "tier": "caller",
+        "reason": "reference"
+      },
+      {
+        "from": "js://@example/target/main.ts#isTerminal",
+        "to": "js://@example/target/phase.ts#Phase.Failed",
+        "kind": "runtime",
+        "use": "read",
+        "tier": "caller",
+        "reason": "reference"
+      },
+      {
+        "from": "js://@example/target/main.ts#isTerminal",
+        "to": "js://@example/target/phase.ts#Phase.Running",
+        "kind": "runtime",
+        "use": "read",
+        "tier": "caller",
+        "reason": "reference"
+      },
+      {
+        "from": "js://@example/target/phase.ts#",
+        "to": "js://@example/target/phase.ts#Phase",
+        "kind": "requires",
+        "tier": "caller",
+        "reason": "exports"
+      },
+      {
+        "from": "js://@example/target/phase.ts#",
+        "to": "js://@example/target/phase.ts#Spare",
+        "kind": "requires",
+        "tier": "caller",
+        "reason": "exports"
+      },
+      {
+        "from": "js://@example/target/phase.ts#",
+        "to": "js://@example/target/phase.ts#Tier",
+        "kind": "requires",
+        "tier": "caller",
+        "reason": "exports"
+      },
+      {
+        "from": "js://@example/target/phase.ts#Phase",
+        "to": "js://@example/target/phase.ts#",
+        "kind": "requires",
+        "tier": "caller",
+        "reason": "file-declaration"
+      },
+      {
+        "from": "js://@example/target/phase.ts#Phase.Closed",
+        "to": "js://@example/target/phase.ts#",
+        "kind": "requires",
+        "tier": "caller",
+        "reason": "file-declaration"
+      },
+      {
+        "from": "js://@example/target/phase.ts#Phase.Failed",
+        "to": "js://@example/target/phase.ts#",
+        "kind": "requires",
+        "tier": "caller",
+        "reason": "file-declaration"
+      },
+      {
+        "from": "js://@example/target/phase.ts#Phase.Idle",
+        "to": "js://@example/target/phase.ts#",
+        "kind": "requires",
+        "tier": "caller",
+        "reason": "file-declaration"
+      },
+      {
+        "from": "js://@example/target/phase.ts#Phase.Paused",
+        "to": "js://@example/target/phase.ts#",
+        "kind": "requires",
+        "tier": "caller",
+        "reason": "file-declaration"
+      },
+      {
+        "from": "js://@example/target/phase.ts#Phase.Running",
+        "to": "js://@example/target/phase.ts#",
+        "kind": "requires",
+        "tier": "caller",
+        "reason": "file-declaration"
+      },
+      {
+        "from": "js://@example/target/phase.ts#Phase.Stopped",
+        "to": "js://@example/target/phase.ts#",
+        "kind": "requires",
+        "tier": "caller",
+        "reason": "file-declaration"
+      },
+      {
+        "from": "js://@example/target/phase.ts#Spare",
+        "to": "js://@example/target/phase.ts#",
+        "kind": "requires",
+        "tier": "caller",
+        "reason": "file-declaration"
+      },
+      {
+        "from": "js://@example/target/phase.ts#Spare.Off",
+        "to": "js://@example/target/phase.ts#",
+        "kind": "requires",
+        "tier": "caller",
+        "reason": "file-declaration"
+      },
+      {
+        "from": "js://@example/target/phase.ts#Spare.On",
+        "to": "js://@example/target/phase.ts#",
+        "kind": "requires",
+        "tier": "caller",
+        "reason": "file-declaration"
+      },
+      {
+        "from": "js://@example/target/phase.ts#Tier",
+        "to": "js://@example/target/phase.ts#",
+        "kind": "requires",
+        "tier": "caller",
+        "reason": "file-declaration"
+      },
+      {
+        "from": "js://@example/target/phase.ts#Tier.Alias",
+        "to": "js://@example/target/phase.ts#",
+        "kind": "requires",
+        "tier": "caller",
+        "reason": "file-declaration"
+      },
+      {
+        "from": "js://@example/target/phase.ts#Tier.Alias",
+        "to": "js://@example/target/phase.ts#Tier.Next",
+        "kind": "runtime",
+        "use": "read",
+        "tier": "caller",
+        "reason": "reference"
+      },
+      {
+        "from": "js://@example/target/phase.ts#Tier.Base",
+        "to": "js://@example/target/phase.ts#",
+        "kind": "requires",
+        "tier": "caller",
+        "reason": "file-declaration"
+      },
+      {
+        "from": "js://@example/target/phase.ts#Tier.Next",
+        "to": "js://@example/target/phase.ts#",
+        "kind": "requires",
+        "tier": "caller",
+        "reason": "file-declaration"
+      },
+      {
+        "from": "js://@example/target/phase.ts#Tier.Top",
+        "to": "js://@example/target/phase.ts#",
+        "kind": "requires",
+        "tier": "caller",
+        "reason": "file-declaration"
+      }
+    ],
+    "roots": [
+      {
+        "ref": "js://@example/target/main.ts#",
+        "reason": "manifest-entry",
+        "tier": "caller",
+        "caller": "observed",
+        "gives": [
+          "reached",
+          "used",
+          "escaped"
+        ]
+      },
+      {
+        "ref": "js://@example/target/main.ts#Phase:import",
+        "reason": "import-read",
+        "tier": "caller",
+        "caller": "observed",
+        "gives": [
+          "reached"
+        ]
+      },
+      {
+        "ref": "js://@example/target/main.ts#Tier:import",
+        "reason": "import-read",
+        "tier": "caller",
+        "caller": "observed",
+        "gives": [
+          "reached"
+        ]
+      }
+    ],
+    "candidates": [
+      {
+        "ref": "js://@example/target/main.ts#",
+        "code": "PT1602"
+      },
+      {
+        "ref": "js://@example/target/main.ts#Phase:import",
+        "code": "PT1004"
+      },
+      {
+        "ref": "js://@example/target/main.ts#Tier:import",
+        "code": "PT1004"
+      },
+      {
+        "ref": "js://@example/target/main.ts#isTerminal",
+        "code": "PT1002"
+      },
+      {
+        "ref": "js://@example/target/main.ts#isTerminal",
+        "code": "PT1102"
+      },
+      {
+        "ref": "js://@example/target/phase.ts#",
+        "code": "PT1602"
+      },
+      {
+        "ref": "js://@example/target/phase.ts#Phase",
+        "code": "PT1001"
+      },
+      {
+        "ref": "js://@example/target/phase.ts#Phase",
+        "code": "PT1102"
+      },
+      {
+        "ref": "js://@example/target/phase.ts#Phase.Closed",
+        "code": "PT1005"
+      },
+      {
+        "ref": "js://@example/target/phase.ts#Phase.Closed",
+        "code": "PT1102"
+      },
+      {
+        "ref": "js://@example/target/phase.ts#Phase.Failed",
+        "code": "PT1003"
+      },
+      {
+        "ref": "js://@example/target/phase.ts#Phase.Failed",
+        "code": "PT1102"
+      },
+      {
+        "ref": "js://@example/target/phase.ts#Phase.Idle",
+        "code": "PT1005"
+      },
+      {
+        "ref": "js://@example/target/phase.ts#Phase.Idle",
+        "code": "PT1102"
+      },
+      {
+        "ref": "js://@example/target/phase.ts#Phase.Paused",
+        "code": "PT1005"
+      },
+      {
+        "ref": "js://@example/target/phase.ts#Phase.Paused",
+        "code": "PT1102"
+      },
+      {
+        "ref": "js://@example/target/phase.ts#Phase.Running",
+        "code": "PT1003"
+      },
+      {
+        "ref": "js://@example/target/phase.ts#Phase.Running",
+        "code": "PT1102"
+      },
+      {
+        "ref": "js://@example/target/phase.ts#Phase.Stopped",
+        "code": "PT1005"
+      },
+      {
+        "ref": "js://@example/target/phase.ts#Phase.Stopped",
+        "code": "PT1102"
+      },
+      {
+        "ref": "js://@example/target/phase.ts#Spare",
+        "code": "PT1001"
+      },
+      {
+        "ref": "js://@example/target/phase.ts#Spare",
+        "code": "PT1102"
+      },
+      {
+        "ref": "js://@example/target/phase.ts#Spare.Off",
+        "code": "PT1005"
+      },
+      {
+        "ref": "js://@example/target/phase.ts#Spare.Off",
+        "code": "PT1102"
+      },
+      {
+        "ref": "js://@example/target/phase.ts#Spare.On",
+        "code": "PT1005"
+      },
+      {
+        "ref": "js://@example/target/phase.ts#Spare.On",
+        "code": "PT1102"
+      },
+      {
+        "ref": "js://@example/target/phase.ts#Tier",
+        "code": "PT1001"
+      },
+      {
+        "ref": "js://@example/target/phase.ts#Tier",
+        "code": "PT1102"
+      },
+      {
+        "ref": "js://@example/target/phase.ts#Tier.Alias",
+        "code": "PT1005"
+      },
+      {
+        "ref": "js://@example/target/phase.ts#Tier.Alias",
+        "code": "PT1102"
+      },
+      {
+        "ref": "js://@example/target/phase.ts#Tier.Base",
+        "code": "PT1005"
+      },
+      {
+        "ref": "js://@example/target/phase.ts#Tier.Base",
+        "code": "PT1102"
+      },
+      {
+        "ref": "js://@example/target/phase.ts#Tier.Next",
+        "code": "PT1003"
+      },
+      {
+        "ref": "js://@example/target/phase.ts#Tier.Next",
+        "code": "PT1102"
+      },
+      {
+        "ref": "js://@example/target/phase.ts#Tier.Top",
+        "code": "PT1003"
+      },
+      {
+        "ref": "js://@example/target/phase.ts#Tier.Top",
+        "code": "PT1102"
+      }
+    ],
+    "coverage": [
+      {
+        "subject": "main.ts",
+        "configuration": "tsconfig.json",
+        "state": "loaded"
+      },
+      {
+        "subject": "phase.ts",
+        "configuration": "tsconfig.json",
+        "state": "loaded"
+      }
+    ],
+    "live": [
+      "js://@example/target/phase.ts#Phase.Failed",
+      "js://@example/target/phase.ts#Phase.Running",
+      "js://@example/target/phase.ts#Tier.Top"
+    ],
+    "dead": [
+      "js://@example/target/phase.ts#Phase.Closed",
+      "js://@example/target/phase.ts#Phase.Idle",
+      "js://@example/target/phase.ts#Phase.Paused",
+      "js://@example/target/phase.ts#Phase.Stopped",
+      "js://@example/target/phase.ts#Spare",
+      "js://@example/target/phase.ts#Tier.Alias",
+      "js://@example/target/phase.ts#Tier.Base",
+      "js://@example/target/phase.ts#Tier.Next"
+    ]
+  }
+}
