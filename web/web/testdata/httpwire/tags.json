@@ -1,0 +1,82 @@
+[
+  {
+    "tag": "0123456789abcdef.7",
+    "valid": true
+  },
+  {
+    "tag": "rev-a",
+    "valid": true
+  },
+  {
+    "tag": "",
+    "valid": true
+  },
+  {
+    "tag": "7",
+    "valid": true
+  },
+  {
+    "tag": "W/x",
+    "valid": true
+  },
+  {
+    "tag": "!#$%&'()*+,-./:;<=>?@[\\]^_`{|}~",
+    "valid": true
+  },
+  {
+    "tag": "ABCxyz019",
+    "valid": true
+  },
+  {
+    "tag": "0000000000000000.0",
+    "valid": true
+  },
+  {
+    "tag": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "valid": true
+  },
+  {
+    "tag": "store:1;epoch=2",
+    "valid": true
+  },
+  {
+    "tag": "a\"b",
+    "valid": false
+  },
+  {
+    "tag": "a b",
+    "valid": false
+  },
+  {
+    "tag": "\t",
+    "valid": false
+  },
+  {
+    "tag": "rev-\u00e9",
+    "valid": false
+  },
+  {
+    "tag": "rev-\u0001",
+    "valid": false
+  },
+  {
+    "tag": "rev-\u007f",
+    "valid": false
+  },
+  {
+    "tag": "\"",
+    "valid": false
+  },
+  {
+    "tag": "x\ny",
+    "valid": false
+  },
+  {
+    "tag": "\u2028",
+    "valid": false
+  },
+  {
+    "tag": "tab\tin",
+    "valid": false
+  }
+]

@@ -1,0 +1,73 @@
+package httpwire_test
+
+import (
+	"encoding/json"
+	"os"
+	"slices"
+	"testing"
+
+	"github.com/escarcelle/trial-lib/core/errcode"
+	"github.com/escarcelle/trial-lib/web/httpwire"
+)
+
+// The TS half's tests read the same two files, so a code or a tag rule
+// changed on one side fails both in one change.
+const (
+	wireCodesFile = "../web/testdata/httpwire/wire-codes.json"
+	tagsFile      = "../web/testdata/httpwire/tags.json"
+)
+
+func readCorpus(t *testing.T, path string, v any) {
+	t.Helper()
+	b, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := json.Unmarshal(b, v); err != nil {
+		t.Fatalf("%s: %v", path, err)
+	}
+}
+
+func TestWireCodesFile(t *testing.T) {
+	want := httpwire.CatalogCodes(newCatalog(t))
+	if os.Getenv("UPDATE_GOLDEN") == "1" {
+		b, err := json.MarshalIndent(want, "", "  ")
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(wireCodesFile, append(b, '\n'), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	var got []errcode.Code
+	readCorpus(t, wireCodesFile, &got)
+	if !slices.Equal(got, want) {
+		t.Fatalf("%s lists %q, want NewCatalog's codes %q; regenerate with UPDATE_GOLDEN=1 go test . -run TestWireCodesFile in httpwire", wireCodesFile, got, want)
+	}
+}
+
+type tagCase struct {
+	Tag   string `json:"tag"`
+	Valid bool   `json:"valid"`
+}
+
+// TestTagsFile holds the binder's If-Match parse to the corpus ifMatchHeader
+// is tested against: an RFC 9110 section 8.8.3 strong entity-tag of visible
+// ASCII, its text handed to the handler unchanged.
+func TestTagsFile(t *testing.T) {
+	var cases []tagCase
+	readCorpus(t, tagsFile, &cases)
+	valid := 0
+	for _, c := range cases {
+		got, ok := httpwire.ParseIfMatch(`"` + c.Tag + `"`)
+		if ok != c.Valid || (ok && got != c.Tag) {
+			t.Errorf("If-Match %q = %q, %v; corpus says valid %v", `"`+c.Tag+`"`, got, ok, c.Valid)
+		}
+		if c.Valid {
+			valid++
+		}
+	}
+	if valid == 0 || valid == len(cases) {
+		t.Fatalf("%s holds %d valid of %d, want both kinds", tagsFile, valid, len(cases))
+	}
+}

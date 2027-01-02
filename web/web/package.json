@@ -1,0 +1,102 @@
+{
+  "name": "@escarcelle/web",
+  "private": true,
+  "version": "0.0.0",
+  "description": "The browser half of a Go app's API: typed errors, lists that stay live, and a Server-Sent-Events client that resumes exactly where it stopped.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "sideEffects": [
+    "./src/httpwire/lists/worker.ts"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/escarcelle/lib.git",
+    "directory": "web/web"
+  },
+  "homepage": "https://github.com/escarcelle/lib/tree/dev/web/web",
+  "bugs": {
+    "url": "https://github.com/escarcelle/lib/issues"
+  },
+  "author": "cplieger <917744+cplieger@users.noreply.github.com>",
+  "keywords": [
+    "api",
+    "json",
+    "error-envelope",
+    "idempotency-key",
+    "sse",
+    "server-sent-events",
+    "eventsource",
+    "reconnect",
+    "resume",
+    "sharedworker",
+    "typescript"
+  ],
+  "exports": {
+    "./httpwire": "./src/httpwire/index.ts",
+    "./httpwire/lists": "./src/httpwire/lists/index.ts",
+    "./httpwire/lists/worker": "./src/httpwire/lists/worker.ts",
+    "./httpwire/testing": "./src/httpwire/testing/index.ts",
+    "./sse": "./src/sse/index.ts"
+  },
+  "files": [
+    "src/",
+    "docs/",
+    "!src/**/*.test.ts",
+    "!src/**/*-setup.ts",
+    "!src/**/test-helpers/**",
+    "!src/**/*.golden.json",
+    "THIRD_PARTY_NOTICES.md",
+    "LICENSE",
+    "NOTICE"
+  ],
+  "ci": {
+    "server": "../sse/internal/ssefixture",
+    "browsers": [
+      "chromium",
+      "firefox",
+      "webkit"
+    ]
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.worker.json && tsc -p tsconfig.loose-optional.json && tsc -p tsconfig.loose-index.json",
+    "typecheck:tests": "tsc -p tsconfig.test.json",
+    "test": "vitest --run",
+    "test:browser": "vitest --run --project browser",
+    "lint:eslint": "eslint .",
+    "lint:prettier": "prettier --check .",
+    "lint:knip": "knip",
+    "lint:fix": "eslint . --fix && prettier --write ."
+  },
+  "prettier": "@escarcelle/lint-config/prettier",
+  "devDependencies": {
+    "@escarcelle/lint-config": "1.0.0-dev.4",
+    "@stryker-mutator/core": "10.2.0",
+    "@stryker-mutator/typescript-checker": "10.2.0",
+    "@stryker-mutator/vitest-runner": "10.2.0",
+    "@types/node": "26.6.12",
+    "@typescript/native": "npm:typescript@7.1.2",
+    "@vitest/browser": "5.1.2",
+    "@vitest/browser-playwright": "5.1.2",
+    "@vitest/coverage-v8": "5.1.2",
+    "esbuild": "0.28.2",
+    "eslint": "10.17.0",
+    "eventsource-parser": "4.1.4",
+    "fast-check": "5.0.1",
+    "knip": "6.59.0",
+    "playwright": "1.66.1",
+    "prettier": "3.10.3",
+    "rolldown": "1.6.0",
+    "typescript": "npm:@typescript/typescript6@6.0.2",
+    "vitest": "5.1.2"
+  },
+  "overrides": {
+    "qs": "^6.17.2",
+    "minimatch": "^11.0.31",
+    "@typescript-eslint/typescript-estree": {
+      "@typescript/native": "$@typescript/native"
+    }
+  }
+}

@@ -1,0 +1,137 @@
+# apptest
+
+[![Go Reference](https://pkg.go.dev/badge/github.com/escarcelle/trial-lib/apptest.svg)](https://pkg.go.dev/github.com/escarcelle/trial-lib/apptest) [![Go version](https://img.shields.io/github/go-mod/go-version/escarcelle/lib?filename=apptest%2Fgo.mod)](https://github.com/escarcelle/lib/blob/dev/apptest/go.mod)
+
+apptest checks the alert rules that your Go app ships, from the tests of the app. It holds them against the metrics and logs the app writes, and runs a LogQL rule on a Loki your test starts. Two more helpers for tests lie in core: [importrules](../core/importrules) checks which package imports what, and [fixtures](../core/fixtures) replays recorded answers of another service.
+
+Only test code imports it, so none of its dependencies reach your binary. It is licensed under Apache-2.0.
+
+## Why use it
+
+It is built for Go apps that ship Prometheus and Loki alert rules.
+
+- `alertrules.CheckPromQL` builds your registry as your app does and checks the series, labels and declared label values a rule reads, `job` and `instance` aside, condition codes included.
+- `alertrules.CheckLogQL` runs each LogQL pipeline over the log lines your handler renders, so a renamed message, field or level fails the test.
+- `alertrules.Loki` pushes timed lines to a Loki tenant of their own and returns what a rule's expression gives at a given time, so a state rule is tested on Loki's own evaluation.
+- The checks report each finding as one test error naming the rule, every finding and not only the first. `Push` and `Query` stop the test at their first failure.
+
+## Install
+
+```sh
+go get github.com/escarcelle/trial-lib/apptest@latest
+```
+
+## Usage
+
+### PromQL rules
+
+`CheckPromQL` reads `promql.yaml` and `promql_test.yaml` in the directory you give it. `Build` returns the registry your composition root builds, with the condition read it receives wired into your condition collector.
+
+```go
+func TestAlertRules(t *testing.T) {
+	alertrules.CheckPromQL(t, "../../alerts", alertrules.PromQL{
+		Build: func(t testing.TB, read alertrules.ConditionRead) *measure.Registry {
+			return obs.New(obs.Options{Conditions: read}).Registry()
+		},
+		Codes:    status.Codes,
+		Read:     conditionsOver(t, fixtureStore(t)),
+		Released: map[string]string{"AppDown": "", "AppStoreFull": "", "AppDiskFull": "removed: the store sizes itself"},
+		NoRule:   map[string]string{"token_missing": "the setup state before a token is entered"},
+	})
+}
+```
+
+An app with no condition codes leaves `Codes`, `Read` and `NoRule` unset, and its `Build` receives a nil read.
+
+### LogQL rules
+
+`CheckLogQL` reads `logql.yaml`. Give it the lines your tests wrote, rendered by the handler your app uses.
+
+```go
+func TestLogQLRules(t *testing.T) {
+	var buf bytes.Buffer
+	h, _, _ := slogx.NewHandler(slogx.Options{Output: &buf})
+	runCycle(t, slog.New(h)) // the paths whose lines the rules read
+	alertrules.CheckLogQL(t, "alerts", alertrules.LogQL{
+		Lines:    strings.Split(strings.TrimSpace(buf.String()), "\n"),
+		Released: map[string]string{"AppScanStalled": "", "AppScanFailed": ""},
+	})
+}
+```
+
+For a quantifier `CheckLogQL` does not state, such as "every exit line matches", use `alertrules.Matches` in your own test, and read a rule file with `alertrules.Load`.
+
+### LogQL rules on Loki
+
+Start the Loki version production runs with the settings in [alert rules](docs/alert-rules.md#running-a-logql-rule-on-loki). Push the lines a scenario writes, and query the rule's expression at the times that matter.
+
+```go
+//go:build integration
+
+func TestOnBatteryRule(t *testing.T) {
+	var expr string
+	n := 0
+	for _, r := range alertrules.Load(t, "alerts/logql.yaml") {
+		if r.Group == "nut-upsd-state" && r.Alert == "NutUpsdOnBattery" {
+			expr, n = r.Expr, n+1
+		}
+	}
+	if n != 1 {
+		t.Fatalf("%d NutUpsdOnBattery alerts, want one", n)
+	}
+	now := time.Now().Truncate(time.Second)
+	loki := alertrules.Loki{URL: os.Getenv("APPTEST_LOKI_URL")}
+	tn := loki.Push(t, alertrules.Stream{
+		Labels: map[string]string{"container": "nut-upsd"},
+		Entries: []alertrules.Entry{
+			{Time: now.Add(-2 * time.Minute), Line: `level=info msg="UPS event" event=ONBATT ups=ups@localhost`},
+			{Time: now.Add(-30 * time.Second), Line: `level=info msg="UPS event" event=ONLINE ups=ups@localhost`},
+		},
+	})
+	raised := []alertrules.Sample{{Labels: map[string]string{"container": "nut-upsd"}, Value: 1}}
+	if got := tn.Query(t, expr, now.Add(-time.Minute)); !reflect.DeepEqual(got, raised) {
+		t.Errorf("on battery: got %v, want %v", got, raised)
+	}
+	if got := tn.Query(t, expr, now); len(got) != 0 {
+		t.Errorf("back online: got %v, want none", got)
+	}
+}
+```
+
+`Query` gives one evaluation of the expression. The rule's `for` is the ruler's: check it by querying the times its evaluation interval reaches.
+
+A failure of `Push` or `Query` never quotes a label, a line, the URL or Loki's text. Requests go straight to the URL, past any proxy, and an answer over 16 MiB fails the test.
+
+## API
+
+- `alertrules.CheckPromQL` checks a PromQL rule file and its promtool cases against a `PromQL` value.
+- `alertrules.CheckCodes` checks the condition codes of a PromQL rule file alone, for an app that cannot hand over its registry.
+- `alertrules.CheckLogQL` checks a LogQL rule file against a `LogQL` value.
+- `alertrules.Matches` reports whether an alert's pipeline selects a line, and `alertrules.Load` returns a rule file's alerting rules.
+- `alertrules.Loki.Push` sends `Stream` values of `Entry` lines to a new Loki tenant and returns it as a `Tenant`, whose `Query` returns an instant vector of `Sample` values.
+
+The full reference is on [pkg.go.dev](https://pkg.go.dev/github.com/escarcelle/trial-lib/apptest).
+
+## Unsupported by design
+
+apptest does not evaluate alert rules itself: `promtool test rules` runs the PromQL cases in CI, and `Loki.Push` and `Tenant.Query` run a LogQL expression on a Loki the test starts. The [non-goals](docs/non-goals.md) page lists what it leaves out and why.
+
+## Documentation
+
+- [Alert rules](docs/alert-rules.md) describes every check `CheckPromQL` and `CheckLogQL` make, the LogQL the reader accepts, and running a rule on Loki.
+- [Alert rule failures](docs/alert-rule-failures.md) describes what an alert rule failure names and what it never shows.
+- [Non-goals](docs/non-goals.md) lists what apptest leaves out on purpose.
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## Disclaimer
+
+This project is built with care and follows security best practices, but it is intended for personal / self-hosted use. No guarantees of fitness for production environments. Use at your own risk.
+
+This project was built with AI assistance. The human maintainer defines architecture, supervises implementation, and makes all final decisions.
+
+## License
+
+Apache-2.0. See [LICENSE](LICENSE).
