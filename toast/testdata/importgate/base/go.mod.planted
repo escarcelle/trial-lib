@@ -1,0 +1,19 @@
+module go.escarcelle.dev/trial-lib/toast
+
+go 1.27
+
+require (
+	github.com/cplieger/access v0.0.0
+	go.escarcelle.dev/trial-lib/web/httpserver v1.0.0
+	go.escarcelle.dev/trial-lib/web/httpwire v0.0.0
+	go.escarcelle.dev/trial-lib/web/sse v1.0.0
+	go.escarcelle.dev/trial-lib/wiregen v1.0.0
+)
+
+replace (
+	github.com/cplieger/access => ../stubs/access
+	go.escarcelle.dev/trial-lib/web/httpserver => ../stubs/httpserver
+	go.escarcelle.dev/trial-lib/web/httpwire => ../stubs/httpwire
+	go.escarcelle.dev/trial-lib/web/sse => ../stubs/sse
+	go.escarcelle.dev/trial-lib/wiregen => ../stubs/wiregen
+)
