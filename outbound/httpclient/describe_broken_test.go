@@ -47,7 +47,7 @@ func TestDescribe_anAnswerThatIsNotHTTP(t *testing.T) {
 			}()
 			client := &http.Client{Transport: &http.Transport{MaxResponseHeaderBytes: 4096}}
 			defer client.CloseIdleConnections()
-			resp, err := client.Get("http://" + ln.Addr().String()) //nolint:noctx // one call to a listener of this test
+			resp, err := client.Get("http://" + ln.Addr().String())
 			if err == nil {
 				_, err = io.ReadAll(resp.Body)
 				_ = resp.Body.Close()

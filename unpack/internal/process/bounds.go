@@ -32,8 +32,8 @@ func (b Bounds) set(pid int) error {
 
 // prlimit is prlimit(2), which package syscall has for the calling process alone.
 func prlimit(pid, resource int, to, from *syscall.Rlimit) error {
-	_, _, errno := syscall.RawSyscall6(syscall.SYS_PRLIMIT64, uintptr(pid), uintptr(resource), //nolint:gosec // both are positive
-		uintptr(unsafe.Pointer(to)), uintptr(unsafe.Pointer(from)), 0, 0) //nolint:gosec // the call takes both by address
+	_, _, errno := syscall.RawSyscall6(syscall.SYS_PRLIMIT64, uintptr(pid), uintptr(resource),
+		uintptr(unsafe.Pointer(to)), uintptr(unsafe.Pointer(from)), 0, 0)
 	if errno != 0 {
 		return errno
 	}

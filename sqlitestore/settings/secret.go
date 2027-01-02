@@ -295,7 +295,7 @@ func (s *Section[T]) after(ctx context.Context, q sqlitestore.Queryer, name stri
 func newBinding() int64 {
 	var b [8]byte
 	rand.Read(b[:])
-	return int64(binary.BigEndian.Uint64(b[:])>>1) | 1 //nolint:gosec // 63 bits
+	return int64(binary.BigEndian.Uint64(b[:])>>1) | 1
 }
 
 // takeSecret brings today's secret into a file that takes today's place, where it

@@ -73,7 +73,7 @@ func (SecretName) Bytes() (lo, hi int) { return 1, 64 }
 type NoSecrets struct{}
 
 // ViewOf is st as a call answers it.
-func ViewOf[T any](st settings.Stored[T]) View[T] { //nolint:gocritic // the store gives it by value
+func ViewOf[T any](st settings.Stored[T]) View[T] {
 	v := View[T]{Value: st.Value, Tag: st.Tag, Secrets: map[string]SecretState{}, Offered: st.Offered, Saved: savedOf(st.At, st.Who)}
 	for name, state := range st.Secrets {
 		v.Secrets[name] = SecretState(state)

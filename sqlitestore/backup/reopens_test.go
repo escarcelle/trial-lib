@@ -36,7 +36,7 @@ func (a *app) shut(t *testing.T, name string) (mend func()) {
 }
 
 // waits runs WaitUntilOpen and says after how long it has returned, by whole minutes.
-func (a *app) waits(t *testing.T, ctx context.Context, busy func() bool) (after func() (minutes int, back bool, err error)) { //nolint:revive // the context is that of one try
+func (a *app) waits(t *testing.T, ctx context.Context, busy func() bool) (after func() (minutes int, back bool, err error)) {
 	t.Helper()
 	begun, done := time.Now(), make(chan error, 1)
 	go func() {

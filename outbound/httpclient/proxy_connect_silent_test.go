@@ -39,7 +39,7 @@ func TestProxyConnect_aSilentProxyIsNamed(t *testing.T) {
 					_, _ = br.ReadByte() // until the client gives up
 				})
 				tr := httpclient.Transport(httpclient.WithProxy(http.ProxyURL(&url.URL{Scheme: scheme, Host: addr})))
-				tr.TLSClientConfig = &tls.Config{InsecureSkipVerify: true, MinVersion: tls.VersionTLS12} //nolint:gosec // a test's own certificate
+				tr.TLSClientConfig = &tls.Config{InsecureSkipVerify: true, MinVersion: tls.VersionTLS12}
 				req, err := http.NewRequestWithContext(t.Context(), http.MethodGet, "https://target.example/", http.NoBody)
 				if err != nil {
 					t.Fatal(err)

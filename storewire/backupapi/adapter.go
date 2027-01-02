@@ -142,7 +142,7 @@ const (
 )
 
 // New refuses a Config that cannot work.
-func New(c Config) (*Calls, error) { //nolint:gocritic // once, at the start
+func New(c Config) (*Calls, error) {
 	if err := c.check(); err != nil {
 		return nil, err
 	}
@@ -280,9 +280,9 @@ func (c *Calls) Adapter() *httpwire.Adapter {
 	}
 	owners := []*httpwire.Owner{Owner(), storewire.Owner()}
 	// setup says that the call is there before anybody has a right, too.
-	add := func(setup bool, ep httpwire.Endpoint, bind func(name string) httpwire.Binding) { //nolint:gocritic // once, at the start
+	add := func(setup bool, ep httpwire.Endpoint, bind func(name string) httpwire.Binding) {
 		ep.Adapter, ep.Owners = adapterName, owners
-		put := func(ep httpwire.Endpoint) { //nolint:gocritic // see above
+		put := func(ep httpwire.Endpoint) {
 			a.Endpoints, a.Bindings = append(a.Endpoints, ep), append(a.Bindings, bind(ep.Name))
 		}
 		if early := ep; setup && c.c.Setup.Class != 0 {
@@ -558,7 +558,7 @@ func (c *Calls) busy() bool {
 	return n > 0 && c.attempts[n-1].Ended == nil
 }
 
-func (c *Calls) begin(a Attempt) error { //nolint:gocritic // it is kept
+func (c *Calls) begin(a Attempt) error {
 	if c.busy() {
 		return backup.ErrRunning
 	}
@@ -570,7 +570,7 @@ func (c *Calls) begin(a Attempt) error { //nolint:gocritic // it is kept
 }
 
 // end writes down how a went, together with what also changes, and tells the pages.
-func (c *Calls) end(a Attempt, also func()) { //nolint:gocritic // it is kept
+func (c *Calls) end(a Attempt, also func()) {
 	a.Ended = new(time.Now())
 	c.mu.Lock()
 	also()
@@ -804,7 +804,7 @@ func (c *Calls) ask(ctx context.Context, choice backup.Choice, agreed []Agreemen
 		return Asked{}, err
 	}
 	last, _, err := c.c.Backups.Last(ctx)
-	go c.startAnew(context.WithoutCancel(ctx)) //nolint:gosec // it outlives the request on purpose, until its wish counts no more
+	go c.startAnew(context.WithoutCancel(ctx))
 	if err != nil {
 		return Asked{}, fmt.Errorf("backupapi: the wish is written down: %v", err) //nolint:errorlint // the codes say that nothing was done
 	}

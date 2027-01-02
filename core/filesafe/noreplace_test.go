@@ -239,10 +239,10 @@ func TestAMoveByLinkTellsOfAnOldNameThatStays(t *testing.T) {
 		t.Fatal(err)
 	}
 	from, to := put(t, filepath.Join(locked, "from"), "old"), filepath.Join(dir, "to")
-	if err := os.Chmod(locked, 0o500); err != nil { //nolint:gosec // a folder nobody can write
+	if err := os.Chmod(locked, 0o500); err != nil {
 		t.Fatal(err)
 	}
-	t.Cleanup(func() { _ = os.Chmod(locked, 0o700) }) //nolint:gosec // for its removal
+	t.Cleanup(func() { _ = os.Chmod(locked, 0o700) })
 	if err := RenameNoReplace(from, to); !errors.Is(err, fs.ErrPermission) || errors.Is(err, fs.ErrExist) {
 		t.Errorf("the move = %v, want fs.ErrPermission", err)
 	}
