@@ -1,0 +1,3 @@
+module github.com/escarcelle/trial-lib/web/httpwire
+
+go 1.27

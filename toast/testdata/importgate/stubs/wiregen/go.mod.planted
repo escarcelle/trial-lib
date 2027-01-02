@@ -1,0 +1,3 @@
+module github.com/escarcelle/trial-lib/wiregen
+
+go 1.27

@@ -1,0 +1,346 @@
+{
+  "wiregen_manifest": 1,
+  "generator": "github.com/escarcelle/trial-lib/wiregen",
+  "pairs": [
+    {
+      "go": {
+        "package": "github.com/escarcelle/trial-lib/core/errcode",
+        "name": "RangeBytes"
+      },
+      "ts": {
+        "file": "types.gen.ts",
+        "export": "RangeUnit"
+      }
+    },
+    {
+      "go": {
+        "package": "github.com/escarcelle/trial-lib/core/errcode",
+        "name": "RangeCharacters"
+      },
+      "ts": {
+        "file": "types.gen.ts",
+        "export": "RangeUnit"
+      }
+    },
+    {
+      "go": {
+        "package": "github.com/escarcelle/trial-lib/core/errcode",
+        "name": "RangeItems"
+      },
+      "ts": {
+        "file": "types.gen.ts",
+        "export": "RangeUnit"
+      }
+    },
+    {
+      "go": {
+        "package": "github.com/escarcelle/trial-lib/core/errcode",
+        "name": "RangeUnit"
+      },
+      "ts": {
+        "file": "types.gen.ts",
+        "export": "RangeUnit"
+      }
+    },
+    {
+      "go": {
+        "package": "github.com/escarcelle/trial-lib/core/errcode",
+        "name": "RangeValue"
+      },
+      "ts": {
+        "file": "types.gen.ts",
+        "export": "RangeUnit"
+      }
+    },
+    {
+      "go": {
+        "package": "github.com/escarcelle/trial-lib/web/httpwire",
+        "name": "Envelope"
+      },
+      "ts": {
+        "file": "decoders.gen.ts",
+        "export": "decodeEnvelope"
+      }
+    },
+    {
+      "go": {
+        "package": "github.com/escarcelle/trial-lib/web/httpwire",
+        "name": "Envelope"
+      },
+      "ts": {
+        "file": "types.gen.ts",
+        "export": "Envelope"
+      }
+    },
+    {
+      "go": {
+        "package": "github.com/escarcelle/trial-lib/web/httpwire",
+        "name": "EnvelopeField"
+      },
+      "ts": {
+        "file": "decoders.gen.ts",
+        "export": "decodeEnvelopeField"
+      }
+    },
+    {
+      "go": {
+        "package": "github.com/escarcelle/trial-lib/web/httpwire",
+        "name": "EnvelopeField"
+      },
+      "ts": {
+        "file": "types.gen.ts",
+        "export": "EnvelopeField"
+      }
+    },
+    {
+      "go": {
+        "package": "github.com/escarcelle/trial-lib/web/httpwire",
+        "name": "EnvelopeRange"
+      },
+      "ts": {
+        "file": "decoders.gen.ts",
+        "export": "decodeEnvelopeRange"
+      }
+    },
+    {
+      "go": {
+        "package": "github.com/escarcelle/trial-lib/web/httpwire",
+        "name": "EnvelopeRange"
+      },
+      "ts": {
+        "file": "types.gen.ts",
+        "export": "EnvelopeRange"
+      }
+    },
+    {
+      "go": {
+        "package": "github.com/escarcelle/trial-lib/web/httpwire",
+        "name": "ListsWord"
+      },
+      "ts": {
+        "file": "decoders.gen.ts",
+        "export": "decodeListsWord"
+      }
+    },
+    {
+      "go": {
+        "package": "github.com/escarcelle/trial-lib/web/httpwire",
+        "name": "ListsWord"
+      },
+      "ts": {
+        "file": "types.gen.ts",
+        "export": "ListsWord"
+      }
+    },
+    {
+      "go": {
+        "package": "github.com/escarcelle/trial-lib/web/httpwire",
+        "name": "Upstream"
+      },
+      "ts": {
+        "file": "decoders.gen.ts",
+        "export": "decodeUpstream"
+      }
+    },
+    {
+      "go": {
+        "package": "github.com/escarcelle/trial-lib/web/httpwire",
+        "name": "Upstream"
+      },
+      "ts": {
+        "file": "types.gen.ts",
+        "export": "Upstream"
+      }
+    },
+    {
+      "go": {
+        "package": "github.com/escarcelle/trial-lib/web/httpwire",
+        "name": "listsQuery"
+      },
+      "ts": {
+        "file": "client.gen.ts",
+        "export": "listsLiveEndpoint"
+      }
+    },
+    {
+      "go": {
+        "package": "github.com/escarcelle/trial-lib/web/httpwire",
+        "name": "listsQuery"
+      },
+      "ts": {
+        "file": "types.gen.ts",
+        "export": "listsQuery"
+      }
+    },
+    {
+      "go": {
+        "package": "github.com/escarcelle/trial-lib/wiregen/testdata/table",
+        "name": "ArrFailure"
+      },
+      "ts": {
+        "file": "client.gen.ts",
+        "export": "ERROR_CODES"
+      }
+    },
+    {
+      "go": {
+        "package": "github.com/escarcelle/trial-lib/wiregen/testdata/table",
+        "name": "ArrFailure"
+      },
+      "ts": {
+        "file": "decoders.gen.ts",
+        "export": "decodeArrFailure"
+      }
+    },
+    {
+      "go": {
+        "package": "github.com/escarcelle/trial-lib/wiregen/testdata/table",
+        "name": "ArrFailure"
+      },
+      "ts": {
+        "file": "types.gen.ts",
+        "export": "ArrFailure"
+      }
+    },
+    {
+      "go": {
+        "package": "github.com/escarcelle/trial-lib/wiregen/testdata/table",
+        "name": "FileParams"
+      },
+      "ts": {
+        "file": "client.gen.ts",
+        "export": "filesGetEndpoint"
+      }
+    },
+    {
+      "go": {
+        "package": "github.com/escarcelle/trial-lib/wiregen/testdata/table",
+        "name": "FileParams"
+      },
+      "ts": {
+        "file": "types.gen.ts",
+        "export": "FileParams"
+      }
+    },
+    {
+      "go": {
+        "package": "github.com/escarcelle/trial-lib/wiregen/testdata/table",
+        "name": "Job"
+      },
+      "ts": {
+        "file": "decoders.gen.ts",
+        "export": "decodeJob"
+      }
+    },
+    {
+      "go": {
+        "package": "github.com/escarcelle/trial-lib/wiregen/testdata/table",
+        "name": "Job"
+      },
+      "ts": {
+        "file": "types.gen.ts",
+        "export": "Job"
+      }
+    },
+    {
+      "go": {
+        "package": "github.com/escarcelle/trial-lib/wiregen/testdata/table",
+        "name": "JobStart"
+      },
+      "ts": {
+        "file": "types.gen.ts",
+        "export": "JobStart"
+      }
+    },
+    {
+      "go": {
+        "package": "github.com/escarcelle/trial-lib/wiregen/testdata/table",
+        "name": "Note"
+      },
+      "ts": {
+        "file": "decoders.gen.ts",
+        "export": "decodeNote"
+      }
+    },
+    {
+      "go": {
+        "package": "github.com/escarcelle/trial-lib/wiregen/testdata/table",
+        "name": "Note"
+      },
+      "ts": {
+        "file": "types.gen.ts",
+        "export": "Note"
+      }
+    },
+    {
+      "go": {
+        "package": "github.com/escarcelle/trial-lib/wiregen/testdata/table",
+        "name": "NoteChanged"
+      },
+      "ts": {
+        "file": "decoders.gen.ts",
+        "export": "decodeNoteChanged"
+      }
+    },
+    {
+      "go": {
+        "package": "github.com/escarcelle/trial-lib/wiregen/testdata/table",
+        "name": "NoteChanged"
+      },
+      "ts": {
+        "file": "types.gen.ts",
+        "export": "NoteChanged"
+      }
+    },
+    {
+      "go": {
+        "package": "github.com/escarcelle/trial-lib/wiregen/testdata/table",
+        "name": "NoteParams"
+      },
+      "ts": {
+        "file": "client.gen.ts",
+        "export": "coversGetEndpoint"
+      }
+    },
+    {
+      "go": {
+        "package": "github.com/escarcelle/trial-lib/wiregen/testdata/table",
+        "name": "NoteParams"
+      },
+      "ts": {
+        "file": "types.gen.ts",
+        "export": "NoteParams"
+      }
+    },
+    {
+      "go": {
+        "package": "github.com/escarcelle/trial-lib/wiregen/testdata/table",
+        "name": "Registration"
+      },
+      "ts": {
+        "file": "types.gen.ts",
+        "export": "Registration"
+      }
+    },
+    {
+      "go": {
+        "package": "github.com/escarcelle/trial-lib/wiregen/testdata/table",
+        "name": "User"
+      },
+      "ts": {
+        "file": "decoders.gen.ts",
+        "export": "decodeUser"
+      }
+    },
+    {
+      "go": {
+        "package": "github.com/escarcelle/trial-lib/wiregen/testdata/table",
+        "name": "User"
+      },
+      "ts": {
+        "file": "types.gen.ts",
+        "export": "User"
+      }
+    }
+  ]
+}

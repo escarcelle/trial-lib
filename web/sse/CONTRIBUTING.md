@@ -1,0 +1,32 @@
+# Contributing to sse
+
+The [shared rules](https://github.com/escarcelle/.github/blob/dev/CONTRIBUTING.md) for commits, releases and checks apply here.
+
+## Rules
+
+- A change to a frame, the cursor grammar, the hello, a reset reason or a timing constant lands in Go and TypeScript in one commit. A one-sided change passes its own suite and breaks tabs talking to the other half.
+- When such a change is not additive, raise `wire` in `timing.json`, then `Wire` in `frame.go` and `WIRE` in `../web/src/sse/timing.ts` to match. Without the bump, tabs still running the old client accept the new frames and misread them.
+- Keep `../web/go.mod`, the placeholder module `web-ignore`. It stops `go test ./...` at `../web/`, where `node_modules` holds Go files, and keeps the TypeScript tree out of the published Go module.
+
+## Checks
+
+The `*.integration*` suites in `../web/src/sse/` drive a Go test server, the nested module `internal/ssefixture`. CI builds it (`sseFixture` in `../web/package.json`) and runs every browser suite in Chromium, Firefox and WebKit (`cplieger.browsers`). Locally, a suite whose server is not built is skipped. To run them all:
+
+```sh
+(cd internal/ssefixture && go build -o "${TMPDIR:-/tmp}/ssefixture" .)
+cd ../web && SSE_FIXTURE="${TMPDIR:-/tmp}/ssefixture" CPLIEGER_BROWSERS=chromium,firefox,webkit npm test
+```
+
+`SSE_FIXTURE_PORT` moves the server off its default port, 45781, when another run holds it. Without `CPLIEGER_BROWSERS`, the browser suites run in Chromium only.
+
+`npx stryker run` from `../web/` mutates the working tree in place, because two suites read files outside it. Start it on a clean tree and edit nothing until it ends.
+
+Stryker leaves `../web/stryker-setup-*.js` files behind. Delete them before you run the lint checks.
+
+## Releases
+
+The Go module `web` and `@escarcelle/web` on npm share one version tag. A breaking change in the TypeScript half is a major release of both.
+
+With such a break, add the new `/vN` to the `go.mod` module path and the module's own imports, or the release fails.
+
+Keep TypeScript changes additive until the next Go major.

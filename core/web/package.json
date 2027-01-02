@@ -1,0 +1,67 @@
+{
+  "name": "@escarcelle/core",
+  "private": true,
+  "version": "0.0.0",
+  "description": "The TypeScript half of lib's core: keys out of untrusted strings that no field can forge, and a SHA-256 that does not wait",
+  "license": "Apache-2.0",
+  "type": "module",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/escarcelle/lib.git",
+    "directory": "core/web"
+  },
+  "homepage": "https://github.com/escarcelle/lib/tree/dev/core/web",
+  "bugs": {
+    "url": "https://github.com/escarcelle/lib/issues"
+  },
+  "author": "cplieger <917744+cplieger@users.noreply.github.com>",
+  "keywords": [
+    "composite-key",
+    "key-encoding",
+    "escaping",
+    "injection",
+    "cache-key",
+    "dedupe",
+    "sha256",
+    "typescript"
+  ],
+  "exports": {
+    "./keyenc": "./src/keyenc/index.ts",
+    "./keyenc/sha256": "./src/keyenc/sha256.ts"
+  },
+  "files": [
+    "src/",
+    "!src/**/*.test.ts",
+    "LICENSE",
+    "NOTICE"
+  ],
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json",
+    "typecheck:tests": "tsc -p tsconfig.test.json",
+    "lint:eslint": "eslint .",
+    "lint:prettier": "prettier --check .",
+    "lint:knip": "knip",
+    "lint:fix": "eslint . --fix && prettier --write .",
+    "test": "vitest --run"
+  },
+  "prettier": "@escarcelle/lint-config/prettier",
+  "devDependencies": {
+    "@escarcelle/lint-config": "1.0.0-dev.4",
+    "@stryker-mutator/core": "10.2.0",
+    "@stryker-mutator/typescript-checker": "10.2.0",
+    "@stryker-mutator/vitest-runner": "10.2.0",
+    "@types/node": "26.6.12",
+    "@typescript/native": "npm:typescript@7.1.2",
+    "eslint": "10.17.0",
+    "fast-check": "5.0.1",
+    "knip": "6.59.0",
+    "prettier": "3.10.3",
+    "typescript": "npm:@typescript/typescript6@6.0.2",
+    "vitest": "5.1.2"
+  },
+  "overrides": {
+    "qs": "^6.17.2",
+    "minimatch": "^11.0.31"
+  },
+  "sideEffects": false
+}
