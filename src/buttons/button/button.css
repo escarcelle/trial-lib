@@ -1,0 +1,111 @@
+/* Buttons: one primary per surface; danger is data-tone="danger". */
+.cp-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--cp-space-2);
+  min-block-size: var(--cp-control-h);
+  min-inline-size: var(--cp-hit-min);
+  padding-inline: var(--cp-control-pad-x);
+  border: var(--cp-line-w) solid transparent;
+  border-radius: var(--cp-radius-control);
+  background: var(--cp-fill);
+  color: var(--cp-ink);
+  font: inherit;
+  font-weight: var(--cp-weight-medium);
+  font-size: var(--cp-text-ui);
+  line-height: 1.2;
+  text-align: center;
+  text-wrap-style: balance;
+  max-inline-size: 100%;
+  text-decoration: none;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition:
+    background-color var(--cp-dur-micro) var(--cp-ease-out),
+    color var(--cp-dur-micro) var(--cp-ease-out),
+    transform var(--cp-dur-press) var(--cp-ease-out);
+}
+
+/* An icon-only button presses by its wash (press.css), not its scale. */
+.cp-button[aria-label]:not(:has(> :not(.cp-icon))) {
+  --cp-press-scale: 1;
+}
+
+.cp-button[data-variant="primary"] {
+  background: var(--cp-tone-9);
+  color: var(--cp-tone-on);
+}
+
+.cp-button[data-variant="quiet"] {
+  background: transparent;
+  color: var(--cp-ink-muted);
+}
+
+/* A pressed quiet button takes the full ink, as under a mouse; before the
+ * header rule, which keeps the bar's ink on a tie. */
+/* stylelint-disable-next-line selector-max-attribute, selector-max-pseudo-class -- the variant, the two press sources and the two disabled forms */
+.cp-button[data-variant="quiet"]:is(:active, [data-cp-pressed]):not(
+    :disabled,
+    [aria-disabled="true"]
+  ) {
+  color: var(--cp-ink);
+}
+
+/* A header rule stops at a popover inside the header, which keeps its own
+ * surface and ink. */
+/* stylelint-disable-next-line selector-max-attribute -- the variant, the two disabled forms and the popover are each an attribute */
+.cp-header .cp-button[data-variant="quiet"]:not(:disabled, [aria-disabled="true"], [popover] *) {
+  color: inherit;
+}
+
+.cp-button[data-size="sm"] {
+  min-block-size: var(--cp-control-h-sm);
+  padding-inline: var(--cp-space-2);
+  font-size: var(--cp-text-xs);
+}
+
+@media (any-hover: hover) {
+  @container style(--cp-pointer: fine) {
+    .cp-button[data-variant="primary"]:hover:not(:disabled, [aria-disabled="true"]) {
+      background: var(--cp-tone-10);
+    }
+
+    .cp-button[data-variant="quiet"]:hover:not(:disabled, [aria-disabled="true"]) {
+      color: var(--cp-ink);
+    }
+
+    /* stylelint-disable-next-line selector-max-attribute, selector-max-pseudo-class -- the quiet hover's own selector, scoped to the bar and out of its popovers */
+    :where(.cp-header)
+      .cp-button[data-variant="quiet"]:hover:not(:disabled, [aria-disabled="true"], [popover] *) {
+      background: var(--cp-shell-hover);
+      color: inherit;
+    }
+  }
+}
+
+/* aria-disabled keeps the control focusable and under the pointer, so a
+ * press on it keeps focus there; it takes no press and no hover. */
+.cp-button[aria-disabled="true"] {
+  cursor: not-allowed;
+  color: var(--cp-ink-disabled);
+  background: var(--cp-fill);
+}
+
+.cp-button:disabled {
+  cursor: not-allowed;
+  color: var(--cp-ink-disabled);
+  background: var(--cp-fill);
+}
+
+/* A quiet button has no fill, unavailable or not: a grey fill would read as
+ * pressed or chosen rather than out of reach. */
+.cp-button[data-variant="quiet"]:is(:disabled, [aria-disabled="true"]) {
+  background: transparent;
+}
+
+@media (forced-colors: active) {
+  .cp-button {
+    border: var(--cp-line-w) solid CanvasText;
+  }
+}

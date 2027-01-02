@@ -1,0 +1,26 @@
+/* A text area, 2.2 controls tall when empty, grows with its text up to ten
+ * lines, then scrolls. Where the engine cannot size it to its content,
+ * @escarcelle/ui/textarea does. The minimum is whole pixels: a fractional one
+ * leaves a scroller's end, such as a composer pinned there, a fraction
+ * short of where scrolling can reach. */
+textarea.cp-input {
+  field-sizing: content;
+  min-block-size: round(calc(var(--cp-control-h) * 2.2), 1px);
+  max-block-size: calc(10lh + 2 * var(--cp-space-2));
+  padding-block: var(--cp-space-2);
+  line-height: var(--cp-leading-body);
+  resize: vertical;
+}
+
+/* Its count, under it at the end, red once past the limit. */
+.cp-textarea-count {
+  justify-self: end;
+  color: var(--cp-ink-muted);
+  font-size: var(--cp-text-xs);
+  font-variant-numeric: tabular-nums;
+}
+
+.cp-textarea-count[data-cp-over] {
+  color: var(--cp-danger-11);
+  font-weight: var(--cp-weight-medium);
+}

@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html
+  lang="en"
+  class="cp"
+  data-app="library"
+>
+  <head>
+    <meta charset="utf-8">
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1">
+    <title>Reference screen: sign-in</title>
+    <link
+      rel="stylesheet"
+      href="../../css/system.css">
+    <link
+      rel="stylesheet"
+      href="specimen.css">
+  </head>
+  <body>
+    <!-- A sign-in gate page as mountSignIn fills its panel: the app's mark and name, the panel
+         with the recovery hint in its foot, and the app's own line under it. -->
+    <main class="cp-gate">
+      <div class="cp-wordmark">
+        <span
+          class="cp-mark"
+          aria-hidden="true"
+          >R</span
+        >Release tracker
+      </div>
+      <section
+        class="cp-panel"
+        aria-labelledby="sign-in-title"
+      >
+        <div class="cp-stack">
+          <h1 id="sign-in-title">Sign in</h1>
+          <div
+            class="cp-notice"
+            data-tone="neutral"
+            role="status"
+          >
+            <span
+              class="cp-icon"
+              data-cp-icon="info"
+              aria-hidden="true"
+            ></span>
+            <div>Your session ended. Sign in to continue.</div>
+          </div>
+          <form
+            class="cp-stack"
+            method="dialog"
+          >
+            <div class="cp-field">
+              <label
+                class="cp-label"
+                for="username"
+                >Email address</label
+              >
+              <input
+                class="cp-input"
+                id="username"
+                name="username"
+                type="text"
+                inputmode="email"
+                autocomplete="username"
+                autocapitalize="none"
+                spellcheck="false"
+                value="mika@example.com"
+              >
+            </div>
+            <div class="cp-field">
+              <label
+                class="cp-label"
+                for="password"
+                >Password</label
+              >
+              <div class="cp-input-wrap">
+                <input
+                  class="cp-input"
+                  id="password"
+                  name="password"
+                  type="password"
+                  autocomplete="current-password"
+                  value="lantern harbour quietly"
+                >
+                <button
+                  class="cp-button"
+                  data-variant="quiet"
+                  type="button"
+                  aria-pressed="false"
+                  aria-label="Show password"
+                >
+                  <span
+                    class="cp-icon"
+                    data-cp-icon="eye"
+                    aria-hidden="true"
+                  ></span
+                  ><span
+                    class="cp-icon"
+                    data-cp-icon="eye-off"
+                    aria-hidden="true"
+                    data-part="on"
+                  ></span>
+                </button>
+              </div>
+              <div class="cp-cluster">
+                <button
+                  class="cp-button"
+                  data-variant="quiet"
+                  data-size="sm"
+                  type="button"
+                  aria-pressed="false"
+                >
+                  Use a temporary password
+                </button>
+              </div>
+            </div>
+            <label class="cp-list-row"
+              ><input
+                class="cp-checkbox"
+                name="trusted_device"
+                type="checkbox"
+                aria-labelledby="trusted"
+                aria-describedby="trusted-help"
+              ><span class="cp-cell-stack"
+                ><span id="trusted">This is a trusted device</span
+                ><small id="trusted-help"
+                  >You stay signed in for 7 days after your last use. Without it: 30 minutes, and it
+                  ends when the browser closes.</small
+                ></span
+              ></label
+            >
+            <button
+              class="cp-button"
+              data-variant="primary"
+              type="submit"
+            >
+              Sign in
+            </button>
+          </form>
+          <hr>
+          <div class="cp-stack">
+            <button
+              class="cp-button"
+              type="button"
+            >
+              <span
+                class="cp-icon"
+                data-cp-icon="key-round"
+                aria-hidden="true"
+              ></span
+              >Sign in with a passkey
+            </button>
+            <button
+              class="cp-button"
+              type="button"
+            >
+              <span
+                class="cp-icon"
+                data-cp-icon="log-in"
+                aria-hidden="true"
+              ></span
+              >Continue with Authelia
+            </button>
+          </div>
+          <p class="cp-meta">Lost access? Ask the app's admin for a temporary password.</p>
+        </div>
+      </section>
+      <p class="cp-meta"><a href="#">Help for this screen</a></p>
+    </main>
+  </body>
+</html>

@@ -1,0 +1,46 @@
+/* A drawn form's groups and secrets are fieldsets, for their name alone: the
+ * platform's frame around them goes. */
+fieldset:is(.cp-form, .cp-field) {
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+/* A legend takes no part in the grid, so it brings its own distance. */
+fieldset:is(.cp-form, .cp-field) > legend {
+  padding: 0;
+}
+
+fieldset.cp-form > legend {
+  margin-block-end: var(--cp-space-3);
+  font-weight: var(--cp-weight-strong);
+}
+
+fieldset.cp-field > legend {
+  margin-block-end: var(--cp-space-1);
+}
+
+.cp-form > details > .cp-form,
+.cp-reorder > li > .cp-form {
+  margin-block-start: var(--cp-space-3);
+}
+
+/* The "i" stands at the end of a switch's words, not of its row. */
+.cp-field > [data-part="named"] {
+  display: flex;
+  align-items: center;
+}
+
+/* The row, which is all one press, reaches past its box, and a finger's target
+ * of the "i" begins only where it ends. */
+.cp-field > [data-part="named"] > .cp-info {
+  margin-inline-start: calc(
+    var(--cp-space-2) + max(0px, (var(--cp-hit-min) - var(--cp-info-size)) / 2)
+  );
+}
+
+/* It takes the focus only when what held it is gone. */
+form.cp-form:focus {
+  outline: none;
+}

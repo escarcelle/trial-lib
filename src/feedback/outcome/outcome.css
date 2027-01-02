@@ -1,0 +1,71 @@
+/* A row action and what it turned into (@escarcelle/ui/outcome), stacked in
+ * one cell: the button, the act offered again, Retry, Undo and the result's
+ * link or line. A control that is not on show stays laid out, hidden, so
+ * the cell holds the widest button state's width throughout. The link and
+ * the line add no width: they wrap inside it, at the cell's end, above the
+ * control on show, or in the button's place when none is left on show. */
+.cp-outcome {
+  display: inline-grid;
+  place-items: center end;
+  font-size: var(--cp-text-sm);
+  vertical-align: middle;
+}
+
+.cp-outcome > * {
+  grid-area: 2 / 1;
+}
+
+.cp-outcome > [inert] {
+  visibility: hidden;
+}
+
+.cp-outcome > :is(a, .cp-state) {
+  grid-area: 1 / 1;
+  margin-block-end: var(--cp-space-1);
+}
+
+/* A shown button is found among the sentence's siblings, as a :has() on the
+ * outcome would make every write in it restyle each row's outcome. */
+/* stylelint-disable-next-line selector-max-pseudo-class -- an inert button is one not on show */
+.cp-outcome > :is(a, .cp-state):not(button:not([inert]) ~ *, :has(~ button:not([inert]))) {
+  grid-area: 2 / 1;
+  margin-block-end: 0;
+}
+
+/* A failed undo's sentence comes between the result's link and Undo. */
+.cp-outcome > a + .cp-state {
+  grid-area: 2 / 1;
+}
+
+.cp-outcome > a + .cp-state ~ * {
+  grid-area: 3 / 1;
+}
+
+.cp-outcome > :is(a, .cp-state) {
+  contain: inline-size;
+  justify-self: stretch;
+  justify-content: end;
+  text-align: end;
+  white-space: normal;
+}
+
+/* A sentence wraps in the cell's width, so its glyph flows with its first
+ * line; centred beside the whole block, it stands apart from its words. */
+.cp-outcome > .cp-state {
+  display: block;
+}
+
+.cp-outcome > .cp-state::before {
+  display: inline-block;
+  margin-inline-end: var(--cp-space-1);
+  vertical-align: -0.125em;
+}
+
+.cp-outcome > a {
+  display: flex;
+  align-items: center;
+  min-block-size: var(--cp-hit-min);
+  gap: var(--cp-space-1);
+  color: var(--cp-success-11);
+  font-weight: var(--cp-weight-medium);
+}
