@@ -12,7 +12,7 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
   ci:
-    uses: escarcelle/ci/.github/workflows/validate.yaml@1c5c04bf41427595654962fc57bc43d1b89bf5db # v1.0.0-dev.76
+    uses: escarcelle/ci/.github/workflows/validate.yaml@649c065a6806265891075b7f4238dfa446da1826 # v1.0.0-dev.77
   look:
     needs: ci
     if: ${{ !cancelled() && github.ref_name == 'dev' }}
@@ -22,6 +22,6 @@ jobs:
       issues: write
       packages: read
       security-events: write # for the list of holes in the image
-    uses: escarcelle/ci/.github/workflows/look.yaml@1c5c04bf41427595654962fc57bc43d1b89bf5db # v1.0.0-dev.76
+    uses: escarcelle/ci/.github/workflows/look.yaml@649c065a6806265891075b7f4238dfa446da1826 # v1.0.0-dev.77
     with:
       checks: ${{ needs.ci.result }}
